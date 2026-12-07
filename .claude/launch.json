@@ -4,8 +4,24 @@
     {
       "name": "astro-dev",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["node_modules/astro/astro.js", "dev", "--port", "4321"],
+      "runtimeArgs": [
+        "node_modules/astro/astro.js",
+        "dev",
+        "--port",
+        "4321"
+      ],
       "port": 4321
+    },
+    {
+      "name": "astro-preview",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "node_modules/astro/astro.js",
+        "preview",
+        "--port",
+        "4340"
+      ],
+      "port": 4340
     }
   ]
 }
