@@ -1,7 +1,7 @@
-# Overnight run — 2026-12-08, 01:54 → 02:30 (TST): Work + Hobbies redesign
+# Overnight run — 2026-12-08, 01:54 → 02:35 (TST): Work + Hobbies redesign
 
 ## TL;DR
-Branch **`redesign/work-hobbies`** (3 commits on top of `main` 8354ae8, **not pushed, not merged**).
+Branch **`redesign/work-hobbies`** (5 commits on top of `main` 8354ae8, **not pushed, not merged**).
 The hero, header, grid background, appearing letters and colours are untouched. What changed:
 the home **Work** section (and Skills, so the page doesn't look half-done) and the whole
 **/hobbies** page, rebuilt on the emir-frontend kit's compositions (steps, instrument console,
@@ -18,7 +18,7 @@ npm run dev
 Then http://localhost:4321/#work and http://localhost:4321/hobbies/.
 If you'd rather see it in the main folder: `git worktree remove` this one first (or
 `git switch --detach` here), then `git switch redesign/work-hobbies` there and `npm install`
-(three new devDependencies for the map). Before/after shots at 1280, 1920 and 390:
+(five new devDependencies for the map: d3-geo, topojson-client, world-atlas and their two @types packages; build-time only). Before/after shots at 1280, 1920 and 390:
 `audit/redesign-2026-12-08/before/` and `after/`.
 
 ## What's new
@@ -52,13 +52,22 @@ If you'd rather see it in the main folder: `git worktree remove` this one first 
 - `npm run check`: 0 type errors, build OK, 0 broken links, **privacy check passed**.
 - CSP check against the production build: 0 violations on all 10 routes.
 - `scripts/redesign-check.mjs` at 1280×720, 1920×1080, 390: no horizontal overflow (per
-  element, not just scrollWidth), no console errors, both fonts loaded. Every text node in
-  the redesigned parts is ≥13 px; the only smaller ones left are in the parts I didn't touch
-  (header links, marquee, footer, About eyebrow).
+  element, not just scrollWidth), no console errors, both fonts loaded. Every visible text
+  node was measured and located: **none under 13 px in Work, Skills or any /hobbies band**.
+  The smaller ones left are all in parts I didn't touch (header links, hero pills, marquee,
+  About meta lines, footer). The home eyebrows went 12 → 13 px (this also nudges About's
+  "01 / ABOUT"), and the gallery cursor label 9 → 13 px.
+- Motion on, at 390 and 360: the scrambling HOBBIES headline and result metrics stay inside
+  the viewport while they animate.
+- Full axe + keyboard walk on `/` (`scripts/a11y-page.mjs`): **0 violations** at 390 and
+  1280 after one fix (the result panels were `<article role=tabpanel>`, now `<div>`); tab
+  order runs header → hero → method links → result rail → panel → close → footer.
 - `scripts/hobbies-verify.mjs` (updated for no tabs): axe **0 violations** at 390 and 1280
   (page + lightbox), lightbox opens/pages/returns focus at 6 widths, 0 overflow.
-- Lighthouse (local preview): perf 99–100 mobile and desktop, accessibility 100, SEO 100 on
-  both pages. Best-practices shows 78 locally only because the preview is plain HTTP.
+- Lighthouse (local preview, one run each): `/` mobile 95 (a re-run gave 99, TBT 220 → 0 ms,
+  so the 95 was noise), desktop 100; `/hobbies/` mobile 98, desktop 100. Accessibility and
+  SEO 100 everywhere. Best-practices shows 78 locally only because the preview is plain HTTP
+  (the two failing audits are is-on-https and redirects-http).
 - No-JS: all 8 results visible, gallery, map and the single visitor-gallery link present.
 
 ## Decisions I made for you (each easy to reverse)
@@ -87,6 +96,9 @@ If you'd rather see it in the main folder: `git worktree remove` this one first 
    today).
 
 ## Not done / not verified
+- CI runs Node 22 / npm 10; the lockfile was written by the npm 11 on this laptop (it dropped
+  some `"peer": true` flags). `npm ci` should still accept it, but I couldn't run CI.
+- Dev servers I started are stopped, so `npm run dev` will get port 4321.
 - Hero, header, grid, About, footer, /now, /uses, /blog, the CV and the unlisted work page:
   untouched on purpose.
 - The /admin editor with the new fields (`method`, `compare`): config written and the JSON

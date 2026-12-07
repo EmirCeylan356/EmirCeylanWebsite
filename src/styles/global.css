@@ -479,8 +479,8 @@ html.js [data-reveal-stagger]:not(.is-in) > * { opacity: 0; transform: translate
 .art-cursor.flip .arr { transform: scaleX(-1); }
 .art-cursor .lbl {
   position: absolute; bottom: -22px;
-  font-size: 9px; letter-spacing: 0.18em;
-  color: var(--accent);
+  font-size: 13px; letter-spacing: 0.14em;
+  color: var(--accent-text);
   background: rgba(0,0,0,0.7);
   padding: 2px 8px; white-space: nowrap;
 }

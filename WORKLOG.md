@@ -2,15 +2,18 @@
 
 - 01:54 Read the site, the emir-frontend kit (REDESIGN.md, CATALOG.md, html-starter,
   html-product, motion). Decided: kit compositions + review rules on the site's own theme.
-- 01:58 `npm ci` in the worktree; Playwright's bundled browser build was missing, so the
-  check scripts fall back to `CHROME_PATH`. Before shots in `audit/redesign-2026-12-08/before/`.
-- 02:00–02:08 Work + Skills (commit 2343e56): content fields `method`, `methodEyebrow`,
+  `npm ci` in the worktree; Playwright's bundled browser build was missing, so the check
+  scripts fall back to `CHROME_PATH`. Before shots in `audit/redesign-2026-12-08/before/`.
+- 02:07 commit 2343e56 — Work + Skills; content fields `method`, `methodEyebrow`,
   `capabilities[].compare` added to content.json, SiteContent, CMS config, schema doc.
-- 02:08–02:16 Hobbies (commit 6dc231c): tabs → bands, build-time Natural Earth map
-  (110m set, Andorra from 50m; the full 50m set was 530 KB of paths, 110m is ~40 KB).
-  Fixed a selector-specificity bug that hid the chess half of the split.
-- 02:17–02:24 `npm run check`, CSP check, hobbies-verify (axe), no-JS, Lighthouse; after
-  shots (commit 6f9c3a3).
+- 02:15 commit 6dc231c — Hobbies: tabs → bands, build-time Natural Earth map (110m set,
+  Andorra from 50m; the full 50m set was 530 KB of paths, 110m is ~40 KB). Fixed a
+  selector-specificity bug that hid the chess half of the split.
+- 02:25 commits 6f9c3a3 / 802ded5 — `npm run check`, CSP check, hobbies-verify (axe), no-JS,
+  Lighthouse, after shots, report.
+- ~02:35 review pass: 13 px floor on home eyebrows and the cursor label, CMS-safe types
+  (no cast; bars only for a complete numeric pair), `<div>` tabpanels (axe), stale tab
+  selector in hobbies-bytes.mjs, motion-on overflow check, report numbers corrected.
 
 # WORKLOG — overnight run, 2026-08-25
 

@@ -50,8 +50,8 @@ export interface CapabilityCompare {
   beforeLabel: string;
   afterLabel: string;
   unit: string;
-  /** Which direction is the improvement; only used for the caption. */
-  better: 'lower' | 'higher';
+  /** "lower" or "higher": which direction is the improvement; only used for the caption. */
+  better: string;
 }
 
 /** One step of the "How I build" band. `results` are 1-based indexes into capabilities. */
@@ -99,7 +99,7 @@ export interface SiteContent {
   };
 }
 
-export const CONTENT: SiteContent = content as SiteContent;
+export const CONTENT: SiteContent = content;
 
 export const PUBLIC_DOMAINS: string[] = CONTENT.work.domains;
 

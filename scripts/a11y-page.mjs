@@ -3,7 +3,7 @@ import { chromium } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
 const p = process.argv[2] || '/';
 const base = process.env.BASE || 'http://localhost:4321';
-const b = await chromium.launch();
+const b = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
 for (const w of [390, 1280]) {
   const ctx = await b.newContext({ viewport: { width: w, height: 844 } }); const page = await ctx.newPage();
   await page.goto(base + p, { waitUntil: 'networkidle' });

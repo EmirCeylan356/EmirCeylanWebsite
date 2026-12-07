@@ -79,10 +79,10 @@ for (const p of paths) {
         if (!t || !el || el.closest('.sr-only, script, style, dialog:not([open])')) continue;
         if (!visible(el)) continue;
         const fs = parseFloat(getComputedStyle(el).fontSize);
-        if (fs < 13) smallText.push(`${fs}px "${t.slice(0, 40)}" (${el.tagName.toLowerCase()}.${[...el.classList].join('.')})`);
+        if (fs < 13) smallText.push(`${fs}px "${t.slice(0, 40)}" (${el.tagName.toLowerCase()}.${[...el.classList].join('.')}) in #${el.closest('section[id], header, footer')?.id || el.closest('section, header, footer')?.className.split(' ')[0] || 'body'}`);
       }
       const fonts = ['Space Grotesk', 'JetBrains Mono'].map((f) => `${f}: ${document.fonts.check(`16px "${f}"`)}`);
-      return { overflowEls: overflowEls.slice(0, 15), overflowCount: overflowEls.length, smallText: smallText.slice(0, 25), smallCount: smallText.length, fonts };
+      return { overflowEls: overflowEls.slice(0, 15), overflowCount: overflowEls.length, smallText, smallCount: smallText.length, fonts };
     });
     console.log(JSON.stringify({ path: p, size: `${w}x${h}`, ...report, errors }));
     await ctx.close();

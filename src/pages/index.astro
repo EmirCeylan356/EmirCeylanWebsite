@@ -25,7 +25,7 @@ const stats = [about.stats[0], roleStat, ...about.stats.slice(1)];
 const pad = (n: number) => String(n).padStart(2, '0');
 const caps = PUBLIC_CAPABILITIES;
 // Method steps link to results by 1-based number; drop any that point nowhere.
-const method = (work.method ?? []).map((m) => ({ ...m, results: m.results.filter((n) => Number.isInteger(n) && n >= 1 && n <= caps.length) }));
+const method = (work.method ?? []).map((m) => ({ ...m, results: (m.results ?? []).filter((n) => Number.isInteger(n) && n >= 1 && n <= caps.length) }));
 const skillGroupCount = PUBLIC_SKILLS.primary.length + PUBLIC_SKILLS.secondary.length;
 ---
 
@@ -204,14 +204,16 @@ const skillGroupCount = PUBLIC_SKILLS.primary.length + PUBLIC_SKILLS.secondary.l
 
             <div class="console-panels">
               {caps.map((c, i) => {
-                const cmp = c.compare;
+                // Bars only for a complete pair of real numbers (a CMS save can leave `compare` empty).
+                const raw = c.compare;
+                const cmp = raw && Number.isFinite(raw.before) && Number.isFinite(raw.after) && Math.max(raw.before, raw.after) > 0 && raw.beforeLabel && raw.afterLabel ? raw : undefined;
                 const max = cmp ? Math.max(cmp.before, cmp.after) : 1;
                 return (
-                  <article class="result" id={`result-${i + 1}`} data-index={i} aria-labelledby={`result-title-${i + 1}`}>
-                    <header class="result-bar font-mono">
+                  <div class="result" id={`result-${i + 1}`} data-index={i} aria-labelledby={`result-title-${i + 1}`}>
+                    <div class="result-bar font-mono">
                       <span><span class="result-dot" aria-hidden="true"></span>Result {pad(i + 1)} / {pad(caps.length)}</span>
                       <span class="result-bar-keys" aria-hidden="true">↑ ↓ to browse</span>
-                    </header>
+                    </div>
                     <div class="result-body">
                       <h4 class="result-title" id={`result-title-${i + 1}`}>{c.label}</h4>
                       <p class="result-metric">
@@ -238,7 +240,7 @@ const skillGroupCount = PUBLIC_SKILLS.primary.length + PUBLIC_SKILLS.secondary.l
                         {c.stack.split('·').map((s) => s.trim()).filter(Boolean).map((s) => <li>{s}</li>)}
                       </ul>
                     </div>
-                  </article>
+                  </div>
                 );
               })}
             </div>
@@ -328,7 +330,7 @@ const skillGroupCount = PUBLIC_SKILLS.primary.length + PUBLIC_SKILLS.secondary.l
 
   .eyebrow {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 0.75rem; letter-spacing: 0.15em; text-transform: uppercase;
+    font-size: 0.8125rem; letter-spacing: 0.15em; text-transform: uppercase;
     color: var(--text-secondary);
     margin-bottom: var(--space-4);
   }
