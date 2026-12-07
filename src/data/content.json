@@ -1,25 +1,25 @@
 {
   "hero": {
     "status": "SYS_ID: EC_2027 — ISTANBUL / TR — ONLINE",
-    "subtitle": "Machine learning — Medical AI — CS '27",
+    "subtitle": "Applied AI — LLM agents — CS '27",
     "ctaPrimary": "What I do",
     "ctaSecondary": "Contact"
   },
   "marquee": [
-    "Clinical risk models",
-    "Explainable AI",
-    "Bioinformatics",
-    "Full-stack web",
-    "Sabancı University '27",
-    "LLM & RAG systems",
-    "Painter"
+    "LLM agents",
+    "Evaluation & verification",
+    "ML on real-world data",
+    "Medical AI",
+    "Full-stack (Django)",
+    "Hackathon builder & organiser",
+    "Artist"
   ],
   "about": {
-    "lede": "I'm a Computer Science student at {university}, class of {gradYear}, and I build machine learning models for medicine.",
+    "lede": "I'm a Computer Science student at {university}, class of {gradYear}, and I build applied AI systems and the evaluation that keeps them honest.",
     "paragraphs": [
-      "Most of my work so far is clinical risk prediction: take a large electronic health record dataset, engineer features a clinician would recognise, train a calibrated gradient-boosted model, and prove it beats the scores hospitals already use. I care about calibration and explainability as much as AUROC, because a model nobody trusts doesn't get used.",
-      "Around that: undergraduate research on explainable deep learning for healthcare and on machine learning for biomedical alloys, a teaching assistantship in data science, and a couple of full-stack products built in teams. Right now I'm moving toward LLM and RAG systems, and building one to learn it properly.",
-      "I also paint. It isn't a metaphor for anything. I just like it."
+      "I started in medical AI: a clinical mortality-prediction model built during a research internship abroad, research on explainable AI, and a surgical-video benchmark. That work taught me to build for settings where mistakes are expensive. Verify every output, calibrate the model, abstain when unsure, and keep safety-critical logic in code rather than in the model.",
+      "Now I apply the same habit across domains: an LLM agent for financial analysis, legal-risk scoring, multi-agent clinical triage, a receivables marketplace built at a DeFi hackathon, and a full-stack system that a real school runs on every day. Healthcare is still one domain I work in, but it no longer defines what I do. I also help organise hackathons and work as a learning assistant in data science.",
+      "Outside of code I draw, edit photo and video, and tattoo, which keeps me thinking visually about technical problems."
     ],
     "stats": [
       {
@@ -28,76 +28,145 @@
         "counter": 2027
       },
       {
-        "value": "ML",
-        "label": "FOR HEALTHCARE",
-        "counter": 5
+        "value": "4",
+        "label": "HACKATHON BUILDS",
+        "counter": 4
       }
     ]
   },
   "work": {
-    "body": "Concretely: I turn raw hospital and genomic data into features, train and validate models with leakage-safe cross-validation, calibrate them, explain them with SHAP, and report them to clinical standards. I've also shipped full-stack products with a team, and I'm now building retrieval-augmented LLM systems.",
+    "body": "Concretely: I design agent pipelines where the model plans and something independent checks it, ground every answer in a quote or a citation, keep the safety-critical rules in code, and evaluate with tests written before the results exist. Underneath that is classical ML done carefully (leakage-safe validation, calibration, SHAP) and enough full-stack (Django, PostgreSQL, Docker) to ship the system around the model to real users.",
     "ctaSecondary": "Contact",
     "eyebrow": "WHAT I ACTUALLY DO",
     "domains": [
+      "LLM agents",
+      "Evaluation",
       "Clinical ML",
-      "Explainable AI",
-      "Bioinformatics",
-      "Full-stack",
-      "LLM / RAG"
+      "Finance",
+      "Legal tech",
+      "Full-stack"
     ],
     "ctaPrimary": "Request full history",
     "capabilities": [
       {
+        "label": "Verified finance agent",
+        "metric": "34→12",
+        "unit": "s per question",
+        "description": "Turkish-language analysis agent over ~54k national banking time series. The LLM plans and picks tools but never computes; an independent verifier re-derives every published number. Our offline test harness traced the latency to the planner, and one model swap cut a typical answer from 34 s to 12 s.",
+        "stack": "LangGraph · open-weights LLM · structured outputs"
+      },
+      {
+        "label": "Clinical multi-agent assistant",
+        "metric": "35",
+        "unit": "red flags, gated in code",
+        "description": "Prepares a case for a clinician (intake, urgency with guideline citations, a note check) and never diagnoses. Every extracted symptom must quote the patient verbatim, so a hallucinated symptom can't fire the emergency gate. In progress; numbers once they're measured.",
+        "stack": "Claude API · orchestrator–workers · 70 tests"
+      },
+      {
+        "label": "Legal-risk scorer",
+        "metric": "2nd",
+        "unit": "place · ₺20k seed",
+        "description": "LLM pipeline that flags greenwashing risk in sustainability reports: it quotes each risky phrase, matches it to a real enforcement precedent and cites the EU regulation it touches. Falls back to keywords when the model is down.",
+        "stack": "LLM · JSON outputs · PDF/DOCX extraction"
+      },
+      {
+        "label": "Receivables marketplace",
+        "metric": "3",
+        "unit": "days · 150 contract tests",
+        "description": "B2B marketplace on our own blockchain, built at a DeFi hackathon by a team new to smart contracts. I led the build by directing AI coding agents in parallel. Includes an MCP server that cites the on-chain block behind every answer and refuses to move money.",
+        "stack": "Smart contracts · MCP · AI coding agents"
+      },
+      {
         "label": "Clinical risk model",
         "metric": "0.898",
         "unit": "AUROC",
-        "description": "Calibrated 30-day post-discharge mortality model for patients over 70, trained on 172k hospital admissions. Beat the standard clinical scores by +0.15 and +0.07 AUROC under grouped cross-validation.",
-        "stack": "XGBoost · GroupKFold · SHAP · TRIPOD+AI"
+        "description": "Calibrated 30-day post-discharge mortality model for patients over 70, trained on 172k hospital admissions from ~22.5 GB of raw health records. Beat the standard clinical score by +0.125 AUROC under grouped cross-validation.",
+        "stack": "XGBoost · DuckDB · polars · SHAP · TRIPOD+AI"
       },
       {
-        "label": "EHR feature pipeline",
-        "metric": "77",
-        "unit": "clinical features",
-        "description": "Engineered from a 28 GB raw electronic-health-record release. Every feature has a clinical justification, and the whole pipeline runs on a laptop.",
-        "stack": "DuckDB · polars · pandas"
+        "label": "School information system",
+        "metric": "~500",
+        "unit": "students, in production",
+        "description": "Replaced Word files at a dance and music school: 18+ entities, family billing on a ledger with oldest-first allocation, role-based access and a full audit trail to protect minors' data. I maintain it remotely and ship in iterations.",
+        "stack": "Django · DRF · PostgreSQL · Docker · 100+ tests"
       },
       {
         "label": "Genetic variant classifier",
-        "metric": "98.8",
-        "unit": "% peak accuracy",
-        "description": "Diagnosis support for a rare inherited bone disorder from 3,000+ sequences. Four algorithms compared; a novel feature representation based on collagen amino-acid structure did the heavy lifting.",
-        "stack": "scikit-learn · Biopython · cross-validation"
+        "metric": "97.3",
+        "unit": "% accuracy · 0.98 MCC",
+        "description": "Pathogenicity classifier for a rare inherited bone disorder, built on 25 disease-specific features. On shared variants it beat a widely used generic tool on MCC (0.98 vs 0.61) and specificity.",
+        "stack": "Random Forest · scikit-learn · 5-fold CV"
       },
       {
-        "label": "Legal-tech hackathon",
-        "metric": "2nd",
-        "unit": "place · ₺20k seed",
-        "description": "B2B product that scores litigation outcomes and cites relevant precedent for uploaded case documents. Built in a weekend with a team of five.",
-        "stack": "Python · NLP · product pitch"
+        "label": "Materials ML",
+        "metric": "0.92",
+        "unit": "test R²",
+        "description": "Benchmarked seven model families on 368 shape-memory-alloy records for three implant properties, and reproduced a published neural network for nickel-ion release.",
+        "stack": "scikit-learn · XGBoost · neural nets"
       }
     ],
     "ctaEyebrow": "FULL HISTORY ON REQUEST",
-    "lede": "Machine learning for healthcare: calibrated risk models on real clinical data, explainability that a physician can read, and the data engineering underneath.",
+    "lede": "Applied AI: LLM agents that show their work, evaluation that catches them when they don't, and machine learning on messy real-world data.",
     "ctaSubject": "Full work history request",
     "ctaText": "I keep the detailed list of roles, projects and metrics off the public site on purpose. If you're hiring or supervising, ask and I'll send the full page plus a CV."
   },
   "skills": {
     "primary": [
       {
+        "title": "LLMs & agents",
+        "note": "",
+        "items": [
+          "Claude / OpenAI / Gemini APIs",
+          "LangGraph",
+          "Multi-agent orchestration",
+          "Tool calling",
+          "Structured outputs",
+          "MCP servers",
+          "Citation-grounded RAG",
+          "LLM evaluation design",
+          "AI coding agents"
+        ]
+      },
+      {
         "title": "ML & data",
         "note": "",
         "items": [
-          "XGBoost",
           "scikit-learn",
+          "XGBoost",
           "SHAP",
           "pandas",
           "polars",
           "NumPy",
           "DuckDB",
-          "SQL",
+          "MediaPipe",
           "Matplotlib",
           "Biopython",
-          "Jupyter"
+          "R (bibliometrix)"
+        ]
+      },
+      {
+        "title": "Software & infra",
+        "note": "",
+        "items": [
+          "Django",
+          "Django REST Framework",
+          "PostgreSQL",
+          "Docker Compose",
+          "Linux VPS deployment",
+          "pytest",
+          "Git / GitHub",
+          "Jira"
+        ]
+      },
+      {
+        "title": "Web",
+        "note": "",
+        "items": [
+          "Astro",
+          "Tailwind",
+          "Supabase",
+          "React",
+          "Firebase"
         ]
       },
       {
@@ -105,48 +174,23 @@
         "note": "",
         "items": [
           "Python",
+          "SQL",
           "C++",
-          "JavaScript",
-          "SQL"
-        ]
-      },
-      {
-        "title": "Web & infra",
-        "note": "",
-        "items": [
-          "React",
-          "Vite",
-          "Django REST Framework",
-          "PostgreSQL",
-          "Docker",
-          "Firebase / Supabase",
-          "Astro",
-          "Git / GitHub",
-          "Jira",
-          "Ubuntu / Linux"
+          "JavaScript / TypeScript"
         ]
       },
       {
         "title": "Concepts",
         "note": "",
         "items": [
+          "Agent verification",
+          "LLM evaluation",
           "Machine learning",
           "Deep learning",
           "Explainable AI",
           "Model calibration",
-          "Full-stack web",
           "REST APIs",
-          "Statistics",
-          "Data visualisation"
-        ]
-      },
-      {
-        "title": "Learning now",
-        "note": "Deliberately moving from classical ML into LLM engineering. Building a RAG project to prove it.",
-        "items": [
-          "LLM systems",
-          "Retrieval-augmented generation",
-          "Agents"
+          "Statistics"
         ]
       }
     ],
@@ -155,10 +199,11 @@
         "title": "Creative",
         "note": "",
         "items": [
+          "Drawing (Procreate)",
           "Oil painting",
           "Watercolour",
-          "Drawing",
-          "Digital illustration",
+          "Photo & video editing",
+          "Tattoo art",
           "Photoshop",
           "Premiere Pro"
         ]
@@ -176,26 +221,29 @@
   "contact": {
     "eyebrow": "04 / CONTACT",
     "title": "LET'S_TALK",
-    "copy": "I'm looking for ML, AI or software roles I can hold alongside my senior year, in Istanbul or remote. If you're hiring, supervising research, or want the full work history, email me. I reply to everything that isn't spam.",
+    "copy": "I'm looking for applied AI, ML or software roles I can hold alongside my senior year, in Istanbul or remote. If you're hiring, supervising research, or want the full work history, email me. I reply to everything that isn't spam.",
     "cta": "Email me",
     "mailSubject": "Hello from your website",
     "mailBody": "Hi Emir,\n\nI found your site and wanted to get in touch about ...\n\n"
   },
   "now": {
-    "updated": "2026-08-25",
+    "updated": "2026-12-07",
     "location": "Istanbul",
     "intro": "What I am doing at the moment, in one place. Not a résumé, not a bio. It changes when my situation does.",
     "status": [
-      "Senior year (2026–27) at Sabancı University. A planned Spring exchange was cancelled, so I am in Istanbul through 2027.",
-      "Actively looking for paid ML / AI / software work, Istanbul or remote, that I can hold alongside senior year.",
-      "Moving on purpose from classical ML into AI and LLM engineering: RAG, agents, LLM systems. Building a RAG project to prove it.",
-      "Two undergraduate research projects running: explainable deep learning for healthcare decision support, and ML for biomedical alloys.",
+      "Senior year (2026–27) at Sabancı University, graduating June 2027. In Istanbul through 2027.",
+      "Lead developer on a student information system a ~500-student school runs on, maintained remotely. Still looking for paid applied AI, ML or software work, Istanbul or remote. On the side: helping run student hackathons and planning the next few.",
+      "Building multi-agent LLM systems properly: a clinical-triage agent project with a pre-registered evaluation, plus NLP and agentic-AI coursework.",
+      "Senior graduation project: an evidence-grounded benchmark for surgical-video question answering. Every answer must point to the video segments behind it or abstain. I own the data layer and the leakage checks.",
       "Manuscript in preparation from a summer clinical-ML internship abroad."
     ],
     "offScreen": [
-      "Painting",
+      "Drawing",
+      "Photo & video editing",
+      "Tattooing",
       "Jiu-jitsu",
-      "Fitness",
+      "Basketball",
+      "Gym",
       "Chess"
     ],
     "outro": "If the Work line matches something you have, email me."

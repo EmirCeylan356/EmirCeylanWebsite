@@ -16,7 +16,7 @@ as-is; they are shown verbatim.
 | key | what it is |
 |---|---|
 | `status` | Mono "status pill" above the name, e.g. `SYS_ID: EC_2027 — ISTANBUL / TR — ONLINE`. Also the target of the typewriter animation. |
-| `subtitle` | One line under the name, e.g. `Machine learning — Medical AI — CS '27`. |
+| `subtitle` | One line under the name, e.g. `Applied AI — LLM agents — CS '27`. |
 | `ctaPrimary` | Label of the red button (scrolls to Work). |
 | `ctaSecondary` | Label of the outlined button (scrolls to Contact). |
 
@@ -29,7 +29,7 @@ colour**. On small screens only the first 7 are shown.
 |---|---|
 | `lede` | Large first sentence. Two placeholders are supported: `{university}` (replaced by the university name from `src/lib/site.ts`, shown in the accent colour) and `{gradYear}` (replaced by the graduation year). |
 | `paragraphs` | List of body paragraphs, rendered in order, one `<p>` each. |
-| `stats` | List of `{ value, label, counter? }` shown in the left panel. `value` is the big text (string, e.g. `"2027"` or `"ML"`), `label` the small caption. `counter` is an optional number: when set, the value counts up on scroll. The "ML / FOR HEALTHCARE" stat has no counter. The **"07+ ROLES & RESEARCH PROJECTS" stat is not in this file** — it is computed from `roleCount` in `profile.ts` and always inserted as the second stat. |
+| `stats` | List of `{ value, label, counter? }` shown in the left panel. `value` is the big text (string, e.g. `"2027"` or `"AI"`), `label` the small caption. `counter` is an optional number: when set, the value counts up on scroll and **replaces** the text, so only set it when `value` is that same number. The **"ROLES & RESEARCH PROJECTS" stat is not in this file** — it is computed from `roleCount` in `profile.ts` (the number of experience entries) and always inserted as the second stat. |
 
 ## `work` — section 02
 | key | what it is |
@@ -38,7 +38,7 @@ colour**. On small screens only the first 7 are shown.
 | `lede` | Large intro sentence. |
 | `body` | Paragraph under the lede. |
 | `domains` | List of domain tags (chips) under the intro. Also exported as `PUBLIC_DOMAINS`. |
-| `capabilities` | List of result tiles, each `{ label, metric, unit, description, stack }`. `metric` is the big number as a string (`"0.898"`), `unit` the text next to it (`AUROC`), `stack` a `·`-separated tool list. Also exported as `PUBLIC_CAPABILITIES`. Keep these anonymised — no employer / dataset / project names. |
+| `capabilities` | List of result tiles (the grid is 4 wide on desktop, so keep the count a multiple of 4), each `{ label, metric, unit, description, stack }`. `metric` is the big number as a string (`"0.898"`), `unit` the text next to it (`AUROC`), `stack` a `·`-separated tool list. Also exported as `PUBLIC_CAPABILITIES`. Keep these anonymised — no employer / dataset / project names. |
 | `ctaEyebrow` | Small label in the "full history" box. |
 | `ctaText` | Paragraph in that box. |
 | `ctaPrimary` | Label of the red mailto button. |

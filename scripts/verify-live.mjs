@@ -29,7 +29,7 @@ ok(!/\+90/.test(await (await get('/cv-4b8b954c2493/')).text()), 'CV page has no 
 // Home HTML: title, description, OG, canonical, JSON-LD, no GSAP/Google Fonts
 {
   const html = await (await get('/')).text();
-  ok(/<title>Emir Ceylan — ML \/ Medical AI<\/title>/.test(html), 'home <title> is the new brand line');
+  ok(/<title>Emir Ceylan — Applied AI \/ LLM Agents<\/title>/.test(html), 'home <title> is the new brand line');
   ok(/<meta name="description" content="[^"]{50,}"/.test(html), 'home meta description present');
   ok(/property="og:image" content="https:\/\/www\.emirceylan\.com\/og\/default\.png"/.test(html), 'og:image is absolute');
   ok(/rel="canonical" href="https:\/\/www\.emirceylan\.com\/"/.test(html), 'canonical present');

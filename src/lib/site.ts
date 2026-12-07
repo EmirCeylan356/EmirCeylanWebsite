@@ -9,14 +9,16 @@ export const SITE = {
   url: 'https://www.emirceylan.com',
   name: 'Emir Ceylan',
   /** The one brand line, used verbatim in the header, title, and OG image. */
-  tagline: 'ML / MEDICAL AI',
+  tagline: 'APPLIED AI / LLM AGENTS',
+  /** Title-case version of the tagline, used in the home page <title>. */
+  taglineTitle: 'Applied AI / LLM Agents',
   /** Sentence-case version for meta descriptions and JSON-LD jobTitle. */
-  role: 'Machine learning engineer in training, focused on medical AI',
+  role: 'Applied AI engineer in training: LLM agents, evaluation, and ML on real-world data',
   description:
-    'Emir Ceylan is a Computer Science student at Sabancı University (class of 2027) working on machine learning for healthcare: calibrated clinical risk models, explainable AI, and bioinformatics. Moving into LLM and RAG systems.',
+    'Emir Ceylan is a Computer Science student at Sabancı University (class of 2027) who builds applied AI systems and the evaluation that keeps them honest: LLM agents, multi-agent pipelines, and machine learning on real-world data. Started in medical AI; now works across healthcare, finance, law and software.',
   email: 'emir.ceylan@sabanciuniv.edu',
   github: 'https://github.com/EmirC356',
-  linkedin: 'https://www.linkedin.com/in/emirceylan',
+  linkedin: 'https://www.linkedin.com/in/emir-ceylan/',
   location: 'Istanbul, Türkiye',
   university: 'Sabancı University',
   gradYear: 2027,

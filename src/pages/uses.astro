@@ -35,6 +35,19 @@ const groups: Group[] = [
     ],
   },
   {
+    id: 'llm',
+    title: 'LLMs & agents',
+    blurb: 'Where most of my building happens now.',
+    items: [
+      { name: 'Claude, OpenAI and Gemini APIs' },
+      { name: 'LangGraph', note: 'plan → execute → verify graphs' },
+      { name: 'Structured outputs', note: 'including on open-weights models with no native tool calling' },
+      { name: 'MCP servers', note: 'letting an assistant query a system, read-only' },
+      { name: 'Citation-grounded retrieval', note: 'every claim points at its source, or the system abstains' },
+      { name: 'pytest', note: 'agents get tests like any other code' },
+    ],
+  },
+  {
     id: 'ml',
     title: 'ML & data',
     blurb: 'The tabular stack I trust, plus what I reach for on raw data.',
@@ -48,6 +61,8 @@ const groups: Group[] = [
       { name: 'NumPy' },
       { name: 'Matplotlib', note: 'reliability diagrams, SHAP plots' },
       { name: 'Biopython', note: 'sequence work' },
+      { name: 'MediaPipe', note: 'pose tracking, with explainable rules on top' },
+      { name: 'R (bibliometrix)', note: 'literature mapping' },
     ],
   },
   {
@@ -55,10 +70,10 @@ const groups: Group[] = [
     title: 'Web & infra',
     blurb: 'Enough full-stack to ship the thing around the model.',
     items: [
-      { name: 'React', note: 'with Vite' },
-      { name: 'Django REST Framework' },
+      { name: 'Django + Django REST Framework', note: 'my default backend for systems people actually run on' },
       { name: 'PostgreSQL' },
-      { name: 'Docker' },
+      { name: 'Docker Compose', note: 'deployed on a Linux VPS with HTTPS and daily backups' },
+      { name: 'React', note: 'with Vite' },
       { name: 'Firebase / Supabase' },
       { name: 'Jira', note: 'when working in a team' },
     ],
