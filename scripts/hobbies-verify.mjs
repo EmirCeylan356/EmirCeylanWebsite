@@ -1,4 +1,4 @@
-// Hobbies page verification: tab screenshots, lightbox, axe, image bytes, overflow.
+// Hobbies page verification: screenshots, lightbox, axe, image bytes, overflow.
 // Usage: BASE=http://localhost:4331 node scripts/hobbies-verify.mjs [--reduced]
 import { chromium } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
@@ -9,8 +9,8 @@ const OUT = 'audit/work';
 const reduced = process.argv.includes('--reduced');
 fs.mkdirSync(OUT, { recursive: true });
 
-const b = await chromium.launch();
-const results = { overflow: {}, tabHeights: {}, axe: {}, imageBytes: {}, errors: [] };
+const b = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
+const results = { overflow: {}, axe: {}, imageBytes: {}, errors: [] };
 
 async function fullScroll(page) {
   await page.evaluate(async () => {
@@ -42,23 +42,20 @@ for (const [w, h] of [[360, 640], [390, 844], [414, 896], [768, 1024], [1280, 80
 
   const tag = reduced ? `_reduced` : '';
   const shots = w === 390 || w === 1280 || w === 360 || w === 768;
-  for (const tab of ['sport', 'art', 'think']) {
-    await page.click(`[data-tab="${tab}"]`);
-    await page.waitForTimeout(500);
-    if (tab === 'art') await scrollGallery(page);
-    await fullScroll(page);
-    await page.waitForLoadState('networkidle');
-    results.overflow[`${w}/${tab}`] = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    results.tabHeights[w] = await page.evaluate(() => Math.min(...[...document.querySelectorAll('[role=tab]')].map(b => b.getBoundingClientRect().height)));
-    if (shots) await page.screenshot({ path: `${OUT}/hobbies_${tab}_${w}${tag}.png`, fullPage: true });
-    if (w === 390 || w === 1280) {
-      const axe = await new AxeBuilder({ page }).analyze();
-      results.axe[`${w}/${tab}`] = axe.violations.map(v => ({ id: v.id, impact: v.impact, nodes: v.nodes.map(n => n.target.join(' ')).slice(0, 8) }));
-    }
+  // The page is one scroll of bands (the tabs went in the 2026-12-08 redesign).
+  await scrollGallery(page);
+  await fullScroll(page);
+  await page.waitForLoadState('networkidle');
+  results.overflow[w] = await page.evaluate(() => {
+    const vw = document.documentElement.clientWidth;
+    return [...document.querySelectorAll('main *')].filter((el) => !el.closest('.art-viewport') && el.getBoundingClientRect().right > vw + 1).length;
+  });
+  if (shots) await page.screenshot({ path: `${OUT}/hobbies_${w}${tag}.png`, fullPage: true });
+  if (w === 390 || w === 1280) {
+    const axe = await new AxeBuilder({ page }).analyze();
+    results.axe[`${w}/page`] = axe.violations.map(v => ({ id: v.id, impact: v.impact, nodes: v.nodes.map(n => n.target.join(' ')).slice(0, 8) }));
   }
   // Lightbox: open via keyboard on first card, page with ArrowRight, screenshot.
-  await page.click('[data-tab="art"]');
-  await page.waitForTimeout(400);
   await page.focus('.art-btn');
   await page.keyboard.press('Enter');
   await page.waitForTimeout(700);

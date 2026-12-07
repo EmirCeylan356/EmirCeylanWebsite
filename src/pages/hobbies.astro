@@ -5,6 +5,16 @@ import Footer from '../components/Footer.astro';
 import { Picture, getImage } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 import artworksData from '../data/artworks.json';
+import { buildTravelMap } from '../lib/travel-map';
+
+// Redesign 2026-12-08 (emir-frontend kit, Sprint tier; tabs → scrolling bands):
+//   VOICE   Emir, first person, relaxed; to anyone curious after the work page
+//   IDEA    the person off the clock: paintings first, then sport, chess and books, travel
+//   PICTURE the paintings themselves, and a map drawn from the real country list
+//   COLOUR  site theme (crimson on near-black); one accent ground, the visitor-gallery close
+//   TYPE    Space Grotesk for headings and big numbers, JetBrains Mono for labels
+//   LAYOUT  index strip (kit "readout") → art → sport (kit "steps") → think (kit "split")
+//           → travel (map + ledger) → accent close
 
 // ── Paintings live in src/assets/paintings and go through astro:assets ───────
 const imageModules = import.meta.glob<{ default: ImageMetadata }>('../assets/paintings/*.{jpg,jpeg,png}', { eager: true });
@@ -48,49 +58,75 @@ const lightboxData = await Promise.all(
 );
 const lightboxJson = JSON.stringify(lightboxData).replace(/</g, '\\u003c');
 
-// ── TRAVELS — passport grid ───────────────────────────────────────────────────
-// Country list confirmed by Emir (31 countries; Turkey = home base).
-// `year` / `note` are optional — add per-country if you ever want them shown.
-const countries = [
-  { flag: '🇹🇷', iso: 'TR', name: 'Turkey',                  home: true, year: '', note: 'Home base — Istanbul' },
-  { flag: '🇦🇱', iso: 'AL', name: 'Albania',                 year: '', note: '' },
-  { flag: '🇦🇩', iso: 'AD', name: 'Andorra',                 year: '', note: '' },
-  { flag: '🇧🇪', iso: 'BE', name: 'Belgium',                 year: '', note: '' },
-  { flag: '🇧🇦', iso: 'BA', name: 'Bosnia and Herzegovina',  year: '', note: '' },
-  { flag: '🇧🇬', iso: 'BG', name: 'Bulgaria',                year: '', note: '' },
-  { flag: '🇭🇷', iso: 'HR', name: 'Croatia',                 year: '', note: '' },
-  { flag: '🇨🇿', iso: 'CZ', name: 'Czech Republic',          year: '', note: '' },
-  { flag: '🇫🇷', iso: 'FR', name: 'France',                  year: '', note: '' },
-  { flag: '🇩🇪', iso: 'DE', name: 'Germany',                 year: '', note: '' },
-  { flag: '🇬🇷', iso: 'GR', name: 'Greece',                  year: '', note: '' },
-  { flag: '🇭🇺', iso: 'HU', name: 'Hungary',                 year: '', note: '' },
-  { flag: '🇮🇹', iso: 'IT', name: 'Italy',                   year: '', note: '' },
-  { flag: '🇯🇵', iso: 'JP', name: 'Japan',                   year: '', note: '' },
-  { flag: '🇯🇴', iso: 'JO', name: 'Jordan',                  year: '', note: '' },
-  { flag: '🇽🇰', iso: 'XK', name: 'Kosovo',                  year: '', note: '' },
-  { flag: '🇱🇹', iso: 'LT', name: 'Lithuania',               year: '', note: '' },
-  { flag: '🇲🇾', iso: 'MY', name: 'Malaysia',                year: '', note: '' },
-  { flag: '🇳🇱', iso: 'NL', name: 'Netherlands',             year: '', note: '' },
-  { flag: '🇲🇰', iso: 'MK', name: 'North Macedonia',         year: '', note: '' },
-  { flag: '🇵🇱', iso: 'PL', name: 'Poland',                  year: '', note: '' },
-  { flag: '🇵🇹', iso: 'PT', name: 'Portugal',                year: '', note: '' },
-  { flag: '🇷🇴', iso: 'RO', name: 'Romania',                 year: '', note: '' },
-  { flag: '🇷🇺', iso: 'RU', name: 'Russia',                  year: '', note: '' },
-  { flag: '🇷🇸', iso: 'RS', name: 'Serbia',                  year: '', note: '' },
-  { flag: '🇸🇰', iso: 'SK', name: 'Slovakia',                year: '', note: '' },
-  { flag: '🇸🇮', iso: 'SI', name: 'Slovenia',                year: '', note: '' },
-  { flag: '🇪🇸', iso: 'ES', name: 'Spain',                   year: '', note: '' },
-  { flag: '🇨🇭', iso: 'CH', name: 'Switzerland',             year: '', note: '' },
-  { flag: '🇹🇭', iso: 'TH', name: 'Thailand',                year: '', note: '' },
-  { flag: '🇻🇳', iso: 'VN', name: 'Vietnam',                 year: '', note: '' },
+// ── SPORT ─────────────────────────────────────────────────────────────────────
+const practices = [
+  { name: 'BJJ', tag: 'Casual', copy: 'Trained formally for about a month and a half. These days I mostly roll casually with friends when it comes up.' },
+  { name: 'Archery', tag: 'Certified', copy: 'Earned a certificate and competed in a few tournaments back in middle school.' },
+  { name: 'Conditioning', tag: 'Daily', copy: 'Strength and endurance work that supports everything else. Consistency over intensity. The goal is showing up tomorrow.' },
+];
+
+// ── THINK ─────────────────────────────────────────────────────────────────────
+const books = [
+  { n: 'I', title: 'Crime and Punishment', author: 'Fyodor Dostoevsky', note: 'A man who convinces himself his own logic is airtight, then watches it collapse under the weight of what he can’t reason away. The most honest book about arrogance I’ve read.' },
+  { n: 'II', title: 'Sapiens', author: 'Yuval Noah Harari', note: 'Useful for putting everything in context. The agricultural revolution as the greatest con in human history is a framing I think about more than I expected when I first read it.' },
+  { n: 'III', title: 'The Origin of Species', author: 'Charles Darwin', note: 'Still astonishing that one person observed this much and made it cohere. The argument builds so carefully that by the time you reach the conclusion, it already feels inevitable.' },
+];
+
+// ── TRAVELS ───────────────────────────────────────────────────────────────────
+// Country list confirmed by Emir (31 countries; Turkey = home base). `region` is
+// plain geography, used only to group the ledger. Flags were emoji, which Windows
+// renders as two letters; the map below replaces them.
+type Region = 'Europe' | 'Asia' | 'Middle East';
+const countries: { iso: string; name: string; region: Region; home?: boolean }[] = [
+  { iso: 'TR', name: 'Turkey', region: 'Europe', home: true },
+  { iso: 'AL', name: 'Albania', region: 'Europe' },
+  { iso: 'AD', name: 'Andorra', region: 'Europe' },
+  { iso: 'BE', name: 'Belgium', region: 'Europe' },
+  { iso: 'BA', name: 'Bosnia and Herzegovina', region: 'Europe' },
+  { iso: 'BG', name: 'Bulgaria', region: 'Europe' },
+  { iso: 'HR', name: 'Croatia', region: 'Europe' },
+  { iso: 'CZ', name: 'Czech Republic', region: 'Europe' },
+  { iso: 'FR', name: 'France', region: 'Europe' },
+  { iso: 'DE', name: 'Germany', region: 'Europe' },
+  { iso: 'GR', name: 'Greece', region: 'Europe' },
+  { iso: 'HU', name: 'Hungary', region: 'Europe' },
+  { iso: 'IT', name: 'Italy', region: 'Europe' },
+  { iso: 'JP', name: 'Japan', region: 'Asia' },
+  { iso: 'JO', name: 'Jordan', region: 'Middle East' },
+  { iso: 'XK', name: 'Kosovo', region: 'Europe' },
+  { iso: 'LT', name: 'Lithuania', region: 'Europe' },
+  { iso: 'MY', name: 'Malaysia', region: 'Asia' },
+  { iso: 'NL', name: 'Netherlands', region: 'Europe' },
+  { iso: 'MK', name: 'North Macedonia', region: 'Europe' },
+  { iso: 'PL', name: 'Poland', region: 'Europe' },
+  { iso: 'PT', name: 'Portugal', region: 'Europe' },
+  { iso: 'RO', name: 'Romania', region: 'Europe' },
+  { iso: 'RU', name: 'Russia', region: 'Europe' },
+  { iso: 'RS', name: 'Serbia', region: 'Europe' },
+  { iso: 'SK', name: 'Slovakia', region: 'Europe' },
+  { iso: 'SI', name: 'Slovenia', region: 'Europe' },
+  { iso: 'ES', name: 'Spain', region: 'Europe' },
+  { iso: 'CH', name: 'Switzerland', region: 'Europe' },
+  { iso: 'TH', name: 'Thailand', region: 'Asia' },
+  { iso: 'VN', name: 'Vietnam', region: 'Asia' },
 ];
 const countryCount = countries.length;
-const countryPadded = countryCount.toString().padStart(2, '0');
+const pad = (n: number) => String(n).padStart(2, '0');
+const home = countries.find((c) => c.home);
+const regions = (['Europe', 'Asia', 'Middle East'] as Region[])
+  .map((r) => ({ name: r, items: countries.filter((c) => c.region === r && !c.home) }))
+  .filter((r) => r.items.length > 0);
 
-const tabs = [
-  { id: 'sport', label: '[ SPORT ]' },
-  { id: 'art',   label: '[ ART ]' },
-  { id: 'think', label: '[ THINK ]' },
+const map = buildTravelMap(countries);
+if (map.missing.length) throw new Error(`hobbies.astro: no map shape for ${map.missing.join(', ')} (add a name alias in src/lib/travel-map.ts)`);
+// Draw the small countries last so their markers sit on top.
+const mapVisited = [...map.visited].sort((a, b) => Number(a.small) - Number(b.small));
+
+const index = [
+  { href: '#art', n: '01', label: 'Art', value: total, unit: 'pieces in the gallery' },
+  { href: '#sport', n: '02', label: 'Sport', value: practices.length, unit: 'practices kept up' },
+  { href: '#think', n: '03', label: 'Think', value: 1700, unit: 'Elo, rapid chess' },
+  { href: '#travels', n: '04', label: 'Travel', value: countryCount, unit: 'countries visited' },
 ];
 ---
 
@@ -101,283 +137,263 @@ const tabs = [
 >
   <Header />
 
-  <main class="flex-1 hobbies-main">
+  <main id="main" class="flex-1 hobbies-main">
 
-    <!-- ═══ ACTIVITIES — 3-tab interface ═════════════════════════════════════ -->
-    <section id="activities" class="activities">
+    <!-- ═══ INTRO — headline + index strip ════════════════════════════════════ -->
+    <section class="hb-intro" aria-labelledby="hb-title">
+      <div class="wrap">
+        <p class="eyebrow font-mono hb-kicker">Off the clock</p>
+        <h1 id="hb-title" class="hb-title kinetic-text">
+          <span class="sr-only">Hobbies</span>
+          <span class="hb-title-text" aria-hidden="true" data-scramble="HOBBIES">HOBBIES</span>
+        </h1>
+        <nav class="hb-index" aria-label="On this page" data-reveal-stagger>
+          {index.map((it) => (
+            <a class="hb-index-item" href={it.href}>
+              <span class="hb-index-top font-mono"><span>{it.n}</span><span>{it.label} <span aria-hidden="true">↓</span></span></span>
+              <span class="hb-index-num" data-counter={it.value}>{it.value}</span>
+              <span class="hb-index-unit font-mono">{it.unit}</span>
+            </a>
+          ))}
+        </nav>
+      </div>
+    </section>
+
+    <!-- ═══ 01 ART ═══════════════════════════════════════════════════════════ -->
+    <section id="art" class="hb-band art-band" aria-labelledby="art-heading">
       <div class="wrap">
         <div class="section-head" data-reveal>
           <p class="eyebrow font-mono">01 /</p>
-          <h1 class="section-title kinetic-text">ACTIVITIES</h1>
+          <h2 id="art-heading" class="section-title kinetic-text">ART</h2>
           <div class="rule" aria-hidden="true"></div>
-          <span class="section-count font-mono" data-counter="3" data-prefix="/" data-pad="2">/03</span>
+          <span class="section-count font-mono" data-counter={total} data-prefix="/" data-pad="2">/{pad(total)}</span>
         </div>
 
-        <!-- Tab navigation -->
-        <div class="tab-nav" role="tablist" aria-label="Activities">
-          {tabs.map((t, i) => (
-            <button
-              class="tab-btn"
-              type="button"
-              role="tab"
-              id={`tab-${t.id}-btn`}
-              aria-selected={i === 0 ? 'true' : 'false'}
-              aria-controls={`tab-${t.id}`}
-              tabindex={i === 0 ? 0 : -1}
-              data-tab={t.id}
-            >{t.label}</button>
-          ))}
-          <div class="tab-indicator" id="tab-indicator" aria-hidden="true"></div>
-        </div>
-      </div>
-
-      <div class="tab-content" id="tab-content">
-
-      <!-- ── SPORT ────────────────────────────────────────────────────────── -->
-      <div id="tab-sport" class="tab-panel" role="tabpanel" aria-labelledby="tab-sport-btn" data-panel="sport" tabindex="0">
-        <div class="wrap panel-pad">
-          <div class="grid md:grid-cols-2 gap-10 items-start">
-
-            <div class="intro-card" data-reveal>
-              <p class="eyebrow font-mono mb-4">PHYSICAL PRACTICE</p>
-              <h2 class="panel-title accent">SPORT</h2>
-              <p class="body-copy mb-5">
-                None of this is professional — it's the physical stuff I've picked up along the way and kept around in some form.
-              </p>
-              <p class="body-copy">
-                I trained Brazilian Jiu-Jitsu formally for a short stretch and still roll with friends now and then. Archery goes back further, to middle school. Conditioning is the daily baseline that keeps everything else moving.
-              </p>
-            </div>
-
-            <div class="flex flex-col gap-4" data-reveal-stagger>
-              <div class="hobby-card">
-                <div class="flex items-center gap-4 mb-3">
-                  <span class="font-mono text-2xl font-black accent">BJJ</span>
-                  <span class="chip font-mono">CASUAL</span>
-                </div>
-                <p class="text-sm font-mono card-copy">Trained formally for about a month and a half. These days I mostly roll casually with friends when it comes up.</p>
-              </div>
-
-              <div class="hobby-card">
-                <div class="flex items-center gap-4 mb-3">
-                  <span class="font-mono text-2xl font-black accent">ARCHERY</span>
-                  <span class="chip font-mono">CERTIFIED</span>
-                </div>
-                <p class="text-sm font-mono card-copy">Earned a certificate and competed in a few tournaments back in middle school.</p>
-              </div>
-
-              <div class="hobby-card">
-                <div class="flex items-center gap-4 mb-3">
-                  <span class="font-mono text-2xl font-black accent">CONDITIONING</span>
-                  <span class="chip font-mono">DAILY</span>
-                </div>
-                <p class="text-sm font-mono card-copy">Strength and endurance work that supports everything else. Consistency over intensity. The goal is showing up tomorrow.</p>
-              </div>
-            </div>
-
+        <div class="art-intro">
+          <div class="art-copy" data-reveal>
+            <p class="eyebrow font-mono">The studio</p>
+            <h3 class="band-sub">Oil painting</h3>
+            <p class="body-copy">
+              I've been painting with oils since I was a teenager. There's something about a medium that dries slowly and demands commitment — you can't undo a stroke, you can only paint over it, and you carry every previous decision forward.
+            </p>
+            <p class="body-copy">
+              Most of my work starts without a clear plan. I mix a color that feels right, make a mark, and respond to it. The discipline is in resisting the urge to over-explain — in painting, too much intention usually kills the thing you were trying to make.
+            </p>
+            <p class="body-copy">
+              I work across oil, acrylic, charcoal, and mixed media. The gallery below is the work that made it past my own editing.
+            </p>
           </div>
+          <dl class="readout" data-reveal-stagger>
+            <div><dt class="font-mono">Pieces in gallery</dt><dd class="readout-num is-accent">{total}</dd></div>
+            <div><dt class="font-mono">Primary medium</dt><dd class="readout-num">OIL</dd></div>
+            <div><dt class="font-mono">Active period</dt><dd class="readout-num is-muted">2020–</dd></div>
+          </dl>
         </div>
       </div>
 
-      <!-- ── ART ──────────────────────────────────────────────────────────── -->
-      <div id="tab-art" class="tab-panel is-surface" role="tabpanel" aria-labelledby="tab-art-btn" data-panel="art" tabindex="0" hidden>
-        <div class="wrap panel-pad">
-          <div class="grid md:grid-cols-2 gap-10 items-start art-intro">
-
-            <div class="intro-card on-base" data-reveal>
-              <p class="eyebrow font-mono mb-4">THE STUDIO</p>
-              <h2 class="panel-title accent">OIL<br>PAINTING</h2>
-              <p class="body-copy mb-5">
-                I've been painting with oils since I was a teenager. There's something about a medium that dries slowly and demands commitment — you can't undo a stroke, you can only paint over it, and you carry every previous decision forward.
-              </p>
-              <p class="body-copy mb-5">
-                Most of my work starts without a clear plan. I mix a color that feels right, make a mark, and respond to it. The discipline is in resisting the urge to over-explain — in painting, too much intention usually kills the thing you were trying to make.
-              </p>
-              <p class="body-copy">
-                I work across oil, acrylic, charcoal, and mixed media. The gallery below is the work that made it past my own editing.
-              </p>
-            </div>
-
-            <div class="flex flex-col gap-6" data-reveal-stagger>
-              <div class="stat stat-accent">
-                <div class="stat-num accent">{total}</div>
-                <div class="stat-lbl font-mono">PIECES IN GALLERY</div>
-              </div>
-              <div class="stat">
-                <div class="stat-num accent">OIL</div>
-                <div class="stat-lbl font-mono">PRIMARY MEDIUM</div>
-              </div>
-              <div class="stat">
-                <div class="stat-num muted">2020–</div>
-                <div class="stat-lbl font-mono">ACTIVE PERIOD</div>
-              </div>
-            </div>
-
-          </div>
-
-          <!-- Gallery -->
-          <p class="gallery-hint font-mono" id="art-hint">← DRAG OR SCROLL TO EXPLORE · OPEN A PIECE TO VIEW IT →</p>
-
-          <div id="art-viewport" class="art-viewport" tabindex="0" role="region" aria-label="Painting gallery, scrolls horizontally" aria-describedby="art-hint">
-            <div id="art-bg" class="art-bg-grid" aria-hidden="true"></div>
-
-            <ul id="art-track" class="art-track" role="list">
-              {paintings.map((p, i) => (
-                <li class="art-item">
-                  <button
-                    type="button"
-                    class="art-btn"
-                    data-index={i}
-                    aria-haspopup="dialog"
-                    aria-label={`Open ${p.title}, ${i + 1} of ${total}`}
-                  >
-                    <div class="art-frame">
-                      <Picture
-                        src={p.img}
-                        alt={p.alt}
-                        formats={['avif', 'webp']}
-                        fallbackFormat="jpg"
-                        widths={[320, 480, 640, 900]}
-                        sizes="300px"
-                        width={640}
-                        quality={70}
-                        loading="lazy"
-                        decoding="async"
-                        draggable="false"
-                        class="art-img"
-                        pictureAttributes={{ class: 'art-pic' }}
-                      />
-                      <div class="art-grain" aria-hidden="true"></div>
-                      <div class="glare" aria-hidden="true"></div>
-                      <div class="art-tag" aria-hidden="true">{p.title}</div>
-                      <div class="art-info" aria-hidden="true">
-                        <p class="font-mono">MEDIUM: {p.medium} | {p.year}</p>
-                        <p class="font-mono muted">OPEN →</p>
-                      </div>
-                    </div>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <!-- Directional cursor for the gallery (fine pointer only) -->
-          <div class="art-cursor" id="art-cursor" aria-hidden="true">
-            <span class="arr">→</span>
-            <span class="lbl">SCROLL</span>
-          </div>
-
-          <div class="art-progress-rail" aria-hidden="true">
-            <div id="art-progress" class="art-progress"></div>
-          </div>
-
-          <!-- Visitor gallery — deliberately linked from this page only -->
-          <aside class="vg-panel" data-reveal aria-labelledby="vg-title">
-            <p class="eyebrow font-mono" id="vg-title">VISITOR GALLERY /</p>
-            <p class="body-copy">A drawing canvas for visitors. Leave something on the wall.</p>
-            <a class="vg-link font-mono" href="/gallery-088c0fbff746/">OPEN THE CANVAS →</a>
-          </aside>
-        </div>
-      </div>
-
-      <!-- ── THINK ────────────────────────────────────────────────────────── -->
-      <div id="tab-think" class="tab-panel" role="tabpanel" aria-labelledby="tab-think-btn" data-panel="think" tabindex="0" hidden>
-        <div class="wrap panel-pad">
-          <div class="grid md:grid-cols-2 gap-10 items-start">
-
-            <div class="intro-card" data-reveal>
-              <p class="eyebrow font-mono mb-4">CURIOSITY &amp; STRATEGY</p>
-              <h2 class="panel-title accent">CHESS<br>&amp; BOOKS</h2>
-
-              <div class="chess-card">
-                <div class="flex items-center gap-4 mb-4">
-                  <span class="font-mono text-3xl font-black accent" aria-hidden="true">♟</span>
-                  <div>
-                    <h3 class="font-black text-xl accent">CHESS</h3>
-                    <p class="font-mono text-xs label-copy">1700 ELO — RAPID</p>
-                  </div>
-                </div>
-                <p class="text-sm font-mono card-copy mb-3">
-                  I've been playing chess seriously for a few years. At 1700 I'm comfortable with most tactical patterns — the gap now is not calculation, it's judgment about when to exchange pieces and when to keep the tension.
-                </p>
-                <p class="text-sm font-mono card-copy">
-                  I study endgames more than openings. Openings are memorized — endgames are understood. That distinction matters.
-                </p>
-              </div>
-            </div>
-
-            <div class="intro-card" data-reveal>
-              <p class="eyebrow font-mono mb-6">CURRENTLY READING / HAVE READ</p>
-
-              <ol class="flex flex-col gap-4 book-list" data-reveal-stagger>
-                <li class="book-card">
-                  <span class="font-mono font-black book-num accent" aria-hidden="true">I.</span>
-                  <div>
-                    <h3 class="book-title">Crime and Punishment</h3>
-                    <p class="font-mono text-xs mb-2 label-copy">Fyodor Dostoevsky</p>
-                    <p class="text-xs font-mono book-note">A man who convinces himself his own logic is airtight, then watches it collapse under the weight of what he can't reason away. The most honest book about arrogance I've read.</p>
-                  </div>
-                </li>
-                <li class="book-card">
-                  <span class="font-mono font-black book-num accent" aria-hidden="true">II.</span>
-                  <div>
-                    <h3 class="book-title">Sapiens</h3>
-                    <p class="font-mono text-xs mb-2 label-copy">Yuval Noah Harari</p>
-                    <p class="text-xs font-mono book-note">Useful for putting everything in context. The agricultural revolution as the greatest con in human history is a framing I think about more than I expected when I first read it.</p>
-                  </div>
-                </li>
-                <li class="book-card">
-                  <span class="font-mono font-black book-num accent" aria-hidden="true">III.</span>
-                  <div>
-                    <h3 class="book-title">The Origin of Species</h3>
-                    <p class="font-mono text-xs mb-2 label-copy">Charles Darwin</p>
-                    <p class="text-xs font-mono book-note">Still astonishing that one person observed this much and made it cohere. The argument builds so carefully that by the time you reach the conclusion, it already feels inevitable.</p>
-                  </div>
-                </li>
-              </ol>
-            </div>
-
-          </div>
-        </div>
-      </div>
-      </div><!-- /tab-content -->
-
-    </section>
-
-    <!-- ═══ TRAVELS — Passport grid ════════════════════════════════════════════ -->
-    <section id="travels" class="travels">
+      <!-- Gallery: full-bleed wall -->
       <div class="wrap">
-        <div class="section-head" data-reveal>
-          <p class="eyebrow font-mono">02 /</p>
-          <h2 class="section-title kinetic-text">TRAVELS</h2>
-          <div class="rule" aria-hidden="true"></div>
-          <span class="section-count font-mono" data-counter={countryCount} data-prefix="/" data-pad="2">/{countryPadded}</span>
-        </div>
+        <p class="gallery-hint font-mono" id="art-hint">← Drag or scroll to explore · open a piece to view it →</p>
+      </div>
+      <div id="art-viewport" class="art-viewport" tabindex="0" role="region" aria-label="Painting gallery, scrolls horizontally" aria-describedby="art-hint">
+        <div id="art-bg" class="art-bg-grid" aria-hidden="true"></div>
 
-        <div class="travels-counter" data-reveal>
-          <span class="num font-black" data-counter={countryCount} data-pad="2">{countryPadded}</span>
-          <span class="lbl font-mono">COUNTRIES VISITED</span>
-        </div>
-
-        <ul class="passport-grid" data-reveal-stagger role="list">
-          {countries.map((c) => (
-            <li class={`passport-card${c.home ? ' home' : ''}`}>
-              <div class="pc-top">
-                <span class="pc-flag" role="img" aria-label={`Flag of ${c.name}`}>{c.flag}</span>
-                <span class="pc-iso font-mono">{c.iso}</span>
-              </div>
-              <div class="pc-name font-black">{c.name}</div>
-              {(c.home || c.year || c.note) && (
-                <div class="pc-meta font-mono">
-                  {c.home && <span class="pc-home-tag">HOME</span>}
-                  {c.year && <span>{c.year}</span>}
-                  {c.note && <span class="pc-note">{c.note}</span>}
+        <ul id="art-track" class="art-track" role="list">
+          {paintings.map((p, i) => (
+            <li class="art-item">
+              <button
+                type="button"
+                class="art-btn"
+                data-index={i}
+                aria-haspopup="dialog"
+                aria-label={`Open ${p.title}, ${i + 1} of ${total}`}
+              >
+                <div class="art-frame">
+                  <Picture
+                    src={p.img}
+                    alt={p.alt}
+                    formats={['avif', 'webp']}
+                    fallbackFormat="jpg"
+                    widths={[320, 480, 640, 900]}
+                    sizes="300px"
+                    width={640}
+                    quality={70}
+                    loading="lazy"
+                    decoding="async"
+                    draggable="false"
+                    class="art-img"
+                    pictureAttributes={{ class: 'art-pic' }}
+                  />
+                  <div class="glare" aria-hidden="true"></div>
+                  <div class="art-tag" aria-hidden="true">{p.title}</div>
+                  <div class="art-info" aria-hidden="true">
+                    <p class="font-mono">{p.medium} · {p.year}</p>
+                    <p class="font-mono muted">Open →</p>
+                  </div>
                 </div>
-              )}
-              <span class="pc-stamp font-mono" aria-hidden="true">✓ VISITED</span>
+                <span class="art-caption font-mono" aria-hidden="true"><span>{pad(i + 1)}</span>{p.title}</span>
+              </button>
             </li>
           ))}
         </ul>
+      </div>
+
+      <!-- Directional cursor for the gallery (fine pointer only) -->
+      <div class="art-cursor" id="art-cursor" aria-hidden="true">
+        <span class="arr">→</span>
+        <span class="lbl">SCROLL</span>
+      </div>
+
+      <div class="wrap">
+        <div class="art-progress-rail" aria-hidden="true">
+          <div id="art-progress" class="art-progress"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ 02 SPORT ═════════════════════════════════════════════════════════ -->
+    <section id="sport" class="hb-band" aria-labelledby="sport-heading">
+      <div class="wrap">
+        <div class="section-head" data-reveal>
+          <p class="eyebrow font-mono">02 /</p>
+          <h2 id="sport-heading" class="section-title kinetic-text">SPORT</h2>
+          <div class="rule" aria-hidden="true"></div>
+          <span class="section-count font-mono" data-counter={practices.length} data-prefix="/" data-pad="2">/{pad(practices.length)}</span>
+        </div>
+
+        <div class="sport-grid">
+          <div class="sport-copy" data-reveal>
+            <p class="eyebrow font-mono">Physical practice</p>
+            <p class="body-copy lead-copy">
+              None of this is professional — it's the physical stuff I've picked up along the way and kept around in some form.
+            </p>
+            <p class="body-copy">
+              I trained Brazilian Jiu-Jitsu formally for a short stretch and still roll with friends now and then. Archery goes back further, to middle school. Conditioning is the daily baseline that keeps everything else moving.
+            </p>
+          </div>
+          <ol class="practice-list" data-reveal-stagger>
+            {practices.map((p, i) => (
+              <li class="practice">
+                <span class="practice-n font-mono" aria-hidden="true">{pad(i + 1)}</span>
+                <div class="practice-main">
+                  <div class="practice-head">
+                    <h3 class="practice-name">{p.name}</h3>
+                    <span class="practice-tag font-mono">{p.tag}</span>
+                  </div>
+                  <p class="practice-copy">{p.copy}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ 03 THINK — split band: chess | books ═════════════════════════════ -->
+    <section id="think" class="hb-band think-band" aria-labelledby="think-heading">
+      <div class="wrap">
+        <div class="section-head" data-reveal>
+          <p class="eyebrow font-mono">03 /</p>
+          <h2 id="think-heading" class="section-title kinetic-text">THINK</h2>
+          <div class="rule" aria-hidden="true"></div>
+          <span class="section-count font-mono">/{pad(1 + books.length)}</span>
+        </div>
+        <p class="eyebrow font-mono think-kicker">Curiosity &amp; strategy</p>
+      </div>
+
+      <div class="wrap split">
+        <div class="split-a" data-reveal>
+          <h3 class="split-title font-mono">Chess</h3>
+          <p class="chess-rating"><span class="chess-num" data-counter="1700">1700</span><span class="chess-unit font-mono">Elo — rapid</span></p>
+          <p class="body-copy">
+            I've been playing chess seriously for a few years. At 1700 I'm comfortable with most tactical patterns — the gap now is not calculation, it's judgment about when to exchange pieces and when to keep the tension.
+          </p>
+          <p class="body-copy">
+            I study endgames more than openings. Openings are memorized — endgames are understood. That distinction matters.
+          </p>
+        </div>
+        <div class="split-b" data-reveal>
+          <h3 class="split-title font-mono">Currently reading / have read</h3>
+          <ol class="book-list">
+            {books.map((b) => (
+              <li class="book">
+                <span class="book-num" aria-hidden="true">{b.n}.</span>
+                <div>
+                  <h4 class="book-title">{b.title}</h4>
+                  <p class="book-author font-mono">{b.author}</p>
+                  <p class="book-note">{b.note}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ 04 TRAVELS — map + ledger ════════════════════════════════════════ -->
+    <section id="travels" class="hb-band travels" aria-labelledby="travels-heading">
+      <div class="wrap">
+        <div class="section-head" data-reveal>
+          <p class="eyebrow font-mono">04 /</p>
+          <h2 id="travels-heading" class="section-title kinetic-text">TRAVELS</h2>
+          <div class="rule" aria-hidden="true"></div>
+          <span class="section-count font-mono" data-counter={countryCount} data-prefix="/" data-pad="2">/{pad(countryCount)}</span>
+        </div>
+
+        <figure class="map" data-reveal>
+          <div class="map-head">
+            <p class="map-count"><span class="map-num" data-counter={countryCount} data-pad="2">{pad(countryCount)}</span><span class="map-lbl font-mono">countries visited</span></p>
+            <ul class="map-legend font-mono" aria-hidden="true">
+              <li><span class="sw sw-visited"></span>Visited</li>
+              <li><span class="sw sw-home"></span>Home</li>
+            </ul>
+          </div>
+          <svg class="map-svg" viewBox={`0 0 ${map.width} ${map.height}`} role="img" aria-labelledby="map-title">
+            <title id="map-title">Map of Europe and Asia with the {countryCount} visited countries highlighted</title>
+            <path class="map-land" d={map.land} />
+            {mapVisited.map((c) => (
+              <g class={`map-c${c.home ? ' is-home' : ''}`} data-iso={c.iso}>
+                <title>{c.name}{c.home ? ' (home)' : ''}</title>
+                <path d={c.d} />
+                {c.small && <circle class="map-pin" cx={c.cx} cy={c.cy} r="5" />}
+              </g>
+            ))}
+          </svg>
+          <figcaption class="map-cap font-mono">Country shapes: Natural Earth, 1:110m (Andorra 1:50m)</figcaption>
+        </figure>
+
+        <div class="ledger" data-reveal-stagger>
+          {home && (
+            <div class="ledger-group is-home">
+              <h3 class="ledger-title font-mono">Home <span>01</span></h3>
+              <ul>
+                <li data-iso={home.iso}><span class="ledger-iso font-mono">{home.iso}</span>{home.name}<span class="ledger-note font-mono">Istanbul</span></li>
+              </ul>
+            </div>
+          )}
+          {regions.map((r) => (
+            <div class="ledger-group">
+              <h3 class="ledger-title font-mono">{r.name} <span>{pad(r.items.length)}</span></h3>
+              <ul>
+                {r.items.map((c) => (
+                  <li data-iso={c.iso}><span class="ledger-iso font-mono">{c.iso}</span>{c.name}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ CLOSE — visitor gallery, deliberately linked from this page only ═══ -->
+    <section class="hb-close" aria-labelledby="vg-title" data-reveal>
+      <div class="wrap hb-close-inner">
+        <div>
+          <p class="hb-close-eyebrow font-mono">Visitor gallery /</p>
+          <h2 class="hb-close-title" id="vg-title">Leave something on the wall.</h2>
+          <p class="hb-close-copy">A drawing canvas for visitors.</p>
+        </div>
+        <a class="hb-close-link font-mono" href="/gallery-088c0fbff746/">Open the canvas <span aria-hidden="true">→</span></a>
       </div>
     </section>
 
@@ -392,7 +408,7 @@ const tabs = [
       <div class="art-lb-info">
         <p id="art-lb-id" class="eyebrow font-mono mb-4">ARTWORK / 01</p>
         <h2 id="art-lb-title" class="art-lb-title accent">—</h2>
-        <p class="font-mono text-xs label-copy art-lb-meta"><span id="art-lb-medium"></span> <span aria-hidden="true">·</span> <span id="art-lb-year"></span></p>
+        <p class="font-mono label-copy art-lb-meta"><span id="art-lb-medium"></span> <span aria-hidden="true">·</span> <span id="art-lb-year"></span></p>
         <div class="art-lb-rule" aria-hidden="true"></div>
         <p id="art-lb-desc" class="art-lb-desc"></p>
         <div class="art-lb-nav">
@@ -410,113 +426,82 @@ const tabs = [
 </Layout>
 
 <style>
-  .hobbies-main { padding-top: 80px; }
+  .hobbies-main { padding-top: 60px; }
   .wrap { max-width: 80rem; margin-inline: auto; padding-inline: var(--gutter); }
-  .panel-pad { padding-block: var(--space-12) var(--space-16); }
   .accent { color: var(--accent); }
   .muted  { color: var(--text-secondary); }
 
-  /* ── Section headers ─────────────────────────────────────────────────────── */
-  .activities { background: var(--bg-base); padding-top: var(--space-12); }
+  /* ── Shared band + section head ──────────────────────────────────────────── */
+  .hb-band { padding-block: var(--section-y); border-top: 1px solid var(--border-color); position: relative; }
   .section-head {
     display: flex; align-items: flex-end; gap: var(--space-4);
-    margin-bottom: var(--space-8);
+    margin-bottom: clamp(var(--space-8), 5vw, var(--space-12));
     min-width: 0;
   }
-  .eyebrow { white-space: nowrap; font-size: 12px; letter-spacing: 0.15em; color: var(--text-secondary); }
-  .section-head .eyebrow { align-self: center; }
-  .section-title {
-    font-size: clamp(2.5rem, 9vw, 4.5rem);
-    font-weight: 900;
-    color: var(--text-primary);
-    flex-shrink: 0;
-  }
-  .rule { flex: 1 1 auto; min-width: 12px; height: 1px; background: var(--border-color); }
+  .eyebrow { font-size: 0.8125rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--text-secondary); margin-bottom: var(--space-4); }
+  .section-head .eyebrow { align-self: center; margin: 0; white-space: nowrap; }
+  .section-title { font-size: clamp(2.5rem, 9vw, 4.5rem); font-weight: 900; color: var(--text-primary); flex-shrink: 0; }
+  .rule { flex: 1 1 auto; min-width: 12px; height: 1px; background: var(--border-color); align-self: center; }
   .section-count { font-size: 1.25rem; font-weight: 900; color: var(--text-secondary); }
+  .body-copy { color: var(--text-secondary); line-height: 1.75; font-size: 1rem; max-width: 62ch; }
+  .body-copy + .body-copy { margin-top: var(--space-4); }
+  .lead-copy { color: var(--text-primary); font-size: 1.15rem; line-height: 1.6; }
+  .label-copy { color: var(--text-secondary); letter-spacing: 0.1em; font-size: 0.8125rem; }
+  .band-sub { font-size: clamp(2rem, 4vw, 3rem); font-weight: 700; line-height: 1; letter-spacing: -0.02em; color: var(--accent); text-transform: uppercase; margin-bottom: var(--space-6); }
 
-  .intro-card { background: var(--bg-surface); border: 1px solid var(--border-color); padding: clamp(1.25rem, 5vw, 2rem); }
-  .art-intro { margin-bottom: var(--space-12); }
-  .intro-card.on-base { background: var(--bg-base); }
-  .panel-title { font-size: clamp(2.25rem, 5vw, 3rem); font-weight: 900; line-height: 1; margin-bottom: var(--space-6); }
-  .body-copy { color: var(--text-secondary); line-height: 1.7; font-size: 1rem; }
-  .card-copy { color: var(--text-secondary); line-height: 1.6; }
-  .label-copy { color: var(--text-secondary); letter-spacing: 0.1em; }
-
-  /* ── Tab navigation ──────────────────────────────────────────────────────── */
-  .tab-nav {
+  /* ── Intro: headline + index strip (kit "readout") ───────────────────────── */
+  .hb-intro { padding-block: clamp(var(--space-12), 8vw, var(--space-20)) clamp(var(--space-12), 6vw, var(--space-16)); position: relative; }
+  .hb-kicker { margin-bottom: var(--space-2); }
+  .hb-title {
+    font-size: clamp(4rem, 15vw, 12rem); font-weight: 700; line-height: 0.85; letter-spacing: -0.035em;
+    color: var(--text-primary); margin-bottom: clamp(var(--space-8), 5vw, var(--space-12));
+  }
+  .hb-title-text { display: inline-block; white-space: nowrap; }
+  .hb-index {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-top: 2px solid var(--text-primary);
+  }
+  @media (min-width: 900px) { .hb-index { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .hb-index-item {
     position: relative;
-    display: flex;
+    display: flex; flex-direction: column; gap: var(--space-2);
+    padding: var(--space-4) var(--space-4) var(--space-6) 0;
+    text-decoration: none; color: var(--text-primary);
     border-bottom: 1px solid var(--border-color);
   }
-  .tab-btn {
-    flex: 0 1 auto;
-    min-height: 48px;
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    color: var(--text-secondary);
-    background: transparent;
-    border: none;
-    border-bottom: 2px solid transparent;
-    padding: 14px clamp(12px, 2.6vw, 28px);
-    cursor: pointer;
-    transition: color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
-    margin-bottom: -1px;
-    white-space: nowrap;
+  .hb-index-item:nth-child(even) { padding-left: var(--space-4); border-left: 1px solid var(--border-color); }
+  @media (min-width: 900px) {
+    .hb-index-item { border-bottom: 0; }
+    .hb-index-item + .hb-index-item { padding-left: var(--space-4); border-left: 1px solid var(--border-color); }
   }
-  .tab-btn:hover { color: var(--text-primary); }
-  .tab-btn[aria-selected="true"] { color: var(--text-primary); border-bottom-color: var(--accent); }
-  .tab-btn:focus-visible { outline-offset: -2px; }
-  @media (max-width: 480px) {
-    .tab-btn { flex: 1 1 0; text-align: center; padding-inline: 4px; }
+  .hb-index-item::after {
+    content: ''; position: absolute; left: 0; right: 0; top: -2px; height: 2px;
+    background: var(--accent); transform: scaleX(0); transform-origin: left;
+    transition: transform var(--dur-base) var(--ease-out);
   }
+  .hb-index-item:hover::after, .hb-index-item:focus-visible::after { transform: scaleX(1); }
+  .hb-index-top { display: flex; justify-content: space-between; gap: var(--space-2); font-size: 0.8125rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-secondary); }
+  .hb-index-item:hover .hb-index-top { color: var(--accent-text); }
+  .hb-index-num { font-size: clamp(2.5rem, 5vw, 4rem); font-weight: 700; line-height: 1; letter-spacing: -0.03em; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .hb-index-unit { font-size: 0.8125rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-tertiary); }
 
-  /* ── Tab panels: inactive panels are `hidden`; the entering one fades in ─── */
-  .tab-panel { background: var(--bg-base); }
-  .tab-panel.is-surface { background: var(--bg-surface); }
-  .tab-panel:focus-visible { outline-offset: -3px; }
-  .tab-panel.entering { animation: panelIn var(--dur-base) var(--ease-out); }
-  @keyframes panelIn {
-    from { opacity: 0; transform: translateY(8px); }
-    to   { opacity: 1; transform: none; }
-  }
+  /* ── Art ─────────────────────────────────────────────────────────────────── */
+  .art-band { background: var(--bg-surface); }
+  .art-intro { display: grid; gap: var(--space-8); margin-bottom: clamp(var(--space-8), 5vw, var(--space-12)); }
+  @media (min-width: 900px) { .art-intro { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: var(--space-16); align-items: end; } }
+  .readout { display: grid; border-top: 2px solid var(--text-primary); margin: 0; }
+  .readout > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-4); padding: var(--space-4) 0; border-bottom: 1px solid var(--border-color); }
+  .readout dt { font-size: 0.8125rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-secondary); }
+  .readout dd { margin: 0; }
+  .readout-num { font-size: clamp(2rem, 3.5vw, 2.75rem); font-weight: 700; line-height: 1; letter-spacing: -0.02em; color: var(--text-primary); }
+  .readout-num.is-accent { color: var(--accent); }
+  .readout-num.is-muted { color: var(--text-secondary); }
 
-  /* ── Sport / book cards ──────────────────────────────────────────────────── */
-  .hobby-card, .book-card, .chess-card {
-    border: 1px solid var(--border-color);
-    background: var(--bg-surface);
-    padding: var(--space-6);
-    transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
-  }
-  .chess-card { background: transparent; margin-bottom: var(--space-8); }
-  .hobby-card:hover, .book-card:hover {
-    border-color: var(--accent);
-    box-shadow: 0 0 10px var(--accent-glow);
-  }
-  .chip {
-    font-size: 11px; letter-spacing: 0.12em; font-weight: 700;
-    padding: 3px 8px;
-    color: #fff; background: var(--accent);
-  }
-  .book-list { list-style: none; }
-  .book-card { display: flex; align-items: flex-start; gap: var(--space-4); background: var(--bg-base); padding: var(--space-4) clamp(0.875rem, 4vw, 1.5rem); }
-  .book-num { font-size: 1.25rem; font-weight: 900; line-height: 1.2; margin-top: 2px; } /* 20px bold = "large" text: 3:1 rule */
-  .book-title { font-size: 1rem; font-weight: 900; color: var(--text-primary); }
-  .book-note { color: var(--text-tertiary); line-height: 1.6; }
-
-  /* ── Stats ───────────────────────────────────────────────────────────────── */
-  .stat { border-left: 2px solid var(--border-color); padding-left: 20px; }
-  .stat-accent { border-left-color: var(--accent); }
-  .stat-num { font-size: 3rem; font-weight: 900; line-height: 1; }
-  .stat-lbl { font-size: 12px; margin-top: 6px; color: var(--text-secondary); letter-spacing: 0.12em; }
-
-  /* ── Art gallery ─────────────────────────────────────────────────────────── */
-  .gallery-hint { font-size: 12px; letter-spacing: 0.12em; color: var(--text-secondary); margin-bottom: var(--space-2); text-wrap: balance; }
+  .gallery-hint { font-size: 0.8125rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-secondary); margin-bottom: var(--space-2); text-wrap: balance; }
 
   .art-viewport {
     position: relative;
-    height: clamp(440px, 58dvh, 560px);
+    height: clamp(500px, 62dvh, 600px);
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-width: none;
@@ -544,13 +529,13 @@ const tabs = [
     display: flex; align-items: center; gap: 40px;
     height: 100%;
     width: max-content;
-    padding-inline: 40px;
+    padding-inline: max(var(--gutter), calc((100vw - 80rem) / 2 + var(--gutter)));
     list-style: none;
   }
   .art-item { flex: 0 0 auto; }
   .art-btn {
-    display: block;
-    width: 300px; height: 400px;
+    display: flex; flex-direction: column; gap: 12px;
+    width: 300px;
     padding: 0; border: 0; background: none;
     cursor: inherit;
     color: inherit; font: inherit; text-align: left;
@@ -558,7 +543,7 @@ const tabs = [
   .art-btn:focus-visible { outline-offset: 4px; }
 
   .art-frame {
-    position: relative; width: 100%; height: 100%;
+    position: relative; width: 300px; height: 400px;
     overflow: hidden;
     border: 1px solid var(--border-color);
     transform-style: preserve-3d;
@@ -571,29 +556,28 @@ const tabs = [
   .art-frame :global(img) {
     display: block; width: 100%; height: 100%;
     object-fit: cover;
-    filter: brightness(0.82) contrast(1.1) grayscale(0.3);
     transition: filter var(--dur-slow) var(--ease-out);
     -webkit-user-drag: none;
   }
-  .art-grain {
-    position: absolute; inset: 0; pointer-events: none; opacity: 0.25;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.4'/%3E%3C/svg%3E");
-    background-size: 180px 180px;
-    mix-blend-mode: overlay;
-    transition: opacity var(--dur-base) var(--ease-out);
+  /* Muted until hovered — only where hover exists, so phones see the real colours. */
+  @media (hover: hover) {
+    .art-frame :global(img) { filter: brightness(0.85) contrast(1.05) grayscale(0.25); }
   }
+  .art-caption { display: flex; gap: 10px; font-size: 0.8125rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-secondary); line-height: 1.4; }
+  .art-caption span { color: var(--text-tertiary); }
+  .art-item:hover .art-caption, .art-item:focus-within .art-caption { color: var(--text-primary); }
   .glare {
     position: absolute; inset: 0; pointer-events: none;
-    background: radial-gradient(260px circle at var(--gx, 50%) var(--gy, 50%), rgba(255,255,255,0.22), transparent 60%);
+    background: radial-gradient(260px circle at var(--gx, 50%) var(--gy, 50%), rgba(255,255,255,0.18), transparent 60%);
     mix-blend-mode: screen;
     opacity: 0;
     transition: opacity var(--dur-base) var(--ease-out);
   }
   .art-tag {
     position: absolute; top: 0; left: 0; right: 0; z-index: 2;
-    padding: 8px 12px;
+    padding: 9px 12px;
     background: var(--accent); color: #fff;
-    font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 900; letter-spacing: 0.2em;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
     transform: translateY(-100%);
     transition: transform var(--dur-base) var(--ease-out);
   }
@@ -601,18 +585,17 @@ const tabs = [
     position: absolute; bottom: 0; left: 0; right: 0; z-index: 2;
     padding: 12px;
     background: rgba(0,0,0,0.92); border-top: 1px solid var(--border-color);
-    font-size: 10px;
+    font-size: 0.8125rem; letter-spacing: 0.06em;
     transform: translateY(100%);
     transition: transform var(--dur-base) var(--ease-out);
   }
-  .art-info p { color: var(--accent); margin-bottom: 4px; }
+  .art-info p { color: var(--accent-text); margin-bottom: 4px; }
   .art-info p.muted { color: var(--text-secondary); margin: 0; }
 
   .art-item:hover .art-frame, .art-item:focus-within .art-frame {
     border-color: var(--accent); box-shadow: 0 0 12px var(--accent-glow);
   }
-  .art-item:hover :global(img), .art-item:focus-within :global(img) { filter: brightness(1) contrast(1.05) grayscale(0); }
-  .art-item:hover .art-grain, .art-item:focus-within .art-grain { opacity: 0; }
+  .art-item:hover :global(img), .art-item:focus-within :global(img) { filter: none; }
   .art-item:hover .glare { opacity: 1; }
   .art-item:hover .art-tag, .art-item:focus-within .art-tag,
   .art-item:hover .art-info, .art-item:focus-within .art-info { transform: none; }
@@ -623,101 +606,124 @@ const tabs = [
     .art-viewport.grabbing { cursor: none; }
   }
   @media (pointer: coarse) {
-    .art-viewport { height: 460px; scroll-snap-type: x proximity; }
+    .art-viewport { height: 500px; scroll-snap-type: x proximity; }
     .art-item { scroll-snap-align: center; }
     .art-bg-grid, .art-progress-rail { display: none; }
   }
+  @media (max-width: 480px) {
+    .art-viewport { height: 430px; }
+    .art-btn, .art-frame { width: 260px; }
+    .art-frame { height: 346px; }
+    .art-track { gap: 24px; }
+  }
 
-  .art-progress-rail { height: 1px; background: var(--border-color); }
+  .art-progress-rail { height: 1px; background: var(--border-color); margin-top: var(--space-4); }
   .art-progress { height: 100%; width: 0%; background: var(--accent); }
 
-  /* ── Visitor gallery panel ───────────────────────────────────────────────── */
-  .vg-panel {
-    margin-top: var(--space-12);
-    padding: var(--space-6) var(--space-8);
-    border: 1px solid var(--border-color);
-    border-left: 2px solid var(--accent);
-    background: var(--bg-base);
-    display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-8);
+  /* ── Sport (kit "steps", as a ruled list) ────────────────────────────────── */
+  .sport-grid { display: grid; gap: var(--space-8); }
+  @media (min-width: 900px) { .sport-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-16); } }
+  .practice-list { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--text-primary); }
+  .practice {
+    display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: var(--space-4);
+    padding: var(--space-6) 0;
+    border-bottom: 1px solid var(--border-color);
   }
-  .vg-panel .eyebrow { flex: 0 0 100%; }
-  .vg-panel .body-copy { flex: 1 1 18rem; }
-  .vg-link {
-    display: inline-block;
-    padding: 12px 18px;
-    border: 1px solid var(--accent);
-    color: #fff; background: var(--accent);
-    font-size: 12px; font-weight: 700; letter-spacing: 0.14em;
-    text-decoration: none;
-    transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
-  }
-  .vg-link:hover { background: var(--accent-bri); border-color: var(--accent-bri); }
+  .practice-n { font-size: 0.875rem; color: var(--text-tertiary); letter-spacing: 0.08em; padding-top: 0.6rem; }
+  .practice-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin-bottom: var(--space-2); }
+  .practice-name { font-size: clamp(1.75rem, 3.5vw, 2.5rem); font-weight: 700; line-height: 1.05; letter-spacing: -0.02em; color: var(--text-primary); text-transform: uppercase; }
+  .practice-tag { font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent-text); border: 1px solid var(--accent-dim); padding: 3px 8px; }
+  .practice-copy { color: var(--text-secondary); line-height: 1.7; max-width: 58ch; }
+  .practice:hover .practice-name { color: var(--accent); }
 
-  /* ── Travels — passport grid ─────────────────────────────────────────────── */
-  .travels { background: var(--bg-base); padding: var(--section-y) 0; border-top: 1px solid var(--border-color); }
-  .travels .section-head { margin-bottom: var(--space-3); }
-  .travels-counter {
-    display: flex; align-items: baseline; flex-wrap: wrap; gap: 14px;
-    margin: 8px 0 36px;
+  /* ── Think (kit "split": full-bleed halves) ──────────────────────────────── */
+  .think-band { padding-bottom: 0; overflow-x: clip; }
+  .think-kicker { margin-top: calc(-1 * var(--space-6)); }
+  .split { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .split > div { position: relative; isolation: isolate; padding-block: clamp(var(--space-12), 6vw, var(--space-16)); }
+  .split > div::before { content: ''; position: absolute; inset-block: 0; inset-inline: -100vw; z-index: -1; }
+  .split > .split-a::before { background: var(--bg-surface); border-top: 1px solid var(--border-color); }
+  .split > .split-b::before { background: var(--bg-base); border-top: 1px solid var(--border-color); }
+  @media (min-width: 900px) {
+    .split { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+    .split-a { padding-right: var(--space-12); }
+    .split-b { padding-left: var(--space-12); }
+    .split > .split-a::before { inset-inline: -100vw 0; }
+    .split > .split-b::before { inset-inline: 0 -100vw; }
   }
-  .travels-counter .num {
-    font-family: 'Space Grotesk', sans-serif;
-    font-size: clamp(40px, 7vw, 72px);
-    line-height: 1;
-    color: var(--accent);
+  .split-title { font-size: 0.875rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-primary); margin-bottom: var(--space-6); }
+  .chess-rating { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.2em 0.6em; margin-bottom: var(--space-6); line-height: 0.9; }
+  .chess-num {
+    font-size: clamp(4.5rem, 10vw, 8rem); font-weight: 700; letter-spacing: -0.045em; color: var(--accent);
+    text-shadow: 0 0 24px rgba(196, 30, 58, 0.3), 0 0 60px rgba(196, 30, 58, 0.12);
+    font-variant-numeric: tabular-nums;
   }
-  .travels-counter .lbl {
-    font-size: 12px; letter-spacing: 0.16em;
-    color: var(--text-secondary); text-transform: uppercase;
-  }
+  .chess-unit { font-size: 0.875rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-secondary); }
+  .book-list { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--text-primary); }
+  .book { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: var(--space-4); padding: var(--space-6) 0; border-bottom: 1px solid var(--border-color); }
+  .book:last-child { border-bottom: 0; }
+  .book-num { font-size: 1.5rem; font-weight: 700; line-height: 1.1; color: var(--accent); }
+  .book-title { font-size: 1.35rem; font-weight: 700; line-height: 1.2; color: var(--text-primary); }
+  .book-author { font-size: 0.8125rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-secondary); margin: 4px 0 var(--space-3); }
+  .book-note { color: var(--text-secondary); line-height: 1.7; max-width: 60ch; }
 
-  .passport-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
-    gap: 14px;
-    list-style: none;
-  }
-  .passport-card {
-    position: relative;
-    padding: 18px 18px 20px;
-    background: var(--bg-surface);
-    border: 1px solid var(--border-color);
-    overflow: hidden;
-    transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
-  }
-  .passport-card:hover {
-    border-color: var(--accent);
-    box-shadow: 0 0 18px var(--accent-glow);
-    transform: translateY(-2px);
-  }
-  .passport-card.home { border-color: var(--accent-dim); background: rgba(196,30,58,0.05); }
+  /* ── Travels: map + ledger ───────────────────────────────────────────────── */
+  .map { margin: 0 0 clamp(var(--space-8), 5vw, var(--space-12)); border: 1px solid var(--border-color); background: var(--bg-base); position: relative; z-index: 2; }
+  .map-head { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: var(--space-4); padding: var(--space-4) var(--space-6); border-bottom: 1px solid var(--border-color); }
+  .map-count { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin: 0; }
+  .map-num { font-size: clamp(2.5rem, 6vw, 4.5rem); font-weight: 700; line-height: 1; letter-spacing: -0.03em; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .map-lbl { font-size: 0.8125rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-secondary); }
+  .map-legend { display: flex; gap: var(--space-6); list-style: none; margin: 0; padding: 0; font-size: 0.8125rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-secondary); }
+  .map-legend li { display: flex; align-items: center; gap: 8px; }
+  .sw { width: 12px; height: 12px; display: inline-block; }
+  .sw-visited { background: var(--accent); }
+  .sw-home { background: #fff; box-shadow: inset 0 0 0 2px var(--accent); }
+  .map-svg { display: block; width: 100%; height: auto; }
+  .map-land { fill: var(--bg-elevated); stroke: var(--bg-base); stroke-width: 0.6; }
+  .map-c path { fill: var(--accent); stroke: var(--bg-base); stroke-width: 0.6; transition: fill var(--dur-fast) var(--ease-out); }
+  .map-c.is-home path { fill: #fff; stroke: var(--accent); stroke-width: 1.2; }
+  .map-pin { fill: none; stroke: var(--accent-bri); stroke-width: 1.5; }
+  .map-c.is-hot path { fill: var(--accent-bri); }
+  .map-c.is-home.is-hot path { fill: #ffd5dc; }
+  .map-c.is-hot .map-pin { stroke: #fff; stroke-width: 2; }
+  .map-cap { padding: 10px var(--space-6); border-top: 1px solid var(--border-color); font-size: 0.8125rem; letter-spacing: 0.06em; color: var(--text-tertiary); }
 
-  .pc-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-  .pc-flag { font-size: 30px; line-height: 1; }
-  .pc-iso { font-size: 11px; letter-spacing: 0.12em; color: var(--text-secondary); border: 1px solid var(--border-color); padding: 2px 7px; }
-  .pc-name {
-    font-family: 'Space Grotesk', sans-serif;
-    font-size: 17px; line-height: 1.15;
-    color: var(--text-primary); letter-spacing: 0.01em;
-    text-wrap: balance;
+  .ledger { display: grid; gap: var(--space-8) var(--space-12); }
+  @media (min-width: 700px) { .ledger { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1100px) { .ledger { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); } }
+  .ledger-title { display: flex; justify-content: space-between; font-size: 0.875rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-primary); padding-bottom: var(--space-3); border-bottom: 2px solid var(--text-primary); margin-bottom: var(--space-2); }
+  .ledger-title span { color: var(--accent-text); }
+  .ledger ul { list-style: none; margin: 0; padding: 0; }
+  @media (min-width: 1100px) { .ledger-group:nth-child(2) ul { columns: 2; column-gap: var(--space-8); } }
+  @media (max-width: 699px) { .ledger-group ul:has(> li:nth-child(7)) { columns: 2; column-gap: var(--space-6); } }
+  .ledger li {
+    display: flex; align-items: baseline; gap: var(--space-3);
+    padding: 7px 0; border-bottom: 1px solid var(--border-color);
+    color: var(--text-primary); font-size: 1rem; line-height: 1.35;
+    break-inside: avoid;
+    transition: color var(--dur-fast) var(--ease-out);
   }
-  .pc-meta {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
-    margin-top: 10px;
-    font-size: 11px; letter-spacing: 0.08em;
-    color: var(--text-tertiary);
+  .ledger-iso { font-size: 0.8125rem; letter-spacing: 0.08em; color: var(--text-tertiary); min-width: 2.2em; }
+  .ledger-note { margin-left: auto; font-size: 0.8125rem; color: var(--text-tertiary); letter-spacing: 0.06em; }
+  .ledger li.is-hot { color: var(--accent-text); }
+  .ledger li.is-hot .ledger-iso { color: var(--accent-text); }
+  .ledger-group.is-home li .ledger-iso { color: var(--accent-text); }
+
+  /* ── Close: visitor gallery on the crimson ground ────────────────────────── */
+  .hb-close { background: var(--accent); color: #fff; position: relative; z-index: 2; }
+  .hb-close-inner { display: grid; gap: var(--space-8); align-items: end; padding-block: clamp(var(--space-12), 7vw, var(--space-20)); }
+  @media (min-width: 900px) { .hb-close-inner { grid-template-columns: minmax(0, 1fr) auto; } }
+  .hb-close-eyebrow { font-size: 0.8125rem; letter-spacing: 0.15em; text-transform: uppercase; color: #fff; margin-bottom: var(--space-4); }
+  .hb-close-title { font-size: clamp(2.25rem, 1.2rem + 4.2vw, 4.75rem); font-weight: 700; line-height: 0.95; letter-spacing: -0.03em; text-transform: uppercase; color: #fff; max-width: 16ch; margin-bottom: var(--space-4); }
+  .hb-close-copy { color: #fff; font-size: 1.0625rem; }
+  .hb-close-link {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 var(--space-6);
+    background: #fff; color: #8f1028; border: 2px solid #fff;
+    font-size: 0.875rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; text-decoration: none;
+    transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
   }
-  .pc-home-tag { color: #fff; background: var(--accent); padding: 1px 6px; letter-spacing: 0.14em; font-weight: 700; }
-  .pc-stamp {
-    position: absolute; right: 12px; bottom: 12px;
-    font-size: 9px; letter-spacing: 0.14em;
-    color: #fff; background: var(--accent); padding: 1px 6px;
-    opacity: 0;
-    transform: rotate(-8deg);
-    transition: opacity var(--dur-fast) var(--ease-out);
-    pointer-events: none;
-  }
-  .passport-card:hover .pc-stamp { opacity: 1; }
+  .hb-close-link:hover { background: var(--bg-base); color: #fff; border-color: var(--bg-base); }
+  .hb-close :focus-visible { outline-color: #fff; }
 
   /* ── Lightbox (native <dialog>) ──────────────────────────────────────────── */
   .art-lb {
@@ -746,14 +752,14 @@ const tabs = [
   .art-lb-img-wrap img { display: block; width: 100%; height: 100%; max-height: 52dvh; object-fit: contain; }
   .art-lb-info {
     flex: 1 1 auto; min-height: 0; overflow-y: auto;
-    padding: var(--space-6) var(--space-6) var(--space-6);
+    padding: var(--space-6);
     border-top: 1px solid var(--border-color);
     display: flex; flex-direction: column;
   }
   .art-lb-title { font-size: clamp(1.5rem, 3.5vw, 2rem); font-weight: 900; line-height: 1; margin-bottom: 8px; padding-right: 96px; }
   .art-lb-meta { margin-bottom: var(--space-4); }
   .art-lb-rule { height: 1px; background: var(--border-color); margin-bottom: var(--space-4); }
-  .art-lb-desc { color: var(--text-secondary); font-size: 0.9rem; line-height: 1.7; flex: 1 1 auto; }
+  .art-lb-desc { color: var(--text-secondary); font-size: 0.95rem; line-height: 1.7; flex: 1 1 auto; }
   .art-lb-nav {
     display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
     margin-top: var(--space-6); padding-top: var(--space-4);
@@ -764,12 +770,12 @@ const tabs = [
     padding: 10px 14px;
     background: none; border: 1px solid var(--border-color);
     color: var(--text-primary);
-    font-size: 12px; font-weight: 700; letter-spacing: 0.12em;
+    font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.12em;
     cursor: pointer;
     transition: border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
   }
   .art-lb-btn:hover, .art-lb-close:hover { border-color: var(--accent); }
-  .art-lb-counter { font-size: 12px; letter-spacing: 0.14em; color: var(--text-secondary); }
+  .art-lb-counter { font-size: 0.8125rem; letter-spacing: 0.14em; color: var(--text-secondary); }
   .art-lb-close { position: absolute; top: 12px; right: 12px; z-index: 3; background: rgba(0,0,0,0.75); }
 
   @media (min-width: 768px) {
@@ -783,71 +789,49 @@ const tabs = [
     from { transform: scale(0.96) translateY(16px); opacity: 0; }
     to   { transform: none; opacity: 1; }
   }
+
+  @media print {
+    .hb-index, .art-viewport, .gallery-hint, .art-progress-rail, .hb-close-link { display: none !important; }
+    .hb-band, .art-band, .split > div::before, .map { background: #fff !important; }
+    .hb-close { background: #fff !important; border-top: 2px solid #C41E3A; }
+    .hb-close-title, .hb-close-copy, .hb-close-eyebrow { color: #111 !important; }
+    .map-land { fill: #ddd; stroke: #fff; }
+  }
 </style>
 
 <script>
+  import { scrambleTo } from '../scripts/scramble';
   const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const FINE    = window.matchMedia('(pointer: fine)').matches;
 
-  // ── Tabs (real tablist: arrow keys, aria-selected, hidden panels) ─────────
+  // ── Headline: the same appearing-letters effect as the home hero ──────────
   (() => {
-    const nav     = document.querySelector<HTMLElement>('#activities .tab-nav');
-    const ind     = document.getElementById('tab-indicator');
-    const content = document.getElementById('tab-content');
-    if (!nav || !ind || !content) return;
-    const tabs   = Array.from(nav.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
-    const panels = Array.from(content.querySelectorAll<HTMLElement>('[role="tabpanel"]'));
+    const el = document.querySelector<HTMLElement>('[data-scramble]');
+    if (!el || REDUCED) return;
+    el.style.minWidth = `${Math.ceil(el.getBoundingClientRect().width)}px`;
+    scrambleTo(el, el.dataset.scramble || el.textContent || '', 900);
+  })();
 
-    const moveIndicator = (btn: HTMLElement) => {
-      const r = btn.getBoundingClientRect();
-      const navR = nav.getBoundingClientRect();
-      ind.style.width = `${r.width}px`;
-      ind.style.transform = `translateX(${r.left - navR.left + nav.scrollLeft}px)`;
+  // ── Travels: ledger ↔ map highlight (mouse only; the map has native titles)
+  (() => {
+    const svg = document.querySelector('.map-svg');
+    if (!svg) return;
+    const shapes = new Map<string, Element>();
+    svg.querySelectorAll<SVGGElement>('.map-c').forEach((g) => shapes.set(g.dataset.iso || '', g));
+    const rows = new Map<string, HTMLElement>();
+    document.querySelectorAll<HTMLElement>('.ledger li[data-iso]').forEach((li) => rows.set(li.dataset.iso || '', li));
+    const hot = (iso: string, on: boolean) => {
+      shapes.get(iso)?.classList.toggle('is-hot', on);
+      rows.get(iso)?.classList.toggle('is-hot', on);
     };
-
-    const activate = (name: string, focus = false) => {
-      const btn = tabs.find((b) => b.dataset.tab === name);
-      if (!btn) return;
-      tabs.forEach((b) => {
-        const on = b === btn;
-        b.setAttribute('aria-selected', on ? 'true' : 'false');
-        b.tabIndex = on ? 0 : -1;
-      });
-      if (focus) btn.focus();
-      moveIndicator(btn);
-
-      panels.forEach((p) => {
-        const on = p.dataset.panel === name;
-        const wasHidden = p.hidden;
-        p.hidden = !on;
-        p.classList.remove('entering');
-        if (on && wasHidden && !REDUCED) {
-          void p.offsetHeight;
-          p.classList.add('entering');
-          p.addEventListener('animationend', () => p.classList.remove('entering'), { once: true });
-        }
-      });
-      if (name === 'art') window.dispatchEvent(new Event('art:shown'));
-    };
-
-    tabs.forEach((b) => b.addEventListener('click', () => activate(b.dataset.tab ?? '')));
-    nav.addEventListener('keydown', (e: KeyboardEvent) => {
-      const i = tabs.findIndex((b) => b === document.activeElement);
-      if (i < 0) return;
-      let next = -1;
-      if (e.key === 'ArrowRight') next = (i + 1) % tabs.length;
-      else if (e.key === 'ArrowLeft') next = (i - 1 + tabs.length) % tabs.length;
-      else if (e.key === 'Home') next = 0;
-      else if (e.key === 'End') next = tabs.length - 1;
-      if (next < 0) return;
-      e.preventDefault();
-      activate(tabs[next].dataset.tab ?? '', true);
+    rows.forEach((li, iso) => {
+      li.addEventListener('pointerenter', () => hot(iso, true));
+      li.addEventListener('pointerleave', () => hot(iso, false));
     });
-
-    const current = () => tabs.find((b) => b.getAttribute('aria-selected') === 'true') ?? tabs[0];
-    requestAnimationFrame(() => moveIndicator(current()));
-    window.addEventListener('resize', () => moveIndicator(current()));
-    if (document.fonts?.ready) document.fonts.ready.then(() => moveIndicator(current()));
+    shapes.forEach((g, iso) => {
+      g.addEventListener('pointerenter', () => hot(iso, true));
+      g.addEventListener('pointerleave', () => hot(iso, false));
+    });
   })();
 
   // ── Gallery: native horizontal scroll + wheel/drag/keys, eased via rAF ────
@@ -979,6 +963,7 @@ const tabs = [
     });
   })();
 
+  // ── Lightbox (<dialog>: focus trap, Esc, backdrop, prev/next, counter) ────
   // ── Lightbox (<dialog>: focus trap, Esc, backdrop, prev/next, counter) ────
   (() => {
     interface LbItem { id: number; title: string; medium: string; year: number; alt: string; src: string; srcset: string; width: number; height: number; }
