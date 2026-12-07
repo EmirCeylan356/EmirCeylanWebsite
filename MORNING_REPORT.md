@@ -1,3 +1,106 @@
+# Overnight run — 2026-12-08, 01:54 → 02:30 (TST): Work + Hobbies redesign
+
+## TL;DR
+Branch **`redesign/work-hobbies`** (3 commits on top of `main` 8354ae8, **not pushed, not merged**).
+The hero, header, grid background, appearing letters and colours are untouched. What changed:
+the home **Work** section (and Skills, so the page doesn't look half-done) and the whole
+**/hobbies** page, rebuilt on the emir-frontend kit's compositions (steps, instrument console,
+split, readout strip, accent close) but on this site's own crimson theme and fonts.
+
+## See it
+The branch is checked out in this worktree, so run it from there (git won't let the main
+folder check out the same branch while the worktree has it):
+
+```powershell
+cd C:\dev\apps\emirceylan-website\.claude\worktrees\recursing-kare-99ec34
+npm run dev
+```
+Then http://localhost:4321/#work and http://localhost:4321/hobbies/.
+If you'd rather see it in the main folder: `git worktree remove` this one first (or
+`git switch --detach` here), then `git switch redesign/work-hobbies` there and `npm install`
+(three new devDependencies for the map). Before/after shots at 1280, 1920 and 390:
+`audit/redesign-2026-12-08/before/` and `after/`.
+
+## What's new
+**Home → Work**
+- Lede on the left, your paragraph on the right.
+- **How I build**: four ruled columns (the kit's "steps"), each a principle from your Work
+  paragraph plus one line on where it shows up, with `R01`-style links that jump to and
+  open that result.
+- **Selected results console** (the kit's "instrument console"): a rail of all 8 results on
+  the left, one result at a time on the right with a huge metric that scrambles in (the
+  hero's letter effect), description and stack. Arrow keys, Home/End, `#result-3` links all
+  work. Three results get **before/after bars of real numbers** (34 → 12 s, AUROC vs the
+  standard clinical score, MCC vs the generic tool). Phone: the rail becomes a swipeable
+  strip. Without JS: every result is listed in order.
+- **Full history on request** is now a full-width crimson band (the one accent ground).
+
+**Home → Skills**: one ruled table (group left, items right) instead of chip clouds.
+
+**/hobbies**
+- Tabs are gone; it's one scroll: a big scrambling **HOBBIES** headline over an index strip
+  (48 pieces · 3 practices · 1700 Elo · 31 countries, each jumps to its band) → **Art**
+  (gallery + lightbox kept as they were) → **Sport** (ruled list) → **Think** (full-bleed
+  split: chess | books) → **Travels** → crimson **visitor gallery** close.
+- **Travels is a real map now**: drawn at build time from Natural Earth (world-atlas +
+  d3-geo, ~40 KB inline SVG, no map library sent to the browser), visited countries in
+  crimson, Turkey in white, tiny ones (Andorra) ringed. Below it, a ledger grouped by region;
+  hovering a country name lights it on the map and the other way round. The old flag cards
+  showed as "TR TR", "AL AL"… on Windows, because Windows draws flag emoji as letters.
+
+## Checks (all run, none estimated)
+- `npm run check`: 0 type errors, build OK, 0 broken links, **privacy check passed**.
+- CSP check against the production build: 0 violations on all 10 routes.
+- `scripts/redesign-check.mjs` at 1280×720, 1920×1080, 390: no horizontal overflow (per
+  element, not just scrollWidth), no console errors, both fonts loaded. Every text node in
+  the redesigned parts is ≥13 px; the only smaller ones left are in the parts I didn't touch
+  (header links, marquee, footer, About eyebrow).
+- `scripts/hobbies-verify.mjs` (updated for no tabs): axe **0 violations** at 390 and 1280
+  (page + lightbox), lightbox opens/pages/returns focus at 6 widths, 0 overflow.
+- Lighthouse (local preview): perf 99–100 mobile and desktop, accessibility 100, SEO 100 on
+  both pages. Best-practices shows 78 locally only because the preview is plain HTTP.
+- No-JS: all 8 results visible, gallery, map and the single visitor-gallery link present.
+
+## Decisions I made for you (each easy to reverse)
+1. **Took the kit's layouts and review rules, not its tokens, fonts or anime.js.** You said
+   you like the colours; wiring `tokens.css` (REDESIGN.md §2) would have replaced them, and
+   the site's IntersectionObserver reveals already do the job without a video to seek.
+   Reverse: follow REDESIGN.md §2 with a `emirceylan` theme.
+2. **Sprint tier, no Design canvas first**, since it was an overnight brief.
+3. **New copy you should read** (all in `src/data/content.json`, editable in /admin):
+   the four method lines (`work.method`):
+   "The model plans, something independent checks it / An independent verifier re-derives
+   every published number." · "Every answer grounded in a quote or a citation / Each risky
+   phrase is quoted and matched to a real enforcement precedent." · "Safety-critical rules in
+   code, not in the model / 35 red flags are gated in code, so a hallucinated symptom can't
+   fire the emergency gate." · "Tests written before the results exist / A pre-registered
+   evaluation; numbers only once they're measured." Small labels too: "Off the clock",
+   "practices kept up", "Seen in", "pick one", "Lower is better · bars start at zero".
+4. **Clinical bar baseline 0.773** is computed from your own text (0.898 − 0.125).
+5. **/hobbies order is Art first** (it was Sport first behind a tab); Turkey is shown as
+   Home, Russia is grouped under Europe, Jordan under Middle East.
+6. **Whole countries are shaded**, so Russia fills a lot of the map. That's the usual
+   convention; say if you'd rather mark cities instead.
+7. Removed: the film-grain overlay on paintings (kit rule: no grain), the ♟ and flag
+   emoji. Paintings are no longer greyed on phones (there was no hover to un-grey them).
+8. The Work section counter is now the number of results (8) instead of `roleCount` (also 8
+   today).
+
+## Not done / not verified
+- Hero, header, grid, About, footer, /now, /uses, /blog, the CV and the unlisted work page:
+  untouched on purpose.
+- The /admin editor with the new fields (`method`, `compare`): config written and the JSON
+  validates against the types, but I didn't open Decap to click through it.
+- Real Safari/Firefox and a real touch phone: only Chromium with phone emulation.
+- Nothing pushed or merged; `main` still deploys exactly what it did.
+
+## Questions for you
+1. Keep the method lines as written, or rewrite them yourself in /admin?
+2. Happy with Art first on /hobbies?
+3. Want the same treatment on About next (it's the one home section still in the old style)?
+
+---
+
 # Overnight run — 2026-08-25, 06:49 → 08:05 (TST, UTC+3)
 
 ## TL;DR

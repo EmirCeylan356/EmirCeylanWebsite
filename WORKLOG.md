@@ -1,3 +1,17 @@
+# WORKLOG — Work + Hobbies redesign, 2026-12-08 (branch redesign/work-hobbies)
+
+- 01:54 Read the site, the emir-frontend kit (REDESIGN.md, CATALOG.md, html-starter,
+  html-product, motion). Decided: kit compositions + review rules on the site's own theme.
+- 01:58 `npm ci` in the worktree; Playwright's bundled browser build was missing, so the
+  check scripts fall back to `CHROME_PATH`. Before shots in `audit/redesign-2026-12-08/before/`.
+- 02:00–02:08 Work + Skills (commit 2343e56): content fields `method`, `methodEyebrow`,
+  `capabilities[].compare` added to content.json, SiteContent, CMS config, schema doc.
+- 02:08–02:16 Hobbies (commit 6dc231c): tabs → bands, build-time Natural Earth map
+  (110m set, Andorra from 50m; the full 50m set was 530 KB of paths, 110m is ~40 KB).
+  Fixed a selector-specificity bug that hid the chess half of the split.
+- 02:17–02:24 `npm run check`, CSP check, hobbies-verify (axe), no-JS, Lighthouse; after
+  shots (commit 6f9c3a3).
+
 # WORKLOG — overnight run, 2026-08-25
 
 Running log, one entry per phase. Times are local (TST, UTC+3).
