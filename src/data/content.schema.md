@@ -36,10 +36,12 @@ colour**. On small screens only the first 7 are shown.
 |---|---|
 | `eyebrow` | Small mono label above the intro (`WHAT I ACTUALLY DO`). |
 | `lede` | Large intro sentence. |
-| `body` | Paragraph under the lede. |
+| `body` | Paragraph next to the lede. |
+| `methodEyebrow` | Small label above the method band (`HOW I BUILD`). |
+| `method` | The four ruled "how I build" columns: list of `{ title, proof, results }`. `title` is the principle, `proof` one line on where it shows up, `results` a list of **1-based** result numbers (`1` = the first capability) rendered as `R01`-style links that open that result in the console. Numbers outside the list are dropped. |
 | `domains` | List of domain tags (chips) under the intro. Also exported as `PUBLIC_DOMAINS`. |
-| `capabilities` | List of result tiles (the grid is 4 wide on desktop, so keep the count a multiple of 4), each `{ label, metric, unit, description, stack }`. `metric` is the big number as a string (`"0.898"`), `unit` the text next to it (`AUROC`), `stack` a `·`-separated tool list. Also exported as `PUBLIC_CAPABILITIES`. Keep these anonymised — no employer / dataset / project names. |
-| `ctaEyebrow` | Small label in the "full history" box. |
+| `capabilities` | List of results shown in the results console (rail on the left, one result at a time on the right; any count works), each `{ label, metric, unit, description, stack, compare? }`. The section counter is the number of capabilities. `metric` is the big number as a string (`"0.898"`), `unit` the text next to it (`AUROC`), `stack` a `·`-separated tool list. Optional `compare` = `{ before, after, beforeLabel, afterLabel, unit, better }` (`better` is `lower` or `higher`) draws two bars on a zero-based scale; only use real numbers from the description. Also exported as `PUBLIC_CAPABILITIES`. Keep these anonymised — no employer / dataset / project names. |
+| `ctaEyebrow` | Big heading of the crimson "full history" band at the end of Work. |
 | `ctaText` | Paragraph in that box. |
 | `ctaPrimary` | Label of the red mailto button. |
 | `ctaSubject` | Subject line of that mailto (` — Emir Ceylan` is appended automatically). |

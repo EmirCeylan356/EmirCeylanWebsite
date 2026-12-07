@@ -40,7 +40,22 @@ export interface Capability {
   unit: string;
   description: string;
   stack: string;
+  /** Optional before/after pair drawn as two bars in the result console. Real numbers only. */
+  compare?: CapabilityCompare;
 }
+
+export interface CapabilityCompare {
+  before: number;
+  after: number;
+  beforeLabel: string;
+  afterLabel: string;
+  unit: string;
+  /** Which direction is the improvement; only used for the caption. */
+  better: 'lower' | 'higher';
+}
+
+/** One step of the "How I build" band. `results` are 1-based indexes into capabilities. */
+export interface MethodStep { title: string; proof: string; results: number[] }
 
 export interface SkillGroup { title: string; items: string[]; note?: string }
 
@@ -61,6 +76,8 @@ export interface SiteContent {
     eyebrow: string;
     lede: string;
     body: string;
+    methodEyebrow: string;
+    method: MethodStep[];
     domains: string[];
     capabilities: Capability[];
     ctaEyebrow: string;
@@ -82,7 +99,7 @@ export interface SiteContent {
   };
 }
 
-export const CONTENT: SiteContent = content;
+export const CONTENT: SiteContent = content as SiteContent;
 
 export const PUBLIC_DOMAINS: string[] = CONTENT.work.domains;
 

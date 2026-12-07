@@ -111,6 +111,14 @@ collections:
               - { name: eyebrow, label: Eyebrow, widget: string }
               - { name: lede, label: Lede, widget: text }
               - { name: body, label: Body paragraph, widget: text }
+              - { name: methodEyebrow, label: Method band eyebrow, widget: string }
+              - name: method
+                label: Method steps (How I build)
+                widget: list
+                fields:
+                  - { name: title, label: Step title, widget: string }
+                  - { name: proof, label: Where it shows (one line), widget: text }
+                  - { name: results, label: Result numbers it links to (1 = first tile), widget: list, field: { name: n, label: Result number, widget: number, value_type: int } }
               - { name: domains, label: Domain tags, widget: list }
               - name: capabilities
                 label: Capability tiles
@@ -121,6 +129,18 @@ collections:
                   - { name: unit, label: Unit / suffix, widget: string }
                   - { name: description, label: Description, widget: text }
                   - { name: stack, label: Stack line, widget: string }
+                  - name: compare
+                    label: Before/after bars (optional, real numbers only)
+                    widget: object
+                    required: false
+                    collapsed: true
+                    fields:
+                      - { name: before, label: Before value, widget: number, value_type: float }
+                      - { name: after, label: After value, widget: number, value_type: float }
+                      - { name: beforeLabel, label: Before label, widget: string }
+                      - { name: afterLabel, label: After label, widget: string }
+                      - { name: unit, label: Unit, widget: string }
+                      - { name: better, label: Better is, widget: select, options: [lower, higher] }
               - { name: ctaEyebrow, label: CTA eyebrow, widget: string }
               - { name: ctaText, label: CTA text, widget: text }
               - { name: ctaPrimary, label: CTA primary button, widget: string }

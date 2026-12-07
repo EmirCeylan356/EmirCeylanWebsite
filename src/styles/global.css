@@ -525,7 +525,7 @@ html.js [data-reveal-stagger]:not(.is-in) > * { opacity: 0; transform: translate
   .scroll-cue, .hero-scanline, .art-cursor, [aria-hidden="true"].pulse { display: none !important; }
   #main-content { padding-top: 0 !important; }
   main { padding-top: 0 !important; }
-  .panel, .tile, .work-cta, .skill-chip, [class*="panel"] { background: #fff !important; border-color: #bbb !important; box-shadow: none !important; }
+  .panel, .tile, .work-cta, [class*="panel"] { background: #fff !important; border-color: #bbb !important; box-shadow: none !important; }
   .panel, section { break-inside: auto; }
   h1, h2, h3 { color: #111 !important; text-shadow: none !important; break-after: avoid; }
   p, li, span, dd, dt { color: #222 !important; }
@@ -539,5 +539,14 @@ html.js [data-reveal-stagger]:not(.is-in) > * { opacity: 0; transform: translate
   .site-footer { border-top: 1px solid #bbb; }
   .footer-cta, .social-link, .btn, .btn-cta { border: 1px solid #bbb !important; background: #fff !important; color: #111 !important; box-shadow: none !important; }
   .binary { display: none !important; }
+  /* Work console (redesign 2026-12-08): print every result, not just the open one */
+  .console-rail, .results-hint, .result-bar-keys, .method-refs { display: none !important; }
+  .console, .result { background: #fff !important; border-color: #bbb !important; }
+  html.js .console-panels { display: block !important; }
+  html.js .result { visibility: visible !important; opacity: 1 !important; break-inside: avoid; }
+  .result-num, .method-num { color: #C41E3A !important; text-shadow: none !important; }
+  .cmp-bar { transform: none !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .work-close { background: #fff !important; border-top: 2px solid #C41E3A; }
+  .work-close-title, .work-close-text { color: #111 !important; }
   @page { margin: 16mm; }
 }

@@ -36,6 +36,38 @@
   },
   "work": {
     "body": "Concretely: I design agent pipelines where the model plans and something independent checks it, ground every answer in a quote or a citation, keep the safety-critical rules in code, and evaluate with tests written before the results exist. Underneath that is classical ML done carefully (leakage-safe validation, calibration, SHAP) and enough full-stack (Django, PostgreSQL, Docker) to ship the system around the model to real users.",
+    "methodEyebrow": "HOW I BUILD",
+    "method": [
+      {
+        "title": "The model plans, something independent checks it",
+        "proof": "An independent verifier re-derives every published number.",
+        "results": [
+          1
+        ]
+      },
+      {
+        "title": "Every answer grounded in a quote or a citation",
+        "proof": "Each risky phrase is quoted and matched to a real enforcement precedent.",
+        "results": [
+          3,
+          4
+        ]
+      },
+      {
+        "title": "Safety-critical rules in code, not in the model",
+        "proof": "35 red flags are gated in code, so a hallucinated symptom can’t fire the emergency gate.",
+        "results": [
+          2
+        ]
+      },
+      {
+        "title": "Tests written before the results exist",
+        "proof": "A pre-registered evaluation; numbers only once they’re measured.",
+        "results": [
+          2
+        ]
+      }
+    ],
     "ctaSecondary": "Contact",
     "eyebrow": "WHAT I ACTUALLY DO",
     "domains": [
@@ -53,7 +85,15 @@
         "metric": "34→12",
         "unit": "s per question",
         "description": "Turkish-language analysis agent over ~54k national banking time series. The LLM plans and picks tools but never computes; an independent verifier re-derives every published number. Our offline test harness traced the latency to the planner, and one model swap cut a typical answer from 34 s to 12 s.",
-        "stack": "LangGraph · open-weights LLM · structured outputs"
+        "stack": "LangGraph · open-weights LLM · structured outputs",
+        "compare": {
+          "before": 34,
+          "after": 12,
+          "beforeLabel": "Typical answer, before",
+          "afterLabel": "After one planner-model swap",
+          "unit": "s",
+          "better": "lower"
+        }
       },
       {
         "label": "Clinical multi-agent assistant",
@@ -81,7 +121,15 @@
         "metric": "0.898",
         "unit": "AUROC",
         "description": "Calibrated 30-day post-discharge mortality model for patients over 70, trained on 172k hospital admissions from ~22.5 GB of raw health records. Beat the standard clinical score by +0.125 AUROC under grouped cross-validation.",
-        "stack": "XGBoost · DuckDB · polars · SHAP · TRIPOD+AI"
+        "stack": "XGBoost · DuckDB · polars · SHAP · TRIPOD+AI",
+        "compare": {
+          "before": 0.773,
+          "after": 0.898,
+          "beforeLabel": "Standard clinical score",
+          "afterLabel": "This model",
+          "unit": "AUROC",
+          "better": "higher"
+        }
       },
       {
         "label": "School information system",
@@ -95,7 +143,15 @@
         "metric": "97.3",
         "unit": "% accuracy · 0.98 MCC",
         "description": "Pathogenicity classifier for a rare inherited bone disorder, built on 25 disease-specific features. On shared variants it beat a widely used generic tool on MCC (0.98 vs 0.61) and specificity.",
-        "stack": "Random Forest · scikit-learn · 5-fold CV"
+        "stack": "Random Forest · scikit-learn · 5-fold CV",
+        "compare": {
+          "before": 0.61,
+          "after": 0.98,
+          "beforeLabel": "Widely used generic tool",
+          "afterLabel": "This classifier",
+          "unit": "MCC",
+          "better": "higher"
+        }
       },
       {
         "label": "Materials ML",

@@ -21,6 +21,12 @@ const [ledeBefore, ledeAfter = ''] = about.lede.replace('{gradYear}', String(SIT
 // The roles stat is computed from code (roleCount) and slotted in as the 2nd stat.
 const roleStat = { value: `${String(roleCount).padStart(2, '0')}+`, label: 'ROLES & RESEARCH PROJECTS', counter: roleCount, pad: '2', suffix: '+' };
 const stats = [about.stats[0], roleStat, ...about.stats.slice(1)];
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const caps = PUBLIC_CAPABILITIES;
+// Method steps link to results by 1-based number; drop any that point nowhere.
+const method = (work.method ?? []).map((m) => ({ ...m, results: m.results.filter((n) => Number.isInteger(n) && n >= 1 && n <= caps.length) }));
+const skillGroupCount = PUBLIC_SKILLS.primary.length + PUBLIC_SKILLS.secondary.length;
 ---
 
 <Layout
@@ -114,98 +120,187 @@ const stats = [about.stats[0], roleStat, ...about.stats.slice(1)];
       </div>
     </section>
 
-    <!-- ═══ WORK — recruiter teaser (full history is on an unlisted page) ═════ -->
+    <!-- ═══ WORK — recruiter teaser (full history is on an unlisted page) ═════
+         Redesign 2026-12-08 (emir-frontend kit, Sprint tier):
+         VOICE   Emir, first person, to a recruiter or supervisor skimming
+         IDEA    applied AI that shows its work, and the numbers that prove it
+         PICTURE the results themselves: metric readouts and before/after bars of real numbers
+         COLOUR  site theme (crimson #C41E3A on near-black); one accent ground, the close
+         TYPE    Space Grotesk for claims and big numbers, JetBrains Mono for labels
+         LAYOUT  claim + body → method steps (kit "steps") → result console (kit "instrument
+                 console": rail + panel) → accent close (kit "accent close") -->
     <section id="work" class="section work-section" aria-labelledby="work-heading">
       <div class="container">
         <div class="section-head">
           <p class="eyebrow">02 /</p>
           <h2 id="work-heading" class="section-title kinetic-text" data-reveal="left">WORK</h2>
           <div class="section-line" data-reveal="line"></div>
-          <span class="section-count font-mono" data-counter={roleCount} data-prefix="/" data-pad="2">/{String(roleCount).padStart(2, '0')}</span>
+          <span class="section-count font-mono" data-counter={caps.length} data-prefix="/" data-pad="2">/{pad(caps.length)}</span>
         </div>
 
-        <!-- What I actually do -->
+        <!-- Claim left, the plain paragraph right -->
         <div class="work-intro" data-reveal>
-          <p class="eyebrow mb-4">{work.eyebrow}</p>
-          <p class="lede">{work.lede}</p>
-          <p class="work-intro-body">{work.body}</p>
-          <ul class="domain-tags" aria-label="Domains">
-            {PUBLIC_DOMAINS.map((d) => <li>{d}</li>)}
-          </ul>
+          <div class="work-intro-claim">
+            <p class="eyebrow">{work.eyebrow}</p>
+            <p class="work-lede">{work.lede}</p>
+          </div>
+          <div class="work-intro-body">
+            <p>{work.body}</p>
+            <ul class="domain-tags" aria-label="Domains">
+              {PUBLIC_DOMAINS.map((d) => <li>{d}</li>)}
+            </ul>
+          </div>
         </div>
 
-        <!-- Capability tiles: anonymised, real numbers -->
-        <ul class="tile-grid" data-reveal-stagger aria-label="Selected results">
-          {PUBLIC_CAPABILITIES.map((c) => (
-            <li class="tile">
-              <p class="tile-label font-mono">{c.label}</p>
-              <p class="tile-metric"><span class="tile-num">{c.metric}</span><span class="tile-unit">{c.unit}</span></p>
-              <p class="tile-desc">{c.description}</p>
-              <p class="tile-stack font-mono">{c.stack}</p>
-            </li>
-          ))}
-        </ul>
-
-        <!-- CTA -->
-        <div class="work-cta panel" data-reveal>
-          <div>
-            <p class="eyebrow mb-3">{work.ctaEyebrow}</p>
-            <p class="work-cta-text">{work.ctaText}</p>
+        <!-- Method: four ruled columns, each pointing at the results that show it -->
+        {method.length > 0 && (
+          <div class="method">
+            <h3 class="eyebrow method-eyebrow">{work.methodEyebrow}</h3>
+            <ol class="method-steps" data-reveal-stagger>
+              {method.map((m, i) => (
+                <li class="method-step">
+                  <span class="method-num" aria-hidden="true">{pad(i + 1)}</span>
+                  <p class="method-title">{m.title}</p>
+                  <p class="method-proof">{m.proof}</p>
+                  {m.results.length > 0 && (
+                    <p class="method-refs font-mono">
+                      <span class="method-refs-lbl">Seen in</span>
+                      {m.results.map((n) => (
+                        <a href={`#result-${n}`} data-result-link={n - 1}>
+                          R{pad(n)}<span class="sr-only">: {caps[n - 1].label}</span>
+                        </a>
+                      ))}
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ol>
           </div>
-          <div class="work-cta-actions">
-            <a href={contactMailto(work.ctaSubject)} class="btn-cta primary font-mono">
+        )}
+
+        <!-- Results console. Without JS every result is shown in order and the
+             rail is a list of anchors; with JS it becomes a tablist (one result
+             at a time, arrow keys move between them). -->
+        <div class="results" id="results">
+          <div class="results-head">
+            <h3 class="eyebrow results-eyebrow">Selected results</h3>
+            <p class="results-hint font-mono" aria-hidden="true">{pad(caps.length)} results · pick one</p>
+          </div>
+
+          <div class="console" data-console>
+            <nav class="console-rail rail-scroll" aria-label="Selected results">
+              <ul class="rail-list">
+                {caps.map((c, i) => (
+                  <li>
+                    <a class="rail-item" href={`#result-${i + 1}`} id={`result-tab-${i + 1}`} data-index={i}>
+                      <span class="rail-num font-mono" aria-hidden="true">R{pad(i + 1)}</span>
+                      <span class="rail-label">{c.label}</span>
+                      <span class="rail-metric font-mono" aria-hidden="true">{c.metric}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+
+            <div class="console-panels">
+              {caps.map((c, i) => {
+                const cmp = c.compare;
+                const max = cmp ? Math.max(cmp.before, cmp.after) : 1;
+                return (
+                  <article class="result" id={`result-${i + 1}`} data-index={i} aria-labelledby={`result-title-${i + 1}`}>
+                    <header class="result-bar font-mono">
+                      <span><span class="result-dot" aria-hidden="true"></span>Result {pad(i + 1)} / {pad(caps.length)}</span>
+                      <span class="result-bar-keys" aria-hidden="true">↑ ↓ to browse</span>
+                    </header>
+                    <div class="result-body">
+                      <h4 class="result-title" id={`result-title-${i + 1}`}>{c.label}</h4>
+                      <p class="result-metric">
+                        <span class="result-num" data-final={c.metric}>{c.metric}</span>
+                        <span class="result-unit font-mono">{c.unit}</span>
+                      </p>
+                      {cmp && (
+                        <figure class="compare">
+                          <div class="cmp-row">
+                            <span class="cmp-label">{cmp.beforeLabel}</span>
+                            <span class="cmp-track" aria-hidden="true"><span class="cmp-bar" style={`--w:${(cmp.before / max).toFixed(4)}`}></span></span>
+                            <span class="cmp-val font-mono">{cmp.before} {cmp.unit}</span>
+                          </div>
+                          <div class="cmp-row is-after">
+                            <span class="cmp-label">{cmp.afterLabel}</span>
+                            <span class="cmp-track" aria-hidden="true"><span class="cmp-bar" style={`--w:${(cmp.after / max).toFixed(4)}`}></span></span>
+                            <span class="cmp-val font-mono">{cmp.after} {cmp.unit}</span>
+                          </div>
+                          <figcaption class="cmp-cap font-mono">{cmp.better === 'lower' ? 'Lower' : 'Higher'} is better · bars start at zero</figcaption>
+                        </figure>
+                      )}
+                      <p class="result-desc">{c.description}</p>
+                      <ul class="result-stack font-mono" aria-label="Stack">
+                        {c.stack.split('·').map((s) => s.trim()).filter(Boolean).map((s) => <li>{s}</li>)}
+                      </ul>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Accent close: the one crimson ground on the page -->
+      <div class="work-close" data-reveal>
+        <div class="container work-close-inner">
+          <div>
+            <p class="work-close-title">{work.ctaEyebrow}</p>
+            <p class="work-close-text">{work.ctaText}</p>
+          </div>
+          <div class="work-close-actions">
+            <a href={contactMailto(work.ctaSubject)} class="close-btn is-primary font-mono">
               {work.ctaPrimary} <span aria-hidden="true">→</span>
             </a>
-            <a href="#contact" class="btn-cta font-mono">{work.ctaSecondary}</a>
+            <a href="#contact" class="close-btn font-mono">{work.ctaSecondary}</a>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ═══ SKILLS ════════════════════════════════════════════════════════════ -->
+    <!-- ═══ SKILLS — one ruled table, group label left, items right ══════════ -->
     <section id="skills" class="section skills-section" aria-labelledby="skills-heading">
       <div class="container">
         <div class="section-head">
           <p class="eyebrow">03 /</p>
           <h2 id="skills-heading" class="section-title kinetic-text" data-reveal="left">SKILLS</h2>
           <div class="section-line" data-reveal="line"></div>
-          <span class="section-count font-mono" data-counter={PUBLIC_SKILLS.primary.length + PUBLIC_SKILLS.secondary.length} data-prefix="/" data-pad="2">/{String(PUBLIC_SKILLS.primary.length + PUBLIC_SKILLS.secondary.length).padStart(2, '0')}</span>
+          <span class="section-count font-mono" data-counter={skillGroupCount} data-prefix="/" data-pad="2">/{pad(skillGroupCount)}</span>
         </div>
 
-        <div class="skills-grid" data-reveal-stagger>
+        <div class="skills-table" data-reveal-stagger>
           {PUBLIC_SKILLS.primary.map((category) => (
-            <div class="skill-group">
-              <div class="skill-group-head">
-                <h3 class="skill-group-title font-mono">{category.title}</h3>
-                <span class="skill-group-count font-mono" aria-hidden="true">{category.items.length.toString().padStart(2, '0')}</span>
+            <div class="skills-row">
+              <div class="skills-row-head">
+                <h3 class="skills-row-title font-mono">{category.title}</h3>
+                <span class="skills-row-count font-mono" aria-hidden="true">{pad(category.items.length)}</span>
               </div>
-              {category.note && <p class="skill-group-note">{category.note}</p>}
-              <ul class="skill-chips">
-                {category.items.map((item) => (
-                  <li class="skill-chip font-mono">{item}</li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-
-        <!-- Deliberately smaller second block -->
-        <div class="skills-secondary" data-reveal>
-          <p class="eyebrow mb-5">ALSO</p>
-          <div class="skills-grid compact">
-            {PUBLIC_SKILLS.secondary.map((category) => (
-              <div class="skill-group">
-                <div class="skill-group-head">
-                  <h3 class="skill-group-title font-mono">{category.title}</h3>
-                </div>
-                <ul class="skill-chips">
-                  {category.items.map((item) => (
-                    <li class="skill-chip small font-mono">{item}</li>
-                  ))}
+              <div class="skills-row-body">
+                {category.note && <p class="skills-row-note">{category.note}</p>}
+                <ul class="skills-items">
+                  {category.items.map((item) => <li class="skill-chip">{item}</li>)}
                 </ul>
               </div>
-            ))}
-          </div>
+            </div>
+          ))}
+          {PUBLIC_SKILLS.secondary.map((category, i) => (
+            <div class={`skills-row is-secondary${i === 0 ? ' is-first-secondary' : ''}`}>
+              <div class="skills-row-head">
+                <h3 class="skills-row-title font-mono">{category.title}</h3>
+                <span class="skills-row-count font-mono" aria-hidden="true">{i === 0 ? 'ALSO' : ''}</span>
+              </div>
+              <div class="skills-row-body">
+                <ul class="skills-items">
+                  {category.items.map((item) => <li class="skill-chip">{item}</li>)}
+                </ul>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     </section>
@@ -511,104 +606,227 @@ const stats = [about.stats[0], roleStat, ...about.stats.slice(1)];
   .about-section { background: var(--bg-base); }
   .about-label-panel { min-height: 100%; }
 
-  /* ── Work section ────────────────────────────────────────────────────────── */
-  .work-section { border-top: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color); }
-  .work-intro { max-width: 68ch; margin-bottom: clamp(var(--space-8), 5vw, var(--space-12)); }
-  .work-intro-body { color: var(--text-secondary); line-height: 1.75; margin-bottom: var(--space-6); }
+  /* ── Work section (redesign 2026-12-08) ──────────────────────────────────── */
+  .work-section { border-top: 1px solid var(--border-color); padding-bottom: 0; }
+
+  /* Intro: claim | body */
+  .work-intro {
+    display: grid; gap: var(--space-8);
+    margin-bottom: clamp(var(--space-12), 7vw, var(--space-20));
+  }
+  @media (min-width: 960px) { .work-intro { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--space-12); align-items: end; } }
+  .work-lede {
+    font-size: clamp(1.6rem, 1.1rem + 1.9vw, 2.6rem);
+    font-weight: 700; line-height: 1.15; letter-spacing: -0.015em;
+    color: var(--text-primary);
+    text-wrap: balance;
+  }
+  .work-intro-body p { color: var(--text-secondary); line-height: 1.75; margin-bottom: var(--space-6); max-width: 60ch; }
   .domain-tags { display: flex; flex-wrap: wrap; gap: var(--space-2); list-style: none; padding: 0; margin: 0; }
   .domain-tags li {
-    font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; font-weight: 700;
-    letter-spacing: 0.12em; text-transform: uppercase;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.8125rem; font-weight: 700;
+    letter-spacing: 0.1em; text-transform: uppercase;
     color: var(--accent-text); border: 1px solid var(--accent-dim);
-    padding: 6px 10px;
+    padding: 5px 10px;
   }
 
-  .tile-grid {
-    display: grid; gap: 1px;
-    background: var(--border-color);
-    border: 1px solid var(--border-color);
-    list-style: none; padding: 0; margin: 0;
-    grid-template-columns: 1fr;
+  /* Method: kit "steps" — four ruled columns under a heavy rule */
+  .method { margin-bottom: clamp(var(--space-12), 7vw, var(--space-20)); }
+  .method-eyebrow { font-weight: 500; }
+  .method-steps {
+    list-style: none; margin: 0; padding: 0;
+    display: grid; grid-template-columns: 1fr;
+    border-top: 2px solid var(--text-primary);
   }
-  @media (min-width: 640px)  { .tile-grid { grid-template-columns: repeat(2, 1fr); } }
-  @media (min-width: 1024px) { .tile-grid { grid-template-columns: repeat(4, 1fr); } }
-  .tile {
-    background: var(--bg-surface);
-    padding: clamp(1.25rem, 2.5vw, 1.75rem);
-    display: flex; flex-direction: column; gap: var(--space-3);
+  @media (min-width: 640px) { .method-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1100px) { .method-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .method-step {
     position: relative;
-    transition: background var(--dur-base) var(--ease-out);
+    display: flex; flex-direction: column; gap: var(--space-3);
+    padding: var(--space-6) var(--space-6) var(--space-8) 0;
+    border-bottom: 1px solid var(--border-color);
   }
-  .tile::before {
-    content: ''; position: absolute; inset: 0 auto 0 0; width: 2px;
+  @media (min-width: 640px) {
+    .method-step:nth-child(even) { padding-left: var(--space-6); border-left: 1px solid var(--border-color); }
+  }
+  @media (min-width: 1100px) {
+    .method-step { border-bottom: 0; }
+    .method-step + .method-step { padding-left: var(--space-6); border-left: 1px solid var(--border-color); }
+  }
+  .method-num {
+    font-size: clamp(2.5rem, 4vw, 3.25rem); font-weight: 700; line-height: 1;
+    letter-spacing: -0.04em; color: var(--accent);
+  }
+  @media (max-width: 639px) {
+    .method-step { display: grid; grid-template-columns: 3.25rem minmax(0, 1fr); column-gap: var(--space-3); row-gap: var(--space-2); padding: var(--space-6) 0; }
+    .method-num { grid-row: 1 / span 3; font-size: 2rem; }
+  }
+  .method-title { font-size: 1.125rem; font-weight: 700; line-height: 1.3; color: var(--text-primary); text-wrap: balance; }
+  .method-proof { font-size: 0.9375rem; line-height: 1.6; color: var(--text-secondary); flex: 1; }
+  .method-refs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: 0.8125rem; letter-spacing: 0.08em; text-transform: uppercase; margin-top: var(--space-2); }
+  .method-refs-lbl { color: var(--text-tertiary); margin-right: var(--space-1); }
+  .method-refs a {
+    color: var(--accent-text); text-decoration: none;
+    border: 1px solid var(--border-color); padding: 3px 8px; min-height: 28px;
+    display: inline-flex; align-items: center;
+    transition: border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+  }
+  .method-refs a:hover { border-color: var(--accent); background: var(--accent); color: #fff; }
+
+  /* Results console: kit "instrument console" — rail + panel */
+  .results-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; }
+  .results-eyebrow { font-weight: 500; }
+  .results-hint { font-size: 0.8125rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-tertiary); margin-bottom: var(--space-4); }
+  html:not(.js) .results-hint { display: none; }
+
+  .console { border: 1px solid var(--border-color); background: var(--bg-surface); }
+  .rail-list { list-style: none; margin: 0; padding: 0; }
+  .rail-item {
+    position: relative;
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; gap: var(--space-3);
+    padding: 14px var(--space-4) 14px var(--space-6);
+    color: var(--text-secondary); text-decoration: none;
+    border-bottom: 1px solid var(--border-color);
+    transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+  }
+  .rail-item::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
     background: var(--accent); transform: scaleY(0); transform-origin: top;
     transition: transform var(--dur-base) var(--ease-out);
   }
-  .tile:hover { background: var(--bg-elevated); }
-  .tile:hover::before { transform: scaleY(1); }
-  .tile-label { font-size: 0.65rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--text-secondary); }
-  .tile-metric { display: flex; align-items: baseline; gap: 0.35rem; line-height: 1; margin: 0; }
-  .tile-num { font-size: clamp(2rem, 3.2vw, 2.75rem); font-weight: 900; color: var(--accent); letter-spacing: -0.02em; }
-  .tile-unit { font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; color: var(--text-secondary); letter-spacing: 0.06em; }
-  .tile-desc { font-size: 0.9rem; line-height: 1.55; color: var(--text-primary); flex: 1; }
-  .tile-stack { font-size: 0.65rem; letter-spacing: 0.06em; color: var(--text-tertiary); padding-top: var(--space-3); border-top: 1px dashed var(--border-color); }
+  .rail-item:hover { background: var(--bg-elevated); color: var(--text-primary); }
+  .rail-item[aria-selected="true"] { background: var(--bg-base); color: var(--text-primary); }
+  .rail-item[aria-selected="true"]::before { transform: scaleY(1); }
+  .rail-item:focus-visible { outline-offset: -3px; }
+  .rail-num { font-size: 0.8125rem; letter-spacing: 0.06em; color: var(--text-tertiary); }
+  .rail-item[aria-selected="true"] .rail-num { color: var(--accent-text); }
+  .rail-label { font-size: 0.9375rem; font-weight: 700; line-height: 1.3; }
+  .rail-metric { font-size: 0.875rem; color: var(--text-tertiary); white-space: nowrap; }
+  .rail-item[aria-selected="true"] .rail-metric { color: var(--accent-text); }
 
-  .work-cta {
-    margin-top: clamp(var(--space-8), 5vw, var(--space-12));
-    display: grid; gap: var(--space-6); align-items: center;
-    border-left: 2px solid var(--accent);
+  .result { background: var(--bg-base); border-bottom: 1px solid var(--border-color); }
+  .result:last-child { border-bottom: 0; }
+  .result-bar {
+    display: flex; justify-content: space-between; gap: var(--space-4);
+    padding: 12px var(--space-6);
+    border-bottom: 1px solid var(--border-color);
+    font-size: 0.8125rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-tertiary);
   }
-  @media (min-width: 900px) { .work-cta { grid-template-columns: 1.4fr 1fr; } }
-  .work-cta-text { color: var(--text-secondary); line-height: 1.7; max-width: 56ch; }
-  .work-cta-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
-  @media (min-width: 900px) { .work-cta-actions { justify-content: flex-end; } }
-  .btn-cta {
+  .result-dot { display: inline-block; width: 7px; height: 7px; margin-right: 10px; background: var(--accent); vertical-align: 1px; }
+  .result-bar-keys { color: var(--text-tertiary); text-align: right; }
+  html:not(.js) .result-bar-keys { display: none; }
+  @media (max-width: 1023px) { .result-bar-keys { display: none; } }
+  .result-body { padding: clamp(var(--space-6), 3vw, var(--space-12)); display: flex; flex-direction: column; gap: var(--space-6); }
+  .result-title { font-size: 0.9375rem; font-family: 'JetBrains Mono', monospace; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-secondary); }
+  .result-metric { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.2em 0.6em; line-height: 0.9; margin: 0; }
+  .result-num {
+    font-size: clamp(3.75rem, 2rem + 6vw, 7.5rem); font-weight: 700; letter-spacing: -0.045em;
+    color: var(--accent);
+    text-shadow: 0 0 24px rgba(196, 30, 58, 0.3), 0 0 60px rgba(196, 30, 58, 0.12);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .result-unit { font-size: 1rem; letter-spacing: 0.04em; color: var(--text-secondary); }
+  .result-desc { font-size: 1.0625rem; line-height: 1.7; color: var(--text-primary); max-width: 62ch; }
+  .result-stack { list-style: none; margin: 0; padding: var(--space-4) 0 0; display: flex; flex-wrap: wrap; gap: 6px; border-top: 1px dashed var(--border-color); }
+  .result-stack li { font-size: 0.8125rem; letter-spacing: 0.04em; color: var(--text-secondary); border: 1px solid var(--border-color); padding: 4px 9px; }
+
+  /* Before/after bars: real numbers, scale starts at zero */
+  .compare { margin: 0; display: grid; gap: 10px; max-width: 40rem; }
+  .cmp-row { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); }
+  .cmp-label { font-size: 0.875rem; line-height: 1.3; color: var(--text-secondary); }
+  .cmp-track { height: 14px; background: var(--bg-elevated); position: relative; overflow: hidden; }
+  .cmp-bar {
+    position: absolute; inset: 0 auto 0 0; width: calc(var(--w) * 100%);
+    background: var(--text-tertiary);
+    transform-origin: left center;
+    transition: transform 900ms var(--ease-out) 120ms;
+  }
+  .is-after .cmp-bar { background: var(--accent); }
+  .is-after .cmp-label { color: var(--text-primary); }
+  .cmp-val { font-size: 0.9375rem; color: var(--text-secondary); white-space: nowrap; min-width: 6.5ch; text-align: right; }
+  .is-after .cmp-val { color: var(--accent-text); font-weight: 700; }
+  .cmp-cap { font-size: 0.8125rem; letter-spacing: 0.06em; color: var(--text-tertiary); margin-top: 2px; }
+  html.js .result:not(.is-on) .cmp-bar { transform: scaleX(0); }
+  @media (max-width: 520px) {
+    .cmp-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; }
+    .cmp-track { grid-column: 1 / -1; grid-row: 2; }
+  }
+
+  /* Enhanced console (JS on): rail + one panel. Every panel sits in the same
+     grid cell, so the console is as tall as the tallest result and never jumps. */
+  html.js .console-panels { display: grid; }
+  html.js .result { grid-area: 1 / 1; border-bottom: 0; }
+  html.js .result:not(.is-on) { visibility: hidden; opacity: 0; }
+  html.js .result.is-on { visibility: visible; opacity: 1; transition: opacity var(--dur-base) var(--ease-out); }
+  @media (min-width: 1024px) {
+    html.js .console { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
+    html.js .console-rail { border-right: 1px solid var(--border-color); }
+    html.js .rail-list li:last-child .rail-item { border-bottom: 0; }
+  }
+  @media (max-width: 1023px) {
+    html.js .console-rail { overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--border-color); scroll-snap-type: x proximity; }
+    html.js .console-rail::-webkit-scrollbar { display: none; }
+    html.js .rail-list { display: flex; width: max-content; }
+    html.js .rail-list li { scroll-snap-align: start; }
+    html.js .rail-item { grid-template-columns: auto auto; border-bottom: 0; border-right: 1px solid var(--border-color); padding: 12px var(--space-4) 12px var(--space-6); }
+    html.js .rail-metric { display: none; }
+    html.js .rail-item::before { top: auto; left: 0; right: 0; width: auto; height: 3px; transform: scaleX(0); transform-origin: left; }
+    html.js .rail-item[aria-selected="true"]::before { transform: scaleX(1); }
+  }
+  /* No JS: the rail is a plain index above the stacked results */
+  html:not(.js) .rail-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
+
+  /* Accent close: full-bleed crimson ground */
+  .work-close { margin-top: clamp(var(--space-16), 9vw, var(--space-28)); background: var(--accent); color: #fff; position: relative; z-index: 2; }
+  .work-close-inner {
+    display: grid; gap: var(--space-8); align-items: end;
+    padding-block: clamp(var(--space-12), 7vw, var(--space-20));
+  }
+  @media (min-width: 900px) { .work-close-inner { grid-template-columns: minmax(0, 1fr) auto; } }
+  .work-close-title {
+    font-size: clamp(2.25rem, 1.2rem + 4.2vw, 4.75rem); font-weight: 700;
+    line-height: 0.92; letter-spacing: -0.03em; text-transform: uppercase;
+    color: #fff; max-width: 14ch; margin-bottom: var(--space-6);
+  }
+  .work-close-text { color: #fff; line-height: 1.7; max-width: 56ch; font-size: 1.0625rem; }
+  .work-close-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+  .close-btn {
     display: inline-flex; align-items: center; gap: 8px;
-    padding: 13px 22px; min-height: 44px;
-    border: 1px solid var(--border-color);
-    color: var(--text-secondary);
-    font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
-    text-decoration: none;
-    transition: border-color var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out), background var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
+    min-height: 52px; padding: 0 var(--space-6);
+    border: 2px solid #fff; color: #fff; background: transparent;
+    font-size: 0.875rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; text-decoration: none;
+    transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
   }
-  .btn-cta:hover { border-color: var(--accent); color: #fff; background: var(--accent); box-shadow: 0 0 14px var(--accent-glow); }
-  .btn-cta.primary { border-color: var(--accent); color: var(--accent-text); }
-  .btn-cta.primary:hover { color: #fff; }
+  .close-btn.is-primary { background: #fff; color: #8f1028; }
+  .close-btn:hover { background: var(--bg-base); color: #fff; border-color: var(--bg-base); }
+  .work-close :focus-visible { outline-color: #fff; }
 
-  /* ── Skills ──────────────────────────────────────────────────────────────── */
-  .skills-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: clamp(2rem, 4vw, 3rem);
+  /* ── Skills: one ruled table (kit "instrument": dense lists stay plain) ─── */
+  .skills-table { border-top: 2px solid var(--text-primary); }
+  .skills-row {
+    display: grid; gap: var(--space-3) var(--space-8);
+    padding-block: var(--space-6);
+    border-bottom: 1px solid var(--border-color);
   }
-  @media (min-width: 768px) { .skills-grid { grid-template-columns: repeat(2, 1fr); gap: 3rem 4rem; } }
-  .skills-grid.compact { gap: 1.5rem 3rem; }
-  .skills-secondary {
-    margin-top: clamp(var(--space-12), 6vw, var(--space-16));
-    padding-top: var(--space-8);
-    border-top: 1px dashed var(--border-color);
-  }
-
-  .skill-group-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 1rem; }
-  .skill-group-head::after { content: ''; flex: 1; height: 1px; background: var(--border-color); opacity: 0.6; align-self: center; }
-  .skill-group-title { font-size: 0.8rem; font-weight: 900; letter-spacing: 0.16em; color: var(--text-primary); text-transform: uppercase; }
-  .skill-group-count { font-size: 0.75rem; color: var(--accent-text); letter-spacing: 0.08em; }
-  .skill-group-note { font-size: 0.8rem; color: var(--text-secondary); margin: -0.25rem 0 0.9rem; line-height: 1.6; }
-  .skill-chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0; }
+  @media (min-width: 768px) { .skills-row { grid-template-columns: minmax(0, 3fr) minmax(0, 9fr); align-items: baseline; } }
+  .skills-row-head { display: flex; align-items: baseline; gap: var(--space-3); }
+  .skills-row-title { font-size: 0.875rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-primary); }
+  .skills-row-count { font-size: 0.8125rem; letter-spacing: 0.08em; color: var(--accent-text); }
+  .skills-row-note { font-size: 0.9375rem; color: var(--text-secondary); margin-bottom: var(--space-3); line-height: 1.6; }
+  .skills-items { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 0; }
   .skill-chip {
-    display: inline-flex; align-items: center;
-    padding: 8px 14px;
-    font-size: 0.75rem; letter-spacing: 0.04em;
-    color: var(--text-secondary);
-    background: var(--bg-surface);
-    border: 1px solid var(--border-color);
-    transition: border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+    font-size: 1.0625rem; line-height: 1.5; color: var(--text-primary);
   }
-  .skill-chip.small { padding: 6px 11px; font-size: 0.7rem; color: var(--text-tertiary); }
-  .skill-chip:hover { border-color: var(--accent); color: #fff; background: rgba(196,30,58,0.12); }
+  .skill-chip:not(:last-child)::after { content: '/'; color: var(--border-color); margin: 0 0.65em; font-family: 'JetBrains Mono', monospace; }
+  .skills-row.is-secondary .skill-chip { color: var(--text-secondary); font-size: 1rem; }
+  .skills-row.is-secondary .skills-row-title { color: var(--text-secondary); }
+  .skills-row.is-first-secondary { border-top: 1px dashed var(--text-tertiary); margin-top: var(--space-8); }
+  .skills-row.is-secondary .skills-row-count { color: var(--text-tertiary); }
 </style>
 
 <script>
+  import { scrambleTo } from '../scripts/scramble';
   /* Crimson hero name scramble + chromatic aberration */
   (function nameReveal() {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -718,5 +936,108 @@ const stats = [about.stats[0], roleStat, ...about.stats.slice(1)];
     setTimeout(() => els.sub?.classList.add('in'), 1200);
     setTimeout(() => els.ctas?.classList.add('in'), 1350);
     setTimeout(() => els.cue?.classList.add('in'), 1700);
+  })();
+
+  /* Work results console: rail of links → tablist with one result at a time.
+     Progressive enhancement: without this script every result is shown in order. */
+  (function resultsConsole() {
+    const root = document.querySelector<HTMLElement>('[data-console]');
+    if (!root) return;
+    const rail = root.querySelector<HTMLElement>('.console-rail');
+    const list = root.querySelector<HTMLElement>('.rail-list');
+    const tabs = Array.from(root.querySelectorAll<HTMLAnchorElement>('.rail-item'));
+    const panels = Array.from(root.querySelectorAll<HTMLElement>('.result'));
+    if (!rail || !list || !tabs.length || tabs.length !== panels.length) return;
+
+    // Upgrade the anchor list to a tablist.
+    const wide = window.matchMedia('(min-width: 1024px)');
+    list.setAttribute('role', 'tablist');
+    list.setAttribute('aria-label', 'Selected results');
+    const setOrientation = () => list.setAttribute('aria-orientation', wide.matches ? 'vertical' : 'horizontal');
+    setOrientation();
+    wide.addEventListener('change', setOrientation);
+    list.querySelectorAll('li').forEach((li) => li.setAttribute('role', 'presentation'));
+    tabs.forEach((t, i) => {
+      t.setAttribute('role', 'tab');
+      t.setAttribute('aria-controls', panels[i].id);
+      t.removeAttribute('href');
+    });
+    panels.forEach((p, i) => {
+      p.setAttribute('role', 'tabpanel');
+      p.setAttribute('aria-labelledby', tabs[i].id);
+      p.tabIndex = 0;
+    });
+
+    let current = -1;
+    const select = (i: number, opts: { focus?: boolean; animate?: boolean } = {}) => {
+      i = (i + tabs.length) % tabs.length;
+      if (i === current) { if (opts.focus) tabs[i].focus(); return; }
+      current = i;
+      tabs.forEach((t, k) => {
+        const on = k === i;
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+        t.tabIndex = on ? 0 : -1;
+      });
+      panels.forEach((p, k) => {
+        const on = k === i;
+        p.classList.toggle('is-on', on);
+        p.setAttribute('aria-hidden', on ? 'false' : 'true');
+        p.tabIndex = on ? 0 : -1;
+      });
+      if (opts.focus) tabs[i].focus({ preventScroll: true });
+      // Keep the active tab in view inside the horizontal (phone) rail only.
+      if (!wide.matches) {
+        const t = tabs[i];
+        const left = t.offsetLeft - 16;
+        rail.scrollTo({ left, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      }
+      const num = panels[i].querySelector<HTMLElement>('.result-num');
+      if (num && opts.animate !== false) scrambleTo(num, num.dataset.final || num.textContent || '', 480);
+    };
+
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', (e) => { e.preventDefault(); select(i, { focus: true }); });
+    });
+    list.addEventListener('keydown', (e: KeyboardEvent) => {
+      const i = tabs.indexOf(document.activeElement as HTMLAnchorElement);
+      if (i < 0) return;
+      const keys: Record<string, number> = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 };
+      if (!(e.key in keys)) return;
+      e.preventDefault();
+      select(keys[e.key], { focus: true });
+    });
+
+    // Method "seen in R03" links jump to the console and open that result.
+    document.querySelectorAll<HTMLAnchorElement>('[data-result-link]').forEach((a) => {
+      a.addEventListener('click', (e) => {
+        const n = Number(a.dataset.resultLink);
+        if (!Number.isInteger(n) || !tabs[n]) return;
+        e.preventDefault();
+        select(n);
+        document.getElementById('results')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+        tabs[n].focus({ preventScroll: true });
+      });
+    });
+
+    // A #result-N hash (shared link) opens that result.
+    const fromHash = () => {
+      const m = /^#result-(\d+)$/.exec(location.hash);
+      return m ? Number(m[1]) - 1 : -1;
+    };
+    const start = fromHash();
+    select(start >= 0 && start < tabs.length ? start : 0, { animate: false });
+    window.addEventListener('hashchange', () => { const n = fromHash(); if (n >= 0 && n < tabs.length) select(n); });
+
+    // Scramble the first metric once when the console scrolls into view.
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          const num = panels[current].querySelector<HTMLElement>('.result-num');
+          if (num) scrambleTo(num, num.dataset.final || '', 700);
+          io.disconnect();
+        }
+      }, { threshold: 0.35 });
+      io.observe(root);
+    }
   })();
 </script>
