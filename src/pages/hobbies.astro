@@ -73,7 +73,7 @@ const books = [
 ];
 
 // ── TRAVELS ───────────────────────────────────────────────────────────────────
-// Country list confirmed by Emir (31 countries; Turkey = home base). `region` is
+// Country list confirmed by Emir (33 countries, Ukraine and Moldova added 2026-12-08; Turkey = home base). `region` is
 // plain geography, used only to group the ledger. Flags were emoji, which Windows
 // renders as two letters; the map below replaces them.
 type Region = 'Europe' | 'Asia' | 'Middle East';
@@ -96,6 +96,7 @@ const countries: { iso: string; name: string; region: Region; home?: boolean }[]
   { iso: 'XK', name: 'Kosovo', region: 'Europe' },
   { iso: 'LT', name: 'Lithuania', region: 'Europe' },
   { iso: 'MY', name: 'Malaysia', region: 'Asia' },
+  { iso: 'MD', name: 'Moldova', region: 'Europe' },
   { iso: 'NL', name: 'Netherlands', region: 'Europe' },
   { iso: 'MK', name: 'North Macedonia', region: 'Europe' },
   { iso: 'PL', name: 'Poland', region: 'Europe' },
@@ -108,6 +109,7 @@ const countries: { iso: string; name: string; region: Region; home?: boolean }[]
   { iso: 'ES', name: 'Spain', region: 'Europe' },
   { iso: 'CH', name: 'Switzerland', region: 'Europe' },
   { iso: 'TH', name: 'Thailand', region: 'Asia' },
+  { iso: 'UA', name: 'Ukraine', region: 'Europe' },
   { iso: 'VN', name: 'Vietnam', region: 'Asia' },
 ];
 const countryCount = countries.length;
