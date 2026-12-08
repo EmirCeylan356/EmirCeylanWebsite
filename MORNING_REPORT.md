@@ -1,3 +1,24 @@
+# Follow-up 3 — 2026-12-08, 09:56 → 10:15 (TST): batch for review
+
+You asked for all recommendations in one go, to review together. Each item is its own
+commit, so any one can be dropped with `git revert <hash>` (run in the worktree).
+
+| Commit | What | Notes |
+|---|---|---|
+| `4ab9f26` | 13 px floor on /blog, /now, /uses, /404 (+ blog post layout, post card, tag chips) | 28 sizes raised. No posts exist yet, so the post pages were fixed from source, not measured. |
+| `7fec295` | 13 px floor on the unlisted work, CV, gallery and gallery-admin pages; Tailwind `text-xs` is 13 px | CV **print** styles untouched (still fits its page). |
+| `e95462a` | Travels: Ukraine and Moldova added, now **33 countries** | Croatia and Switzerland were already in the list. Share-image subtitle says 33. |
+| `86e475d` | Hash-only file names for bundled JS/CSS | **Worth keeping even if you drop the rest:** with the gallery pages gone, every public page linked `/_astro/cv-4b8b954c2493…css`, leaking the CV slug. The privacy check caught it; this stops it for good (it could also happen on `main` after any page change). |
+| `e04cdb8` | Blog, Now and the visitor gallery switched off | Nav is now Main / Hobbies; footer RSS, the RSS `<link>`, 404 route list, their share images and the /hobbies gallery band are gone; the pages return 404. One flag each in `FEATURES` (`src/lib/site.ts`), which also lists the files to rename back (`_` prefix = not built). |
+
+Checks after all five: `npm run check` passes (types, build, 0 broken links, privacy);
+0 text under 13 px on /, /hobbies, /uses, /404, work, CV (and on blog, now, gallery
+pages before they were switched off); no overflow; no console errors; axe 0 on /,
+/hobbies, /uses at 390 and 1280; CSP clean; no server code and no page names in
+`dist/_astro`. Shots: `after/hobbies-travels-1280.png`, `after/hobbies-end-1280.png`.
+Left as is: the Decap /admin still shows the blog collection (posts saved there won't
+appear until Blog is switched back on); robots.txt still disallows the gallery routes.
+
 # Follow-up 2 — 2026-12-08, 09:46 → 09:55 (TST): 13 px floor everywhere on / and /hobbies
 
 You said yes to raising the small text. Everything that was 10–12 px in the header (nav,

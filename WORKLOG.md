@@ -1,5 +1,9 @@
 # WORKLOG — Work + Hobbies redesign, 2026-12-08 (branch redesign/work-hobbies)
 
+- 09:56 Batch (Emir: do all recommendations, review together): 13 px floor on the other
+  pages (4ab9f26, 7fec295); Ukraine + Moldova (e95462a); Blog/Now/visitor gallery off
+  (e04cdb8). Switching the gallery off made Vite name a shared CSS chunk after the CV
+  page, leaking its slug into public HTML; fixed with hash-only asset names (86e475d).
 - 09:46 13 px floor (Emir: "Yes, raise them"): header, hero, marquee, footer, skip link.
   Fixed the SCROLL cue touching the CTA, the phone status-line wrap, and a pre-existing
   31 px footer overflow at 320 px. Checks: redesign-check, narrow-width sweep, axe, CSP.
