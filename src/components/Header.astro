@@ -1,15 +1,15 @@
 ---
-import { SITE } from '../lib/site';
+import { SITE, FEATURES } from '../lib/site';
 
 // The visitor gallery is unlisted (see src/pages/gallery-088c0fbff746.astro) —
 // deliberately not in the nav. Don't add a link to it from any public page.
 // The recruiter hub (/work-…) and CV page are likewise never linked here.
 const navItems = [
   { name: 'Main', href: '/' },
-  { name: 'Blog', href: '/blog/' },
-  { name: 'Now', href: '/now/' },
+  { name: 'Blog', href: '/blog/', on: FEATURES.blog },
+  { name: 'Now', href: '/now/', on: FEATURES.now },
   { name: 'Hobbies', href: '/hobbies/' },
-];
+].filter((item) => item.on !== false);
 
 const path = Astro.url.pathname;
 const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));

@@ -1,5 +1,5 @@
 ---
-import { SITE } from '../lib/site';
+import { SITE, FEATURES } from '../lib/site';
 import { CONTENT, contactMailto } from '../data/profile';
 
 // Editable copy comes from src/data/content.json → contact (see content.schema.md).
@@ -13,8 +13,8 @@ const socials = [
   { name: 'GitHub',   url: SITE.github,   short: '/EmirC356',       external: true },
   { name: 'LinkedIn', url: SITE.linkedin, short: '/in/emirceylan',  external: true },
   { name: 'Email',    url: `mailto:${SITE.email}`, short: SITE.email, external: false },
-  { name: 'RSS',      url: '/rss.xml',    short: '/rss.xml',        external: false },
-];
+  { name: 'RSS',      url: '/rss.xml',    short: '/rss.xml',        external: false, on: FEATURES.blog },
+].filter((s) => s.on !== false);
 
 const mailto = contactMailto(contact.mailSubject, contact.mailBody);
 const year = new Date().getFullYear();

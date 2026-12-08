@@ -2,7 +2,7 @@
 // src/pages/og/blog/[slug].png.ts. Rendered at build time; see src/lib/og.ts.
 import type { APIRoute, GetStaticPaths } from 'astro';
 import { renderOg, OG_HEADERS, type OgOptions } from '../../lib/og';
-import { SITE } from '../../lib/site';
+import { SITE, FEATURES } from '../../lib/site';
 
 const PAGES: Record<string, OgOptions> = {
   default: { title: 'Applied AI that shows its work.', subtitle: 'LLM agents, evaluation, and ML on real-world data. CS student at Sabancı University, class of 2027.', kicker: SITE.name },
@@ -13,7 +13,8 @@ const PAGES: Record<string, OgOptions> = {
   '404': { title: 'Route not found.', kicker: '404 /', subtitle: 'The page you asked for does not exist.' },
 };
 
-export const getStaticPaths: GetStaticPaths = () => Object.keys(PAGES).map((page) => ({ params: { page } }));
+const OFF = new Set([!FEATURES.now && 'now', !FEATURES.blog && 'blog'].filter(Boolean));
+export const getStaticPaths: GetStaticPaths = () => Object.keys(PAGES).filter((page) => !OFF.has(page)).map((page) => ({ params: { page } }));
 
 export const GET: APIRoute = async ({ params }) => {
   const opts = PAGES[params.page as string];

@@ -6,6 +6,7 @@ import { Picture, getImage } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 import artworksData from '../data/artworks.json';
 import { buildTravelMap } from '../lib/travel-map';
+import { FEATURES } from '../lib/site';
 
 // Redesign 2026-12-08 (emir-frontend kit, Sprint tier; tabs → scrolling bands):
 //   VOICE   Emir, first person, relaxed; to anyone curious after the work page
@@ -387,8 +388,9 @@ const index = [
       </div>
     </section>
 
-    <!-- ═══ CLOSE — visitor gallery, deliberately linked from this page only ═══ -->
-    <section class="hb-close" aria-labelledby="vg-title" data-reveal>
+    <!-- ═══ CLOSE — visitor gallery, deliberately linked from this page only ═══
+         Hidden while FEATURES.visitorGallery is false (see src/lib/site.ts). -->
+    {FEATURES.visitorGallery && <section class="hb-close" aria-labelledby="vg-title" data-reveal>
       <div class="wrap hb-close-inner">
         <div>
           <p class="hb-close-eyebrow font-mono">Visitor gallery /</p>
@@ -397,7 +399,7 @@ const index = [
         </div>
         <a class="hb-close-link font-mono" href="/gallery-088c0fbff746/">Open the canvas <span aria-hidden="true">→</span></a>
       </div>
-    </section>
+    </section>}
 
   </main>
 

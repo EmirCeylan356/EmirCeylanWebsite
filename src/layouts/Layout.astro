@@ -1,7 +1,7 @@
 ---
 import '../styles/fonts.css';
 import '../styles/global.css';
-import { SITE } from '../lib/site';
+import { SITE, FEATURES } from '../lib/site';
 
 interface Props {
   /** Page title. The site name is appended automatically unless `titleRaw`. */
@@ -92,7 +92,7 @@ const analytics = import.meta.env.PUBLIC_ANALYTICS === 'vercel' && !noindex;
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
-    {!noindex && <link rel="alternate" type="application/rss+xml" title={`${SITE.name} — blog`} href="/rss.xml" />}
+    {FEATURES.blog && !noindex && <link rel="alternate" type="application/rss+xml" title={`${SITE.name} — blog`} href="/rss.xml" />}
 
     <!-- Fonts: self-hosted, only what the hero needs is preloaded -->
     <link rel="preload" href="/fonts/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />

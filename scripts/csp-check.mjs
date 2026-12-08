@@ -5,7 +5,8 @@ import { chromium } from 'playwright';
 import { readFileSync } from 'node:fs';
 const base = process.env.BASE || 'http://localhost:4321';
 const csp = JSON.parse(readFileSync('vercel.json', 'utf8')).headers[0].headers.find(h => h.key === 'Content-Security-Policy').value;
-const PAGES = ['/', '/hobbies/', '/blog/', '/now/', '/uses/', '/404', '/work-4b8b954c2493/', '/cv-4b8b954c2493/', '/gallery-088c0fbff746/', '/visitor-gallery-admin/'];
+// Blog, Now and the visitor gallery are switched off (FEATURES in src/lib/site.ts); add them back here when they return.
+const PAGES = ['/', '/hobbies/', '/uses/', '/404', '/work-4b8b954c2493/', '/cv-4b8b954c2493/'];
 const b = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}); const ctx = await b.newContext({ viewport: { width: 1280, height: 800 } });
 await ctx.route('**/*', async (route) => {
   if (!route.request().url().startsWith(base)) return route.continue();

@@ -26,6 +26,24 @@ export const SITE = {
 } as const;
 
 /**
+ * Sections switched off while they have no content (2026-12-08, Emir: "disable Blog,
+ * Now and Visitor gallery for now since they are empty"). A false flag hides every
+ * link to the section. The pages themselves are not built because their files carry
+ * a leading underscore, which Astro skips. To turn one back on, set its flag to true
+ * AND rename its files back:
+ *   blog           src/pages/_blog/ → blog/, src/pages/_rss.xml.ts → rss.xml.ts,
+ *                  src/pages/og/_blog/ → og/blog/
+ *   now            src/pages/_now.astro → now.astro
+ *   visitorGallery src/pages/_gallery-088c0fbff746.astro → gallery-088c0fbff746.astro,
+ *                  src/pages/_visitor-gallery-admin.astro → visitor-gallery-admin.astro
+ */
+export const FEATURES = {
+  blog: false,
+  now: false,
+  visitorGallery: false,
+} as const;
+
+/**
  * Unlisted routes. Link-based privacy, NOT authentication. These must:
  *  - render <meta name="robots" content="noindex, nofollow"> (Layout `noindex`)
  *  - be excluded from sitemap.xml (astro.config.mjs filter)
