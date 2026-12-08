@@ -51,6 +51,9 @@
   --color-accent-bright: #E03050;
   --color-text:          #FFFFFF;
   --color-text-light:    #AAAAAA;
+  /* 13 px type floor: Tailwind's text-xs is 12 px by default */
+  --text-xs:             0.8125rem;
+  --text-xs--line-height: calc(1.25 / 0.8125);
 }
 
 /* ── Reset ──────────────────────────────────────────────────────── */
