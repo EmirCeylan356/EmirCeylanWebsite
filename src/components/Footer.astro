@@ -98,12 +98,12 @@ const formKey = import.meta.env.PUBLIC_WEB3FORMS_KEY as string | undefined;
     padding-block: clamp(var(--space-12), 7vw, var(--space-20));
   }
   .footer-inner { max-width: 80rem; margin-inline: auto; padding-inline: var(--gutter); }
-  .footer-grid { display: grid; gap: var(--space-12); align-items: center; }
+  .footer-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-12); align-items: center; }
   @media (min-width: 1024px) { .footer-grid { grid-template-columns: 1.3fr 1fr; gap: var(--space-8); } }
 
   .eyebrow {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 0.75rem; letter-spacing: 0.15em; text-transform: uppercase;
+    font-size: 0.8125rem; letter-spacing: 0.15em; text-transform: uppercase;
     color: var(--text-secondary); margin-bottom: var(--space-4);
   }
   .footer-title {
@@ -133,12 +133,12 @@ const formKey = import.meta.env.PUBLIC_WEB3FORMS_KEY as string | undefined;
     min-width: 6.5rem; min-height: 44px; padding: 0 1rem;
     border: 1px solid var(--border-color);
     color: var(--text-secondary);
-    font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+    font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
     text-decoration: none; white-space: nowrap;
     transition: border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
   }
   .social-link:hover { border-color: var(--accent); color: #fff; background: var(--accent); box-shadow: 0 0 8px var(--accent-glow); }
-  .social-short { font-size: 0.75rem; color: var(--text-tertiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .social-short { min-width: 0; font-size: 0.8125rem; color: var(--text-tertiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   /* Contact form (only rendered when PUBLIC_WEB3FORMS_KEY is set) */
   .contact-form { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--border-color); background: var(--bg-base); }
@@ -146,7 +146,7 @@ const formKey = import.meta.env.PUBLIC_WEB3FORMS_KEY as string | undefined;
   .cf-row { display: grid; gap: var(--space-3); }
   @media (min-width: 560px) { .cf-row { grid-template-columns: 1fr 1fr; } }
   .cf-field { display: flex; flex-direction: column; gap: 6px; }
-  .cf-label { font-size: 0.65rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-secondary); }
+  .cf-label { font-size: 0.8125rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-secondary); }
   .contact-form input:not(.hp), .contact-form textarea {
     font-family: 'JetBrains Mono', monospace; font-size: 0.85rem;
     background: var(--bg-elevated); border: 1px solid var(--border-color); color: var(--text-primary);
@@ -158,12 +158,12 @@ const formKey = import.meta.env.PUBLIC_WEB3FORMS_KEY as string | undefined;
   .cf-submit {
     min-height: 44px; padding: 0 1.25rem; cursor: pointer;
     background: transparent; color: var(--accent); border: 1px solid var(--accent);
-    font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+    font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
     transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
   }
   .cf-submit:hover { background: var(--accent); color: #fff; }
   .cf-submit:disabled { opacity: 0.6; cursor: wait; }
-  .cf-status { font-size: 0.72rem; color: var(--text-secondary); margin: 0; }
+  .cf-status { font-size: 0.8125rem; color: var(--text-secondary); margin: 0; }
   .cf-status.ok { color: #6fdc8c; }
   .cf-status.err { color: #FF5C7A; }
 
@@ -171,7 +171,7 @@ const formKey = import.meta.env.PUBLIC_WEB3FORMS_KEY as string | undefined;
   .footer-meta {
     margin-top: var(--space-6);
     display: flex; flex-direction: column; gap: 0.5rem;
-    font-size: 0.72rem; color: var(--text-tertiary);
+    font-size: 0.8125rem; color: var(--text-tertiary);
   }
   @media (min-width: 640px) { .footer-meta { flex-direction: row; align-items: center; justify-content: space-between; } }
   .footer-meta .binary { display: none; letter-spacing: 0.02em; }

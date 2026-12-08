@@ -259,7 +259,7 @@ html.js [data-reveal-stagger]:not(.is-in) > * { opacity: 0; transform: translate
   position: absolute; left: 1rem; top: -100px; z-index: 1000;
   padding: 0.75rem 1rem;
   background: var(--accent); color: #fff;
-  font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700;
+  font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700;
   letter-spacing: 0.1em; text-transform: uppercase; text-decoration: none;
   transition: top var(--dur-fast) var(--ease-out);
 }

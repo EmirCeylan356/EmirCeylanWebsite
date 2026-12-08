@@ -1,5 +1,8 @@
 # WORKLOG — Work + Hobbies redesign, 2026-12-08 (branch redesign/work-hobbies)
 
+- 09:46 13 px floor (Emir: "Yes, raise them"): header, hero, marquee, footer, skip link.
+  Fixed the SCROLL cue touching the CTA, the phone status-line wrap, and a pre-existing
+  31 px footer overflow at 320 px. Checks: redesign-check, narrow-width sweep, axe, CSP.
 - 09:25 About (Emir: "Yes, do About"): section head like Work, big lede + profile, readout
   strip of the stats, paragraphs as ruled rows aligned to the readout grid. Checks: npm run
   check, CSP, axe, redesign-check, motion-on reveal/counter run at 1280/390/360.

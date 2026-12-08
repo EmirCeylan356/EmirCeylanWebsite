@@ -1,3 +1,26 @@
+# Follow-up 2 — 2026-12-08, 09:46 → 09:55 (TST): 13 px floor everywhere on / and /hobbies
+
+You said yes to raising the small text. Everything that was 10–12 px in the header (nav,
+brand line), hero (status line, tagline pill, buttons, SCROLL cue), marquee, footer
+(eyebrow, social buttons and handles, contact form labels, bottom line) and the skip link
+is now 13 px. Header and footer are shared, so every page gets them. Letter-spacing is a
+touch tighter where the bigger text has to fit a phone (nav at ≤420 px, status line).
+
+Knock-on fixes:
+- The SCROLL cue grew upwards into the "What I do" button at 1280×720; moved down 12 px
+  (6 px clear of the buttons at every size).
+- Phone: the status line now breaks into two even lines instead of leaving "ONLINE" alone.
+- Footer at 320 px ran 31 px off screen on every page (the email handle can't wrap; it
+  already did at 12 px, just less). The column can now shrink and the handle ends in "…"
+  under 1024 px wide.
+
+Checks: 0 text nodes under 13 px on / and /hobbies at 1280/1920/390; no overflow on /,
+/hobbies, /blog, /now, /uses, /404 at 320/360/768 (the only off-screen items are inside the
+Work rail, which scrolls sideways by design); nav stays one row down to 320 px; axe 0 on /,
+/hobbies, /now at 390 and 1280; CSP clean. Hero shots: `after/hero-{390,1280,360}.png`.
+Not raised (other pages' own styles, not header/footer): blog list and post meta, /now and
+/uses labels, and the unlisted work/cv/gallery pages. Say if you want those too.
+
 # Follow-up — 2026-12-08, 09:25 → 09:45 (TST): About redesign
 
 You said yes to About. Same branch, one more commit; still not pushed or merged.
