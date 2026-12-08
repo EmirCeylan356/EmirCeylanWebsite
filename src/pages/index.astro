@@ -82,41 +82,50 @@ const skillGroupCount = PUBLIC_SKILLS.primary.length + PUBLIC_SKILLS.secondary.l
       </div>
     </section>
 
-    <!-- ═══ ABOUT ══════════════════════════════════════════════════════════════ -->
+    <!-- ═══ ABOUT ══════════════════════════════════════════════════════════════
+         Redesign 2026-12-08 (emir-frontend kit, Sprint tier), same system as Work:
+         VOICE   Emir, first person, unchanged copy from content.json
+         IDEA    who builds this: one sentence, then the record behind it
+         PICTURE the numbers themselves (grad year, roles, hackathon builds)
+         COLOUR  site theme; crimson only on the university and the readout numbers
+         TYPE    Space Grotesk lede and numbers, JetBrains Mono labels
+         LAYOUT  section head → lede (kit "split": claim left, profile right) →
+                 readout strip (kit "readout") → paragraphs as ruled, numbered rows -->
     <section id="about" class="about-section section" aria-labelledby="about-heading">
       <div class="container">
-        <div class="grid md:grid-cols-3 gap-6 md:gap-8 items-start" data-reveal-stagger>
-
-          <!-- Left: Section label panel -->
-          <div class="panel about-label-panel">
-            <p class="eyebrow">01 / ABOUT</p>
-            <h2 id="about-heading" class="display-word">ABOUT</h2>
-            <div class="mt-8 pt-5 divider-top">
-              <p class="eyebrow mb-1">SYSTEM PROFILE</p>
-              <p class="meta-line mt-2">CLASS / {SITE.gradYear}</p>
-              <p class="meta-line mt-1">NODE / ISTANBUL, TR</p>
-            </div>
-
-            <dl class="mt-8 pt-5 divider-top flex flex-col gap-4 stats">
-              {stats.map((s) => (
-                <div>
-                  <dd class="stat-num" data-counter={s.counter} data-pad={'pad' in s ? s.pad : undefined} data-suffix={'suffix' in s ? s.suffix : undefined}>{s.value}</dd>
-                  <dt class="stat-label">{s.label}</dt>
-                </div>
-              ))}
-            </dl>
-          </div>
-
-          <!-- Right: Narrative panel -->
-          <div class="md:col-span-2 panel narrative">
-            <p class="eyebrow mb-6">PROFILE_NARRATIVE.txt</p>
-            <p class="lede">
-              {ledeBefore}<span class="accent-text">{SITE.university}</span>{ledeAfter}
-            </p>
-            {about.paragraphs.map((text) => <p>{text}</p>)}
-          </div>
-
+        <div class="section-head">
+          <p class="eyebrow">01 /</p>
+          <h2 id="about-heading" class="section-title kinetic-text" data-reveal="left">ABOUT</h2>
+          <div class="section-line" data-reveal="line"></div>
         </div>
+
+        <div class="about-intro" data-reveal>
+          <p class="about-lede">
+            {ledeBefore}<span class="accent-text">{SITE.university}</span>{ledeAfter}
+          </p>
+          <dl class="about-profile font-mono">
+            <div><dt>CLASS</dt><dd>{SITE.gradYear}</dd></div>
+            <div><dt>NODE</dt><dd>ISTANBUL, TR</dd></div>
+          </dl>
+        </div>
+
+        <dl class="readout" style={`--cells:${stats.length}`} data-reveal-stagger>
+          {stats.map((s) => (
+            <div class="readout-cell">
+              <dt class="stat-label">{s.label}</dt>
+              <dd class="stat-num" data-counter={s.counter} data-pad={'pad' in s ? s.pad : undefined} data-suffix={'suffix' in s ? s.suffix : undefined}>{s.value}</dd>
+            </div>
+          ))}
+        </dl>
+
+        <ol class="about-rows" data-reveal-stagger>
+          {about.paragraphs.map((text, i) => (
+            <li class="about-row">
+              <span class="about-row-num font-mono" aria-hidden="true">{pad(i + 1)}</span>
+              <p>{text}</p>
+            </li>
+          ))}
+        </ol>
       </div>
     </section>
 
@@ -334,30 +343,6 @@ const skillGroupCount = PUBLIC_SKILLS.primary.length + PUBLIC_SKILLS.secondary.l
     color: var(--text-secondary);
     margin-bottom: var(--space-4);
   }
-  .meta-line { font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; letter-spacing: 0.08em; color: var(--text-tertiary); }
-  .divider-top { border-top: 1px solid var(--border-color); }
-  .display-word {
-    font-size: clamp(3.5rem, 8vw, 6rem);
-    font-weight: 900; line-height: 0.88; letter-spacing: -0.02em;
-    color: var(--text-primary);
-  }
-  .lede {
-    font-size: clamp(1.15rem, 1.1rem + 0.6vw, 1.5rem);
-    font-weight: 700; line-height: 1.5;
-    color: var(--text-primary);
-    margin-bottom: var(--space-6);
-    text-wrap: balance;
-  }
-  .narrative p:not(.lede):not(.eyebrow) {
-    color: var(--text-secondary); line-height: 1.75; font-size: 1rem;
-    margin-bottom: var(--space-4);
-    max-width: 62ch;
-  }
-  .narrative p:last-child { margin-bottom: 0; }
-
-  .stats dd { margin: 0; }
-  .stat-num { font-size: 1.5rem; font-weight: 900; color: var(--accent); line-height: 1.1; }
-  .stat-label { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; letter-spacing: 0.1em; color: var(--text-secondary); margin-top: 0.25rem; }
 
   /* ── Marquee ─────────────────────────────────────────────────────────────── */
   .marquee-bar {
@@ -604,9 +589,80 @@ const skillGroupCount = PUBLIC_SKILLS.primary.length + PUBLIC_SKILLS.secondary.l
     .hero-ctas { flex-direction: column; gap: 6px; }
   }
 
-  /* ── About section ───────────────────────────────────────────────────────── */
+  /* ── About section (redesign 2026-12-08) ─────────────────────────────────── */
   .about-section { background: var(--bg-base); }
-  .about-label-panel { min-height: 100%; }
+
+  /* Intro: kit "split" — the lede as the claim, a two-line profile beside it */
+  .about-intro {
+    display: grid; gap: var(--space-8);
+    margin-bottom: clamp(var(--space-8), 6vw, var(--space-16));
+  }
+  @media (min-width: 960px) {
+    .about-intro { grid-template-columns: minmax(0, 9fr) minmax(0, 3fr); gap: var(--space-12); align-items: end; }
+  }
+  .about-lede {
+    font-size: clamp(1.6rem, 1.05rem + 2.1vw, 2.75rem);
+    font-weight: 700; line-height: 1.15; letter-spacing: -0.015em;
+    color: var(--text-primary);
+    text-wrap: balance;
+    max-width: 30ch;
+  }
+  .about-profile { margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-8); }
+  @media (min-width: 960px) { .about-profile { flex-direction: column; border-left: 1px solid var(--border-color); padding-left: var(--space-6); } }
+  .about-profile div { display: flex; flex-direction: column; gap: 2px; }
+  .about-profile dt { font-size: 0.8125rem; letter-spacing: 0.15em; color: var(--text-tertiary); }
+  .about-profile dd { margin: 0; font-size: 0.9375rem; font-weight: 700; letter-spacing: 0.08em; color: var(--text-primary); }
+
+  /* Readout strip: kit "readout" — ruled cells, big crimson numbers */
+  .readout {
+    margin: 0;
+    display: grid; grid-template-columns: 1fr;
+    border-top: 2px solid var(--text-primary);
+    border-bottom: 1px solid var(--border-color);
+  }
+  @media (min-width: 640px) { .readout { grid-template-columns: repeat(var(--cells, 3), minmax(0, 1fr)); } }
+  .readout-cell {
+    display: flex; flex-direction: column; gap: var(--space-2);
+    padding: var(--space-6) var(--space-6) var(--space-6) 0;
+  }
+  .readout-cell + .readout-cell { border-top: 1px solid var(--border-color); }
+  @media (min-width: 640px) {
+    .readout-cell + .readout-cell { border-top: 0; border-left: 1px solid var(--border-color); padding-left: var(--space-6); }
+  }
+  .readout-cell dd { order: -1; margin: 0; }
+  .stat-num {
+    font-size: clamp(2.5rem, 4vw, 3.5rem); font-weight: 700; line-height: 1;
+    letter-spacing: -0.04em; color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+  .stat-label {
+    font-family: 'JetBrains Mono', monospace; font-size: 0.8125rem;
+    letter-spacing: 0.12em; color: var(--text-secondary);
+  }
+  @media (max-width: 639px) {
+    .readout-cell { flex-direction: row; align-items: baseline; gap: var(--space-4); padding: var(--space-4) 0; }
+    .readout-cell dd { min-width: 4.5ch; }
+    .stat-num { font-size: 2.25rem; }
+  }
+
+  /* Paragraphs as ruled, numbered rows */
+  .about-rows { list-style: none; margin: 0; padding: 0; }
+  .about-row {
+    display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: var(--space-4);
+    padding-block: var(--space-6);
+    border-bottom: 1px solid var(--border-color);
+  }
+  /* ≥1024: three equal columns like the readout, so each paragraph starts exactly
+     where the second readout cell's content starts */
+  @media (min-width: 1024px) {
+    .about-row { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 0; padding-block: var(--space-8); }
+    .about-row p { grid-column: 2 / span 2; padding-left: var(--space-6); }
+  }
+  .about-row-num {
+    font-size: 0.8125rem; letter-spacing: 0.15em; color: var(--accent-text);
+    padding-top: 0.35em;
+  }
+  .about-row p { color: var(--text-secondary); line-height: 1.75; font-size: 1.0625rem; max-width: 64ch; margin: 0; }
 
   /* ── Work section (redesign 2026-12-08) ──────────────────────────────────── */
   .work-section { border-top: 1px solid var(--border-color); padding-bottom: 0; }

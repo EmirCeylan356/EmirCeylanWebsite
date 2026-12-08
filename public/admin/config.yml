@@ -98,7 +98,7 @@ collections:
               - { name: lede, label: Lede (bold first sentence), widget: text }
               - { name: paragraphs, label: Paragraphs, widget: list, field: { name: p, label: Paragraph, widget: text } }
               - name: stats
-                label: Stats (left panel)
+                label: Stats (number strip under the lede)
                 widget: list
                 fields:
                   - { name: value, label: Value shown, widget: string }

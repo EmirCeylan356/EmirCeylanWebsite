@@ -1,4 +1,27 @@
-# Overnight run — 2026-12-08, 01:54 → 02:35 (TST): Work + Hobbies redesign
+# Follow-up — 2026-12-08, 09:25 → 09:45 (TST): About redesign
+
+You said yes to About. Same branch, one more commit; still not pushed or merged.
+
+- **Section head** now matches Work: `01 /` + ABOUT + rule, instead of the panel with the
+  big ABOUT word inside it.
+- **The lede is the claim**, set large (the university stays crimson), with a two-line
+  profile beside it (CLASS 2027, NODE ISTANBUL, TR, the same facts the old panel had).
+- **Readout strip**: 2027 EXPECTED GRAD, 08+ ROLES & RESEARCH PROJECTS, 4 HACKATHON BUILDS
+  as big crimson numbers in ruled cells under a heavy rule (the kit's "readout"). The
+  count-ups still run.
+- **The three paragraphs** are ruled, numbered rows; on desktop the text starts exactly
+  where the second readout cell starts.
+- Dropped: the decorative "SYSTEM PROFILE" and "PROFILE_NARRATIVE.txt" labels. Copy is
+  otherwise word for word from content.json; no new CMS fields.
+
+Checks (production build on the preview server): `npm run check` passes; CSP clean on all
+routes; axe 0 violations on / at 390 and 1280; no overflow, no text under 13 px inside
+About, no console errors at 1280/1920/390; with motion on at 1280/390/360 every reveal
+finishes and the counters land on 2027 / 08+ / 4; without JS everything shows.
+Shots: `audit/redesign-2026-12-08/after/about-{1280,1920,390}.png`, old About in
+`about-before/`. Still small (11–12 px) and untouched: header nav, hero pill and buttons,
+marquee, footer. Say if you want those raised to 13 px too.
+
 
 ## TL;DR
 Branch **`redesign/work-hobbies`** (5 commits on top of `main` 8354ae8, **not pushed, not merged**).

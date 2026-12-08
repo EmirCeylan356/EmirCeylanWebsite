@@ -29,7 +29,7 @@ colour**. On small screens only the first 7 are shown.
 |---|---|
 | `lede` | Large first sentence. Two placeholders are supported: `{university}` (replaced by the university name from `src/lib/site.ts`, shown in the accent colour) and `{gradYear}` (replaced by the graduation year). |
 | `paragraphs` | List of body paragraphs, rendered in order, one `<p>` each. |
-| `stats` | List of `{ value, label, counter? }` shown in the left panel. `value` is the big text (string, e.g. `"2027"` or `"AI"`), `label` the small caption. `counter` is an optional number: when set, the value counts up on scroll and **replaces** the text, so only set it when `value` is that same number. The **"ROLES & RESEARCH PROJECTS" stat is not in this file** — it is computed from `roleCount` in `profile.ts` (the number of experience entries) and always inserted as the second stat. |
+| `stats` | List of `{ value, label, counter? }` shown in the number strip under the About lede (one ruled cell each; three fit one row best). `value` is the big text (string, e.g. `"2027"` or `"AI"`), `label` the small caption. `counter` is an optional number: when set, the value counts up on scroll and **replaces** the text, so only set it when `value` is that same number. The **"ROLES & RESEARCH PROJECTS" stat is not in this file** — it is computed from `roleCount` in `profile.ts` (the number of experience entries) and always inserted as the second stat. |
 
 ## `work` — section 02
 | key | what it is |

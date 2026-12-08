@@ -1,5 +1,9 @@
 # WORKLOG — Work + Hobbies redesign, 2026-12-08 (branch redesign/work-hobbies)
 
+- 09:25 About (Emir: "Yes, do About"): section head like Work, big lede + profile, readout
+  strip of the stats, paragraphs as ruled rows aligned to the readout grid. Checks: npm run
+  check, CSP, axe, redesign-check, motion-on reveal/counter run at 1280/390/360.
+
 - 01:54 Read the site, the emir-frontend kit (REDESIGN.md, CATALOG.md, html-starter,
   html-product, motion). Decided: kit compositions + review rules on the site's own theme.
   `npm ci` in the worktree; Playwright's bundled browser build was missing, so the check
