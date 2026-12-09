@@ -209,7 +209,7 @@ const index = [
                 class="art-btn"
                 data-index={i}
                 aria-haspopup="dialog"
-                aria-label={`${p.title}, ${p.medium} · ${p.year}, open painting ${i + 1} of ${total}`}
+                aria-label={`${p.title}, ${p.medium} · ${p.year}. ${p.alt.replace(/[.\s]+$/, '')}. Open painting ${i + 1} of ${total}`}
               >
                 <div class="art-frame">
                   <Picture
