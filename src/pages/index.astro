@@ -426,8 +426,9 @@ const skillGroupCount = PUBLIC_SKILLS.primary.length + PUBLIC_SKILLS.secondary.l
   .hero-name {
     font-family: 'Space Grotesk', sans-serif;
     font-weight: 700;
-    /* 23vw lets CEYLAN span a phone's width; capped at the old desktop size */
-    font-size: clamp(4.25rem, 23vw, 13.5rem);
+    /* Phones: 23vw lets CEYLAN span the width (up to 9.2rem); from 891 px it is
+       the old 16.5vw again, capped at 13.5rem. */
+    font-size: clamp(4.25rem, max(16.5vw, min(23vw, 9.2rem)), 13.5rem);
     line-height: 0.88;
     letter-spacing: -0.025em;
     text-transform: uppercase;
