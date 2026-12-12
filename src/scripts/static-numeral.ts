@@ -19,7 +19,7 @@ export function initStaticNumeral(cv: HTMLCanvasElement) {
   const host = cv.parentElement!;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const col = (getComputedStyle(cv).color.match(/\d+(\.\d+)?/g) || ['196', '30', '58']).slice(0, 3).map(Number);
-  const ALPHA = [0, 70, 130, 200].map((a) => Math.round(a * 0.9));
+  const ALPHA = [0, 70, 130, 200].map((a) => Math.round(a * 0.53)); // kit value: at most 0.42
   const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
   const H = new Uint8Array(512);
   for (let i = 0, s = 5; i < 512; i++) { s = (s * 16807) % 2147483647; H[i] = s & 255; }
