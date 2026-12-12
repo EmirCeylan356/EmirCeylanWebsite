@@ -560,12 +560,12 @@ const skillGroupCount = PUBLIC_SKILLS.primary.length + PUBLIC_SKILLS.secondary.l
     font-family: 'JetBrains Mono', monospace;
     font-size: 13px;
     letter-spacing: 0.2em;
-    color: var(--text-secondary);
+    color: var(--text-tertiary); /* full opacity: #8A8A93 on the base is 5.8:1 */
     opacity: 0;
     transition: opacity .5s ease;
     pointer-events: none;
   }
-  .scroll-cue.in { opacity: 0.6; }
+  .scroll-cue.in { opacity: 1; }
   .scroll-cue::after {
     content: '';
     display: block;
