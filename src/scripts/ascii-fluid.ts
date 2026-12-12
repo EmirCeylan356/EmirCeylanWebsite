@@ -1,0 +1,234 @@
+// ── Red ASCII fluid background ────────────────────────────────────────────
+// Replaces the cursor grid (2026-12-12). A small stable-fluids solver whose dye
+// is printed as characters, ported from the Visuals kit part
+// frontend-templates/lib/parts/ascii-field.js (inspiration: ascii-fluid.html).
+//
+//   colour   the canvas's CSS `color` (var(--accent)), tinted by alpha only, capped
+//            low so text on top keeps its contrast; glyphs in JetBrains Mono.
+//   motion   the pointer stirs it; when the pointer is idle one slow stream wanders.
+//            Scrolling drags the fluid with the page; a tap stirs it where it lands.
+//            Phones and coarse pointers get the wander at 30 fps. It pauses while the
+//            tab is hidden. Reduced motion draws one settled still frame and stops.
+//   budget   if the median work per frame over the first 90 frames is above
+//            BUDGET_MS, it stops and keeps its last frame.
+//   fallback no 2D canvas: the plain page background stays.
+//
+// The canvas is decorative and aria-hidden. It sits under the vignette and content.
+
+const RAMP = ['·', ':', '+', 'x', '*', '%', '#', '@'];
+const TINTS = 8;
+const ALPHA_MIN = 0.1;   // faintest glyph
+const ALPHA_MAX = 0.62;  // densest glyph: well under the text it sits behind
+const BUDGET_MS = 9;     // median work per frame before it gives up
+
+export function initAsciiFluid() {
+  const cv = document.getElementById('ascii-fluid') as HTMLCanvasElement | null;
+  if (!cv) return;
+  const ctx = cv.getContext('2d');
+  if (!ctx) { cv.remove(); return; }
+
+  const mq = (q: string) => window.matchMedia(q).matches;
+  const reduced = mq('(prefers-reduced-motion: reduce)');
+  const coarse = mq('(pointer: coarse), (hover: none)');
+  const small = mq('(max-width: 800px)');
+  const fps = coarse || small ? 30 : 60;
+
+  const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
+  const rgb = (getComputedStyle(cv).color.match(/\d+(\.\d+)?/g) || ['196', '30', '58']).slice(0, 3).join(',');
+  const MONO = "'JetBrains Mono', ui-monospace, monospace";
+
+  // Character cell in CSS px: a little larger on phones so the field stays airy.
+  const cell = small ? 13 : 12;
+  let dpr = 1, Wc = 0, Hc = 0, W = 0, H = 0, cw = 1;
+  let u: Float32Array, v: Float32Array, u0: Float32Array, v0: Float32Array;
+  let d: Float32Array, d0: Float32Array, p: Float32Array, div: Float32Array, curl: Float32Array;
+  let atlas: HTMLCanvasElement | null = null, acell = 0;
+
+  function fit() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    Wc = cv!.clientWidth; Hc = cv!.clientHeight;
+    cv!.width = Math.max(1, Math.round(Wc * dpr));
+    cv!.height = Math.max(1, Math.round(Hc * dpr));
+    ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // Solver grid: about one cell per 10 px, 40–150 columns.
+    W = clamp(Math.round(Wc / 10), 40, 150);
+    H = Math.max(20, Math.round((W * Hc) / Math.max(1, Wc)));
+    cw = Wc / W;
+    const n = W * H;
+    u = new Float32Array(n); v = new Float32Array(n); u0 = new Float32Array(n); v0 = new Float32Array(n);
+    d = new Float32Array(n); d0 = new Float32Array(n); p = new Float32Array(n); div = new Float32Array(n); curl = new Float32Array(n);
+    atlas = null;
+  }
+
+  function splat(x: number, y: number, fx: number, fy: number, amt: number, r: number) {
+    const R = Math.ceil(r * 2.4);
+    const x0 = Math.max(1, Math.floor(x - R)), x1 = Math.min(W - 2, Math.ceil(x + R));
+    const y0 = Math.max(1, Math.floor(y - R)), y1 = Math.min(H - 2, Math.ceil(y + R));
+    for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) {
+      const dx = i - x, dy = j - y, g = Math.exp(-(dx * dx + dy * dy) / (r * r)), k = i + j * W;
+      u[k] += fx * g; v[k] += fy * g; d[k] = Math.min(1.5, d[k] + amt * g);
+    }
+  }
+  function sample(f: Float32Array, x: number, y: number) {
+    x = clamp(x, 0, W - 1.001); y = clamp(y, 0, H - 1.001);
+    const i = x | 0, j = y | 0, fx = x - i, fy = y - j, k = i + j * W;
+    return (f[k] * (1 - fx) + f[k + 1] * fx) * (1 - fy) + (f[k + W] * (1 - fx) + f[k + W + 1] * fx) * fy;
+  }
+  function advect(dst: Float32Array, src: Float32Array, dt: number, keep: number) {
+    for (let j = 1; j < H - 1; j++) for (let i = 1; i < W - 1; i++) {
+      const k = i + j * W;
+      dst[k] = sample(src, i - dt * u0[k], j - dt * v0[k]) * keep;
+    }
+  }
+  function simulate(dt: number) {
+    let i: number, j: number, k: number;
+    // Scroll drag: the page moving past pushes the fluid the same way, then fades.
+    if (scrollKick) {
+      const f = clamp(scrollKick, -400, 400) * -0.05;
+      for (k = 0; k < v.length; k++) v[k] += f;
+      scrollKick = 0;
+    }
+    for (j = 1; j < H - 1; j++) for (i = 1; i < W - 1; i++) { k = i + j * W; curl[k] = 0.5 * (v[k + 1] - v[k - 1] - u[k + W] + u[k - W]); }
+    for (j = 2; j < H - 2; j++) for (i = 2; i < W - 2; i++) {
+      k = i + j * W;
+      const gx = 0.5 * (Math.abs(curl[k + 1]) - Math.abs(curl[k - 1]));
+      const gy = 0.5 * (Math.abs(curl[k + W]) - Math.abs(curl[k - W]));
+      const n = Math.hypot(gx, gy) + 1e-5;
+      u[k] += (16 * dt * gy / n) * curl[k]; v[k] -= (16 * dt * gx / n) * curl[k];
+    }
+    const keepV = Math.exp(-dt * 0.9), keepD = Math.exp(-dt * 0.42);
+    u0.set(u); v0.set(v); advect(u, u0, dt, keepV); advect(v, v0, dt, keepV);
+    for (j = 1; j < H - 1; j++) for (i = 1; i < W - 1; i++) { k = i + j * W; div[k] = -0.5 * (u[k + 1] - u[k - 1] + v[k + W] - v[k - W]); }
+    p.fill(0);
+    for (let it = 0; it < 12; it++) for (j = 1; j < H - 1; j++) for (i = 1; i < W - 1; i++) {
+      k = i + j * W; p[k] = (div[k] + p[k - 1] + p[k + 1] + p[k - W] + p[k + W]) * 0.25;
+    }
+    for (j = 1; j < H - 1; j++) for (i = 1; i < W - 1; i++) { k = i + j * W; u[k] -= 0.5 * (p[k + 1] - p[k - 1]); v[k] -= 0.5 * (p[k + W] - p[k - W]); }
+    u0.set(u); v0.set(v); d0.set(d); advect(d, d0, dt, keepD);
+  }
+
+  // Pointer (window-wide: the canvas itself takes no pointer events)
+  let time = 0, scrollKick = 0;
+  const ptr = { x: 0, y: 0, at: -1e9, seen: false };
+  let lx: number | null = null, ly = 0, wx: number | null = null, wy = 0;
+  function stroke(ax: number, ay: number, bx: number, by: number, dt: number, gain: number) {
+    const len = Math.hypot(bx - ax, by - ay);
+    if (len < 0.02) return;
+    const n = Math.min(24, Math.ceil(len / 0.8)), vx = (bx - ax) / dt, vy = (by - ay) / dt;
+    const amt = (gain * clamp(Math.hypot(vx, vy) / 28, 0, 1) * 0.62) / Math.sqrt(n);
+    for (let i = 1; i <= n; i++) { const t = i / n; splat(ax + (bx - ax) * t, ay + (by - ay) * t, (vx * 0.2) / n, (vy * 0.2) / n, amt, 2.3); }
+  }
+  function emit(t: number, dt: number) {
+    if (ptr.seen && t - ptr.at < 1.4) {
+      const x = ptr.x / cw, y = ptr.y / cw;
+      if (lx !== null) stroke(lx, ly, x, y, dt, 1);
+      lx = x; ly = y; wx = null; return;
+    }
+    lx = null;
+    // One slow wandering stream, kept off the left text column on wide screens.
+    const ex = W * (0.6 + 0.3 * Math.sin(t * 0.37) + 0.07 * Math.sin(t * 1.3 + 1));
+    const ey = H * (0.5 + 0.32 * Math.sin(t * 0.53 + 0.7) + 0.06 * Math.cos(t * 1.7));
+    if (wx !== null) stroke(wx, wy, ex, ey, dt, 0.6);
+    wx = ex; wy = ey;
+  }
+
+  function buildAtlas() {
+    const px = Math.ceil(cell * dpr), a = document.createElement('canvas');
+    a.width = px * RAMP.length; a.height = px * TINTS;
+    const g = a.getContext('2d')!;
+    g.font = `${Math.round(px * 1.02)}px ${MONO}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (let t = 0; t < TINTS; t++) {
+      g.fillStyle = `rgba(${rgb},${(ALPHA_MIN + (ALPHA_MAX - ALPHA_MIN) * t / (TINTS - 1)).toFixed(3)})`;
+      RAMP.forEach((ch, i) => g.fillText(ch, px * (i + 0.5), px * (t + 0.55)));
+    }
+    atlas = a; acell = px;
+  }
+  function draw() {
+    if (!atlas) buildAtlas();
+    const cols = Math.ceil(Wc / cell), rows = Math.ceil(Hc / cell), k = cell / cw;
+    ctx!.clearRect(0, 0, Wc, Hc);
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const val = sample(d, (c + 0.5) * k, (r + 0.5) * k);
+      if (val < 0.04) continue;
+      const q = val > 1 ? 1 : val;
+      const gi = Math.min(RAMP.length - 1, (q * RAMP.length) | 0), ti = Math.min(TINTS - 1, (q * TINTS) | 0);
+      ctx!.drawImage(atlas!, gi * acell, ti * acell, acell, acell, c * cell, r * cell, cell, cell);
+    }
+  }
+
+  // A settled frame: run the wander for a few seconds of simulated time, then draw.
+  function settle(seconds: number) {
+    const dt = 1 / 30;
+    for (let s = 0; s < seconds * 30; s++) { time += dt; emit(time, dt); simulate(dt); }
+    draw();
+  }
+
+  let lastW = 0;
+  function refit() {
+    // Ignore height-only changes from a phone's URL bar showing or hiding; the
+    // canvas is 100lvh tall so it already covers the larger viewport.
+    if (cv!.clientWidth === lastW && atlas) return;
+    lastW = cv!.clientWidth;
+    fit();
+    if (reduced) settle(4); else draw();
+  }
+
+  const start = () => {
+    fit(); lastW = Wc;
+    if (reduced) { settle(4); return; }
+
+    window.addEventListener('pointermove', (e) => {
+      ptr.x = e.clientX; ptr.y = e.clientY; ptr.at = time; ptr.seen = true;
+    }, { passive: true });
+    window.addEventListener('pointerdown', (e) => {
+      const x = e.clientX / cw, y = e.clientY / cw;
+      for (let a = 0; a < 6; a++) {
+        const ang = (a / 6) * Math.PI * 2;
+        splat(x, y, Math.cos(ang) * 9, Math.sin(ang) * 9, 0.5, 2.6);
+      }
+    }, { passive: true });
+    let lastY = window.scrollY;
+    window.addEventListener('scroll', () => {
+      const y = window.scrollY; scrollKick += (y - lastY) / cw; lastY = y;
+    }, { passive: true });
+
+    const samples: number[] = [];
+    let last = 0, raf = 0, stopped = false;
+    const minGap = 1000 / fps - 2;
+    const frame = (now: number) => {
+      raf = requestAnimationFrame(frame);
+      if (last && now - last < minGap) return;
+      const dt = last ? Math.min((now - last) / 1000, 1 / 30) : 1 / fps;
+      last = now;
+      const t0 = performance.now();
+      time += dt; emit(time, dt); simulate(dt); draw();
+      if (samples.length < 90) {
+        samples.push(performance.now() - t0);
+        if (samples.length === 90) {
+          const med = samples.slice().sort((a, b) => a - b)[45];
+          cv.dataset.frameMs = med.toFixed(1);
+          if (med > BUDGET_MS) { stopped = true; cancelAnimationFrame(raf); cv.dataset.slow = ''; }
+        }
+      }
+    };
+    raf = requestAnimationFrame(frame);
+    document.addEventListener('visibilitychange', () => {
+      if (stopped) return;
+      if (document.hidden) { cancelAnimationFrame(raf); }
+      else { last = 0; raf = requestAnimationFrame(frame); }
+    });
+  };
+
+  let resizeTimer = 0;
+  window.addEventListener('resize', () => { window.clearTimeout(resizeTimer); resizeTimer = window.setTimeout(refit, 120); });
+
+  // Start after the page has painted and the mono face is ready, so the glyph
+  // atlas uses the real font and the first paint is not held up.
+  const go = () => {
+    const fontReady = document.fonts && document.fonts.load ? document.fonts.load(`12px ${MONO}`).catch(() => null) : Promise.resolve();
+    fontReady.then(start);
+  };
+  const idle = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
+  if (document.readyState === 'complete') (idle ? idle(go, { timeout: 800 }) : setTimeout(go, 200));
+  else window.addEventListener('load', () => (idle ? idle(go, { timeout: 800 }) : setTimeout(go, 200)), { once: true });
+}

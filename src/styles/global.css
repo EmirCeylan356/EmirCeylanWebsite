@@ -146,12 +146,14 @@ pre,
 .accent-text { color: var(--accent-text); }
 .secondary-text { color: var(--text-secondary); }
 
-/* ── Grid Background ─────────────────────────────────────────────── */
-.grid-bg {
-  background-image:
-    linear-gradient(rgba(13,79,92,0.08) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(13,79,92,0.08) 1px, transparent 1px);
-  background-size: 64px 64px;
+/* ── ASCII fluid background ──────────────────────────────────────── */
+/* 100lvh: as tall as the largest phone viewport, so the URL bar showing or
+   hiding never resizes it. Colour is read by the script as the glyph tint. */
+.ascii-fluid {
+  position: fixed; top: 0; left: 0; z-index: 1;
+  width: 100%; height: 100vh; height: 100lvh;
+  pointer-events: none;
+  color: var(--accent);
 }
 
 /* ── Kinetic Typography ──────────────────────────────────────────── */
@@ -524,7 +526,7 @@ html.js [data-reveal-stagger]:not(.is-in) > * { opacity: 0; transform: translate
 @media print {
   html, body { background: #fff !important; color: #111 !important; }
   body { font-size: 11pt; line-height: 1.5; }
-  #grid-bg-static, #grid-canvas, .vignette, .skip-link, .site-header, .marquee-bar,
+  .ascii-fluid, .vignette, .skip-link, .site-header, .marquee-bar,
   .scroll-cue, .hero-scanline, .art-cursor, [aria-hidden="true"].pulse { display: none !important; }
   #main-content { padding-top: 0 !important; }
   main { padding-top: 0 !important; }

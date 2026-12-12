@@ -129,11 +129,9 @@ const analytics = import.meta.env.PUBLIC_ANALYTICS === 'vercel' && !noindex;
          animation where supported (no JS); hidden under reduced motion. -->
     <div class="scroll-progress" aria-hidden="true"></div>
 
-    <!-- Static grid fallback: shown on mobile / reduced-motion / no-JS -->
-    <div id="grid-bg-static" class="fixed inset-0 grid-bg pointer-events-none z-0" aria-hidden="true"></div>
-
-    <!-- Interactive cursor grid — desktop fine-pointer only, replaces the static grid -->
-    <canvas id="grid-canvas" class="fixed inset-0 pointer-events-none z-[1]" aria-hidden="true"></canvas>
+    <!-- Red ASCII fluid: the site background (src/scripts/ascii-fluid.ts). The pointer
+         stirs it, otherwise one slow stream wanders; still frame under reduced motion. -->
+    <canvas id="ascii-fluid" class="ascii-fluid" aria-hidden="true"></canvas>
 
     <!-- Soft vignette: dims edges so content panels read crisp -->
     <div class="fixed inset-0 pointer-events-none z-[2] vignette" aria-hidden="true"></div>
