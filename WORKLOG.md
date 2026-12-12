@@ -1,3 +1,16 @@
+# WORKLOG — ASCII fluid overnight, 2026-12-12 (branch redesign/ascii-fluid)
+
+- Answers: cursor + slow wander; polish 404, Uses, hero, footer, motion; header as is; push only.
+- d72476b fluid background (kit ascii-fluid). e333125 text fade + fluid-contrast check: a
+  stubborn hero failure turned out to be the check reading canvas rows outside the line box
+  (no bottom clip) and text still sliding in under reveals; fixed in the check (clip, 800 ms
+  wait). 71d4312 About fill removed.
+- a03e8c7 404 static numeral. 747a6b9 + 0b83e40 /uses spec sheet. 180bc8a + 78f3c0b hero
+  (name size, cue placement, cue contrast found by Lighthouse 12.6.1). 2951ec2 footer number.
+  6286076 header view-transition layer (the cross-fade itself already existed).
+- Checks: npm run check, redesign-check, axe latest + 4.10.3, CSP, Lighthouse 12.6.1,
+  fluid-contrast, reduced motion, keyboard, CPU throttle. Pushed; preview behind Vercel login.
+
 # WORKLOG — Work + Hobbies redesign, 2026-12-08 (branch redesign/work-hobbies)
 
 - 09:56 Batch (Emir: do all recommendations, review together): 13 px floor on the other
