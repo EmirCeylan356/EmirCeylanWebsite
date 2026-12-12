@@ -2,6 +2,10 @@
 // /404 — Vercel serves this for unknown routes automatically. Terminal
 // aesthetic: an error block, a fake `ls` of the real routes, and an "H"
 // shortcut home. Not noindex: Astro/Vercel handle the status code.
+//
+// SIGNATURE (redesign 2026-12-12): a large "404" filled with slowly drifting red
+// dithered static (Visuals kit part static-field, inspiration red-static), clipped
+// to the digits so it never sits under the words. src/scripts/static-numeral.ts.
 import Layout from '../layouts/Layout.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
@@ -20,7 +24,12 @@ const routes = [
   <Header />
 
   <main id="main" class="page">
-    <section class="container section" aria-labelledby="nf-heading">
+    <section class="container section nf-grid" aria-labelledby="nf-heading">
+      <div class="nf-numeral" aria-hidden="true">
+        <canvas class="nf-static" id="nf-static"></canvas>
+        <span class="nf-fallback">404</span>
+      </div>
+
       <div class="term panel" data-reveal>
         <div class="term-bar" aria-hidden="true">
           <span class="dot"></span><span class="dot"></span><span class="dot"></span>
@@ -57,6 +66,10 @@ const routes = [
 <script>
   // Show the actual requested path in the prompt line (the static build only
   // knows "/404"), and wire the H shortcut. Ignored when typing in a field.
+  import { initStaticNumeral } from '../scripts/static-numeral';
+  const nf = document.getElementById('nf-static') as HTMLCanvasElement | null;
+  if (nf) initStaticNumeral(nf);
+
   const pathEl = document.getElementById('nf-path');
   if (pathEl && location.pathname && location.pathname !== '/404' && location.pathname !== '/404/') {
     pathEl.textContent = location.pathname;
@@ -74,6 +87,27 @@ const routes = [
   .container { max-width: 80rem; margin-inline: auto; padding-inline: var(--gutter); width: 100%; }
   .section { padding-block: var(--section-y); display: flex; align-items: center; }
   .term { max-width: 44rem; width: 100%; padding: 0; font-family: 'JetBrains Mono', monospace; }
+
+  /* Numeral on top on phones, beside the terminal from 960 px */
+  .nf-grid { flex-direction: column; align-items: stretch; gap: var(--space-8); }
+  .nf-numeral {
+    position: relative; width: 100%;
+    height: clamp(9rem, 38vw, 15rem);
+    font-family: 'Space Grotesk', sans-serif; font-weight: 700;
+    color: var(--accent);
+  }
+  .nf-static { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--accent); }
+  .nf-fallback {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    font-size: clamp(8rem, 36vw, 16rem); line-height: 1; letter-spacing: -0.04em;
+    color: transparent; -webkit-text-stroke: 1.25px var(--accent);
+  }
+  .nf-numeral.is-live .nf-fallback { visibility: hidden; }
+  @media (min-width: 960px) {
+    .nf-grid { flex-direction: row-reverse; align-items: center; gap: var(--space-12); }
+    .nf-numeral { flex: 1 1 0; height: clamp(16rem, 30vw, 26rem); }
+    .term { flex: 0 1 44rem; }
+  }
   .term-bar { display: flex; align-items: center; gap: 6px; padding: 0.6rem var(--space-4); border-bottom: 1px solid var(--border-color); background: var(--bg-elevated); }
   .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--border-color); }
   .dot:first-child { background: var(--accent); }
