@@ -1,6 +1,6 @@
 # Overnight 2 — 2026-12-12 (TST): red ASCII fluid, 404, /uses, hero, footer
 
-**Phone preview (not live):** https://emir-ceylan-website-3qmcumh1n-emirceylan356s-projects.vercel.app
+**Phone preview (not live):** https://emir-ceylan-website-a09gf2udv-emirceylan356s-projects.vercel.app
 Branch `redesign/ascii-fluid`, pushed and **not merged**; emirceylan.com is unchanged.
 The preview is behind Vercel's login: logged out, every page redirects (302) to
 vercel.com sign-in, so open it on a phone browser that is signed in to Vercel. Each push
