@@ -65,9 +65,9 @@ const skillGroupCount = PUBLIC_SKILLS.primary.length + PUBLIC_SKILLS.secondary.l
           <a href="#work" class="btn btn-primary">{hero.ctaPrimary} <span aria-hidden="true">→</span></a>
           <a href="#contact" class="btn btn-secondary">{hero.ctaSecondary}</a>
         </div>
-
-        <div class="scroll-cue" id="scroll-cue" aria-hidden="true">SCROLL</div>
       </div>
+
+      <div class="scroll-cue" id="scroll-cue" aria-hidden="true">SCROLL</div>
     </section>
 
     <!-- ═══ MARQUEE BAR ═══════════════════════════════════════════════════════ -->
@@ -426,7 +426,8 @@ const skillGroupCount = PUBLIC_SKILLS.primary.length + PUBLIC_SKILLS.secondary.l
   .hero-name {
     font-family: 'Space Grotesk', sans-serif;
     font-weight: 700;
-    font-size: clamp(4.25rem, 16.5vw, 13.5rem);
+    /* 23vw lets CEYLAN span a phone's width; capped at the old desktop size */
+    font-size: clamp(4.25rem, 23vw, 13.5rem);
     line-height: 0.88;
     letter-spacing: -0.025em;
     text-transform: uppercase;
@@ -554,7 +555,7 @@ const skillGroupCount = PUBLIC_SKILLS.primary.length + PUBLIC_SKILLS.secondary.l
   /* Scroll cue */
   .scroll-cue {
     position: absolute;
-    bottom: -60px; left: 50%;
+    bottom: 20px; left: 50%;
     transform: translateX(-50%);
     font-family: 'JetBrains Mono', monospace;
     font-size: 13px;
@@ -994,7 +995,13 @@ const skillGroupCount = PUBLIC_SKILLS.primary.length + PUBLIC_SKILLS.secondary.l
     setTimeout(() => els.status?.classList.add('in'), 300);
     setTimeout(() => els.sub?.classList.add('in'), 1200);
     setTimeout(() => els.ctas?.classList.add('in'), 1350);
-    setTimeout(() => els.cue?.classList.add('in'), 1700);
+    // The cue sits at the bottom of the hero; on short screens the CTAs reach it,
+    // so it only appears when there is clear space between them.
+    setTimeout(() => {
+      const c = els.cue, a = els.ctas;
+      if (!c || !a) return;
+      if (c.getBoundingClientRect().top - a.getBoundingClientRect().bottom >= 32) c.classList.add('in');
+    }, 1700);
   })();
 
   /* Work results console: rail of links → tablist with one result at a time.
