@@ -106,46 +106,78 @@ const groups: Group[] = [
 // TODO(emir): hardware — laptop, monitor, keyboard, mouse, phone, headphones. Omitted rather than guessed.
 
 const description = 'The tools Emir Ceylan works with: editor and terminal, Python and the tabular ML stack, web and infra, and what this site is built with.';
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const toolCount = groups.reduce((n, g) => n + g.items.length, 0);
+const checked = '2026-08-25';
 ---
 
+<!--
+  /uses redesign (2026-12-12), in the same kit language as About, Work and Skills.
+  VOICE as before (copy unchanged). IDEA: a spec sheet, not a card grid.
+  PICTURE: the stack itself, counted. LAYOUT: kit "split" intro with a readout
+  strip; a sticky index rail (desktop) beside ruled group rows, two-column items.
+  SIGNATURE: the index rail tracks the group in view. Background: the site's
+  ASCII fluid shows through (no panel fills); it fades behind text on its own.
+-->
 <Layout title="Uses" description={description} ogImage="/og/uses.png">
   <Header />
 
   <main id="main" class="page">
     <section class="container section" aria-labelledby="uses-heading">
-      <div class="section-head" data-reveal>
+      <div class="section-head">
         <p class="eyebrow">USES /</p>
-        <h1 id="uses-heading" class="section-title">Uses</h1>
+        <h1 id="uses-heading" class="section-title kinetic-text" data-reveal="left">Uses</h1>
         <div class="section-line" data-reveal="line"></div>
+        <span class="section-count font-mono" data-counter={groups.length} data-prefix="/" data-pad="2">/{pad(groups.length)}</span>
       </div>
 
-      <p class="intro" data-reveal>
-        What I actually work with. Only things I use, nothing aspirational.
-        Hardware is missing because I have not written it up yet.
-      </p>
+      <div class="uses-intro" data-reveal>
+        <p class="uses-lede">
+          What I actually work with. Only things I use, nothing aspirational.
+          Hardware is missing because I have not written it up yet.
+        </p>
+        <dl class="readout" style={`--cells:3`} data-reveal-stagger>
+          <div class="readout-cell"><dt class="stat-label font-mono">GROUPS</dt><dd class="stat-num" data-counter={groups.length} data-pad="2">{pad(groups.length)}</dd></div>
+          <div class="readout-cell"><dt class="stat-label font-mono">TOOLS</dt><dd class="stat-num" data-counter={toolCount}>{toolCount}</dd></div>
+          <div class="readout-cell"><dt class="stat-label font-mono">LAST CHECKED</dt><dd class="stat-date font-mono"><time datetime={checked}>{checked}</time></dd></div>
+        </dl>
+      </div>
 
-      <div class="uses-grid" data-reveal-stagger>
-        {groups.map((g, i) => (
-          <section class="panel uses-panel" aria-labelledby={`uses-${g.id}`} style={`--i:${i}`}>
-            <p class="panel-label">{String(i + 1).padStart(2, '0')} /</p>
-            <h2 id={`uses-${g.id}`} class="panel-title">{g.title}</h2>
-            <p class="panel-blurb">{g.blurb}</p>
-            <ul class="item-list">
-              {g.items.map((it) => (
-                <li>
-                  <span class="item-name">{it.name}</span>
-                  {it.note && <span class="item-note">{it.note}</span>}
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
+      <div class="uses-body">
+        <nav class="uses-index" aria-label="Groups on this page">
+          <ol>
+            {groups.map((g, i) => (
+              <li><a href={`#group-${g.id}`} data-spy={g.id}><span class="ui-n" aria-hidden="true">{pad(i + 1)}</span><span class="ui-t">{g.title}</span><span class="ui-c" aria-hidden="true">{pad(g.items.length)}</span></a></li>
+            ))}
+          </ol>
+        </nav>
+
+        <div class="uses-groups">
+          {groups.map((g, i) => (
+            <section class="ug" id={`group-${g.id}`} aria-labelledby={`uses-${g.id}`} data-reveal>
+              <header class="ug-head">
+                <span class="ug-num font-mono" aria-hidden="true">{pad(i + 1)}</span>
+                <h2 id={`uses-${g.id}`} class="ug-title">{g.title}</h2>
+                <p class="ug-blurb">{g.blurb}</p>
+              </header>
+              <dl class="ug-items">
+                {g.items.map((it) => (
+                  <div class="ug-item">
+                    <dt class="item-name">{it.name}</dt>
+                    {it.note && <dd class="item-note">{it.note}</dd>}
+                  </div>
+                ))}
+              </dl>
+            </section>
+          ))}
+        </div>
       </div>
 
       <footer class="footnote" data-reveal>
         <p>
           Pages like this follow the <a href="https://uses.tech" rel="noopener">/uses</a> convention.
-          Last checked against the repo and my skills list on <time datetime="2026-08-25">2026-08-25</time>.
+          Last checked against the repo and my skills list on <time datetime={checked}>{checked}</time>.
         </p>
       </footer>
     </section>
@@ -154,27 +186,94 @@ const description = 'The tools Emir Ceylan works with: editor and terminal, Pyth
   <Footer />
 </Layout>
 
+<script>
+  // Index rail: mark the group in view (aria-current) as the page scrolls.
+  const links = new Map<string, HTMLAnchorElement>();
+  document.querySelectorAll<HTMLAnchorElement>('.uses-index a[data-spy]').forEach((a) => links.set(a.dataset.spy!, a));
+  if (links.size && 'IntersectionObserver' in window) {
+    const seen = new Set<string>();
+    const order = [...links.keys()];
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        const id = (e.target as HTMLElement).id.replace('group-', '');
+        if (e.isIntersecting) seen.add(id); else seen.delete(id);
+      }
+      const current = order.find((id) => seen.has(id));
+      links.forEach((a, id) => { if (id === current) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+    }, { rootMargin: '-35% 0px -55% 0px' });
+    document.querySelectorAll('.ug').forEach((el) => io.observe(el));
+  }
+</script>
+
 <style>
   .page { padding-top: 80px; flex: 1; }
   .container { max-width: 80rem; margin-inline: auto; padding-inline: var(--gutter); }
   .section { padding-block: var(--section-y); }
-  .section-head { display: flex; align-items: flex-end; gap: var(--space-4); margin-bottom: var(--space-6); }
+
+  /* Heading: same as the home sections */
+  .section-head { display: flex; align-items: flex-end; gap: var(--space-4); margin-bottom: clamp(var(--space-8), 5vw, var(--space-16)); }
   .section-head .eyebrow { align-self: center; margin: 0; }
-  .section-title { font-size: clamp(2.75rem, 7vw, 4.5rem); font-weight: 900; line-height: 1; }
+  .section-title { font-size: clamp(2.75rem, 7vw, 4.5rem); font-weight: 900; color: var(--text-primary); }
   .section-line { flex: 1; height: 1px; background: var(--border-color); align-self: center; }
+  .section-count { font-size: 1.25rem; font-weight: 900; color: var(--text-secondary); }
   .eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 0.8125rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--text-secondary); }
 
-  .intro { color: var(--text-secondary); max-width: 58ch; margin-bottom: clamp(var(--space-8), 5vw, var(--space-12)); }
+  /* Intro: kit "split" — the lede, then a readout strip */
+  .uses-intro { display: grid; gap: var(--space-8); margin-bottom: clamp(var(--space-12), 7vw, var(--space-20)); }
+  @media (min-width: 960px) { .uses-intro { grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); gap: var(--space-12); align-items: end; } }
+  .uses-lede {
+    font-size: clamp(1.35rem, 1rem + 1.4vw, 2rem); font-weight: 700; line-height: 1.25; letter-spacing: -0.01em;
+    color: var(--text-primary); max-width: 32ch; text-wrap: balance;
+  }
+  .readout { margin: 0; display: grid; grid-template-columns: 1fr; border-top: 2px solid var(--text-primary); border-bottom: 1px solid var(--border-color); }
+  @media (min-width: 640px) { .readout { grid-template-columns: repeat(var(--cells, 3), minmax(0, 1fr)); } }
+  .readout-cell { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-6) var(--space-6) var(--space-6) 0; }
+  .readout-cell + .readout-cell { border-top: 1px solid var(--border-color); }
+  @media (min-width: 640px) { .readout-cell + .readout-cell { border-top: 0; border-left: 1px solid var(--border-color); padding-left: var(--space-6); } }
+  .readout-cell dd { order: -1; margin: 0; }
+  .stat-num { font-size: clamp(2.5rem, 4vw, 3.5rem); font-weight: 700; line-height: 1; letter-spacing: -0.04em; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .stat-date { font-size: clamp(1.1rem, 1.6vw, 1.35rem); font-weight: 700; line-height: 1; color: var(--text-primary); letter-spacing: 0.02em; padding-block: 0.6rem; }
+  .stat-label { font-size: 0.8125rem; letter-spacing: 0.12em; color: var(--text-secondary); }
+  @media (max-width: 639px) {
+    .readout-cell { flex-direction: row; align-items: baseline; gap: var(--space-4); padding: var(--space-4) 0; }
+    .readout-cell dd { min-width: 4.5ch; }
+    .stat-num { font-size: 2.25rem; }
+  }
 
-  .uses-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: var(--space-4); }
-  .uses-panel { padding: clamp(var(--space-6), 3vw, var(--space-8)); }
-  .panel-label { font-family: 'JetBrains Mono', monospace; font-size: 0.8125rem; letter-spacing: 0.15em; color: var(--text-secondary); margin-bottom: var(--space-2); }
-  .panel-title { font-size: 1.35rem; letter-spacing: -0.01em; margin-bottom: var(--space-1); }
-  .panel-blurb { color: var(--text-tertiary); font-size: 0.9rem; margin-bottom: var(--space-4); padding-bottom: var(--space-4); border-bottom: 1px solid var(--border-color); }
-  .item-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
-  .item-list li { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); align-items: baseline; line-height: 1.5; }
-  .item-name { font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; color: var(--text-primary); font-weight: 700; }
-  .item-note { color: var(--text-secondary); font-size: 0.9rem; }
+  /* Body: sticky index rail + group rows */
+  .uses-body { display: grid; gap: var(--space-8); }
+  .uses-index { display: none; }
+  @media (min-width: 1024px) {
+    .uses-body { grid-template-columns: 15rem minmax(0, 1fr); gap: var(--space-12); align-items: start; }
+    .uses-index { display: block; position: sticky; top: 96px; }
+  }
+  .uses-index ol { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--text-primary); }
+  .uses-index a {
+    display: grid; grid-template-columns: 2.25rem 1fr auto; align-items: baseline; gap: var(--space-2);
+    min-height: 44px; padding: 0.7rem 0; border-bottom: 1px solid var(--border-color);
+    text-decoration: none; color: var(--text-secondary);
+    transition: color var(--dur-fast) var(--ease-out), padding var(--dur-base) var(--ease-out);
+  }
+  .ui-n, .ui-c { font-family: 'JetBrains Mono', monospace; font-size: 0.8125rem; letter-spacing: 0.08em; color: var(--text-tertiary); }
+  .ui-t { font-size: 0.9375rem; font-weight: 600; }
+  .uses-index a:hover, .uses-index a:focus-visible { color: var(--text-primary); }
+  .uses-index a[aria-current] { color: var(--text-primary); padding-left: var(--space-2); box-shadow: inset 2px 0 0 var(--accent); }
+  .uses-index a[aria-current] .ui-n { color: var(--accent-text); }
+
+  .uses-groups { border-top: 2px solid var(--text-primary); }
+  .ug { display: grid; gap: var(--space-4) var(--space-8); padding-block: clamp(var(--space-6), 3vw, var(--space-8)); border-bottom: 1px solid var(--border-color); scroll-margin-top: 96px; }
+  @media (min-width: 760px) { .ug { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } }
+  .ug-head { display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-3); align-content: start; }
+  .ug-num { font-size: 0.8125rem; letter-spacing: 0.1em; color: var(--accent-text); padding-top: 0.45rem; }
+  .ug-title { font-size: clamp(1.35rem, 2vw, 1.6rem); font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; color: var(--text-primary); }
+  .ug-blurb { grid-column: 2; color: var(--text-tertiary); font-size: 0.9375rem; line-height: 1.55; max-width: 34ch; }
+
+  .ug-items { margin: 0; display: grid; gap: var(--space-4) var(--space-8); align-content: start; }
+  @media (min-width: 1180px) { .ug-items { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .ug-item { display: flex; flex-direction: column; gap: 2px; padding-left: var(--space-3); border-left: 1px solid var(--border-color); transition: border-color var(--dur-fast) var(--ease-out); }
+  .ug-item:hover { border-left-color: var(--accent); }
+  .item-name { font-family: 'JetBrains Mono', monospace; font-size: 0.875rem; font-weight: 700; color: var(--text-primary); }
+  .item-note { margin: 0; color: var(--text-secondary); font-size: 0.9375rem; line-height: 1.5; }
 
   .footnote { margin-top: var(--space-12); padding-top: var(--space-4); border-top: 1px solid var(--border-color); }
   .footnote p { font-family: 'JetBrains Mono', monospace; font-size: 0.8125rem; line-height: 1.7; color: var(--text-tertiary); max-width: 70ch; }

@@ -61,7 +61,7 @@ for (const p of paths) {
         return r.width > 0 && r.height > 0;
       };
       // Skip things that are meant to scroll sideways or sit off-canvas.
-      const inScroller = (el) => !!el.closest('.art-viewport, .marquee-bar, .sr-only, dialog, canvas, #grid-canvas, .rail-scroll');
+      const inScroller = (el) => !!el.closest('.art-viewport, .marquee-bar, .sr-only, dialog, canvas, .rail-scroll');
       const overflowEls = [];
       for (const el of document.querySelectorAll('body *')) {
         if (inScroller(el) || !visible(el)) continue;

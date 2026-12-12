@@ -1,14 +1,14 @@
 // Site-wide client entry, bundled by Astro and loaded once per page.
 // Everything here is progressive enhancement: the page is fully usable
 // without it.
-import { initCursorGrid } from './cursor-grid';
+import { initAsciiFluid } from './ascii-fluid';
 import { initCounters } from './counters';
 import { initReveal } from './reveal';
 
 function boot() {
   initReveal();
   initCounters();
-  initCursorGrid();
+  initAsciiFluid();
 }
 
 if (document.readyState === 'loading') {

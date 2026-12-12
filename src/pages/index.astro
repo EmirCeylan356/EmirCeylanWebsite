@@ -65,9 +65,9 @@ const skillGroupCount = PUBLIC_SKILLS.primary.length + PUBLIC_SKILLS.secondary.l
           <a href="#work" class="btn btn-primary">{hero.ctaPrimary} <span aria-hidden="true">→</span></a>
           <a href="#contact" class="btn btn-secondary">{hero.ctaSecondary}</a>
         </div>
-
-        <div class="scroll-cue" id="scroll-cue" aria-hidden="true">SCROLL</div>
       </div>
+
+      <div class="scroll-cue" id="scroll-cue" aria-hidden="true">SCROLL</div>
     </section>
 
     <!-- ═══ MARQUEE BAR ═══════════════════════════════════════════════════════ -->
@@ -426,7 +426,9 @@ const skillGroupCount = PUBLIC_SKILLS.primary.length + PUBLIC_SKILLS.secondary.l
   .hero-name {
     font-family: 'Space Grotesk', sans-serif;
     font-weight: 700;
-    font-size: clamp(4.25rem, 16.5vw, 13.5rem);
+    /* Phones: 23vw lets CEYLAN span the width (up to 9.2rem); from 891 px it is
+       the old 16.5vw again, capped at 13.5rem. */
+    font-size: clamp(4.25rem, max(16.5vw, min(23vw, 9.2rem)), 13.5rem);
     line-height: 0.88;
     letter-spacing: -0.025em;
     text-transform: uppercase;
@@ -554,17 +556,17 @@ const skillGroupCount = PUBLIC_SKILLS.primary.length + PUBLIC_SKILLS.secondary.l
   /* Scroll cue */
   .scroll-cue {
     position: absolute;
-    bottom: -60px; left: 50%;
+    bottom: 20px; left: 50%;
     transform: translateX(-50%);
     font-family: 'JetBrains Mono', monospace;
     font-size: 13px;
     letter-spacing: 0.2em;
-    color: var(--text-secondary);
+    color: var(--text-tertiary); /* full opacity: #8A8A93 on the base is 5.8:1 */
     opacity: 0;
     transition: opacity .5s ease;
     pointer-events: none;
   }
-  .scroll-cue.in { opacity: 0.6; }
+  .scroll-cue.in { opacity: 1; }
   .scroll-cue::after {
     content: '';
     display: block;
@@ -591,7 +593,7 @@ const skillGroupCount = PUBLIC_SKILLS.primary.length + PUBLIC_SKILLS.secondary.l
   }
 
   /* ── About section (redesign 2026-12-08) ─────────────────────────────────── */
-  .about-section { background: var(--bg-base); }
+  /* No fill: the ASCII fluid background shows through, as on every other section. */
 
   /* Intro: kit "split" — the lede as the claim, a two-line profile beside it */
   .about-intro {
@@ -994,7 +996,13 @@ const skillGroupCount = PUBLIC_SKILLS.primary.length + PUBLIC_SKILLS.secondary.l
     setTimeout(() => els.status?.classList.add('in'), 300);
     setTimeout(() => els.sub?.classList.add('in'), 1200);
     setTimeout(() => els.ctas?.classList.add('in'), 1350);
-    setTimeout(() => els.cue?.classList.add('in'), 1700);
+    // The cue sits at the bottom of the hero; on short screens the CTAs reach it,
+    // so it only appears when there is clear space between them.
+    setTimeout(() => {
+      const c = els.cue, a = els.ctas;
+      if (!c || !a) return;
+      if (c.getBoundingClientRect().top - a.getBoundingClientRect().bottom >= 32) c.classList.add('in');
+    }, 1700);
   })();
 
   /* Work results console: rail of links → tablist with one result at a time.
