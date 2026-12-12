@@ -15,12 +15,13 @@ Each change is its own commit; drop any one with `git revert <hash>`.
 | Commit | What | Notes |
 |---|---|---|
 | `d72476b` | **Background: red ASCII fluid replaces the grid** | Kit part ascii-fluid (inspo ascii-fluid.html) ported to `src/scripts/ascii-fluid.ts`: a stable-fluids solver printed as mono glyphs `· : + x * % # @` in `--accent`. The pointer stirs it; after 1.4 s idle a slow wander takes over; a tap splats; scrolling nudges it. 30 fps on phones, 60 on desktop; pauses in hidden tabs; one still frame under reduced motion; stops on its last frame if a frame's median work goes over 9 ms. `cursor-grid.ts` is deleted. |
-| `e333125` | Fluid fades behind text + `scripts/fluid-contrast.mjs` | Behind every text line the fluid draws only its faintest tint and lightest glyphs; open space keeps the full range. axe can't see canvas pixels, so the new script sweeps the pointer over each block of text and measures worst-case contrast under every line. Before: 13 px accent and grey text fell to 3.0–3.3:1. After: **all text passes at 1280 and 390** on /, /hobbies/, /uses/, /404. Run: `node scripts/fluid-contrast.mjs` against `npm run preview` (port 4340). |
+| `e333125` | Fluid fades behind text + `scripts/fluid-contrast.mjs` | Behind every text line the fluid draws only its faintest tint and lightest glyphs; open space keeps the full range. axe can't see canvas pixels, so the new script sweeps the pointer over each block of text and measures worst-case contrast under every line. Before: 13 px accent and grey text fell to 3.0–3.3:1. After: **all text passes at 1280 and 390** on /, /hobbies/, /uses/, /404 **once text has settled** (measured 800 ms after the sweep). While a block is still sliding in on reveal, it can briefly cross undimmed glyphs: measured right after the sweep, "Daily" on Hobbies dipped to 3.5–4.5:1 for a moment. Run: `node scripts/fluid-contrast.mjs` against `npm run preview` (port 4340). |
+| `d4d43c0`, `34aba33` | Fluid stays faint under text when still, and under sticky text | Found in review: with reduced motion, or after the over-budget stop, the frozen frame was never redrawn, so text scrolled in later sat on glyphs up to 0.62 alpha. Still states now redraw on scroll (no simulation). The /uses index rail is sticky; its text is now placed relative to the rail each frame. `--reduce` and `--throttle 10` runs of the check: 0 failures. |
 | `71d4312` | About: no section fill | The About section had a solid fill the same colour as the page, which hid the fluid there only. |
-| `a03e8c7` | **404: big "404" filled with red dithered static** | Kit part static-field (inspo red-static), clipped to the digits and outlined, so it never sits under words (the kit's FIT-MAP use). Above the terminal on phones, beside it from 960 px. Under 1 ms per redraw. Without JS an outlined numeral shows. |
+| `a03e8c7`, `383d217` | **404: big "404" filled with red dithered static** | Kit part static-field (inspo red-static), clipped to the digits and outlined, so it never sits under words (the kit's FIT-MAP use). Static at the kit's alpha (≤ 0.42); the 1.25 px digit outline is 0.85, above that rule, so the shape reads. Above the terminal on phones, beside it from 960 px. Under 1 ms per redraw. Without JS an outlined numeral shows. |
 | `747a6b9` | **/uses: spec sheet instead of 7 identical cards** | Same copy word for word. Ruled rows (title + blurb left, items in two columns right), readout strip (07 groups · 41 tools · last checked), sticky index rail on desktop that marks the group in view. |
 | `0b83e40` | /uses: rail links read as the group name | Screen readers heard "01Editor & terminal05". |
-| `180bc8a` | Hero: name spans the phone width | Name size 16.5vw → 23vw (same min/max), so CEYLAN fills a phone instead of two thirds of it; desktop unchanged by the cap. SCROLL cue moved to the bottom of the hero and only shown with ≥32 px clear of the buttons (hidden at 1280×800, where it used to nearly touch them). |
+| `180bc8a`, `bbcabd4` | Hero: name spans the phone width | CEYLAN now fills a phone (315 of 390 px, was 235). From 891 px wide the size is exactly as before; between phone and 891 px it is up to 9.2rem. Buttons stay above the fold at 390×844, 768×1024, 1024×768, 1100×700, 1280×800 (landscape phones, 844×390, had them below the fold before too). SCROLL cue moved to the bottom of the hero and only shown with ≥32 px clear of the buttons (hidden at 1280×800, where it used to nearly touch them). |
 | `78f3c0b` | Hero: SCROLL cue contrast | At 60 % opacity it was 3.66:1; Lighthouse's colour-contrast audit (an error in CI) failed it once the cue could show on a phone. Now `--text-tertiary` at full opacity, 5.8:1. |
 | `2951ec2` | Footer: "04 /" only on the home page | It counts the home sections (About, Work, Skills, Contact); on Hobbies, Uses and 404 the eyebrow now reads "CONTACT". content.json unchanged. |
 | `6286076` | Page transitions: header holds still | The existing cross-fade between pages now fades only the page; the header is its own layer. |
@@ -28,17 +29,20 @@ Each change is its own commit; drop any one with `git revert <hash>`.
 
 **Copy you may want to update (not changed, copy stays word for word):** /uses still says
 "Astro 5 — static output, MDX for the blog" and "Supabase — backs the visitor drawing
-gallery", but Blog and the visitor gallery are switched off. The footer eyebrow is the only
-visible wording change (number dropped off the home page, above).
+gallery", but Blog and the visitor gallery are switched off.
+**Visible wording added or changed:** footer eyebrow "CONTACT" without "04 /" off the home
+page; /uses gains the labels GROUPS, TOOLS, LAST CHECKED and the counts 07 / 41, the date
+2026-08-25 shown in the readout as well as the footnote, and its title now shows in capitals
+(USES) like the home sections.
 
 **Checks on the production build** (`npm run build` + `astro preview`):
 - `npm run check`: types, build, 0 broken links, privacy check passed.
 - redesign-check on /, /hobbies/, /uses/, /404 at 390, 1280, 1920: 0 overflow, 0 text under 13 px, fonts loaded, 0 console errors.
 - axe (latest) 0 violations at 390 and 1280; **axe 4.10.3 (CI's version) 0 at 412 mobile and 1280** on all four pages; CSP clean on all routes.
 - Lighthouse 12.6.1 mobile (CI's version): / 99/100/100/100, /hobbies/ 98/100/100/100, /uses/ 99/100/100/100 (perf/a11y/best practices/SEO); CLS ≤ 0.012; colour-contrast and the other CI error audits pass.
-- fluid-contrast: 0 failures at 1280 and 390.
+- fluid-contrast: 0 failures at 1280 and 390, with reduced motion, and with the fluid stopped at 10× CPU.
 - Reduced motion: fluid and 404 static each draw one frame and stay still. Keyboard: every link reachable with a visible ring on /uses and /404; H on the 404 goes home.
-- Phone CPU, emulated at 390 px / 3× DPR: fluid frame cost 5.2–5.8 ms at 4× slowdown. At 6× the home page measured 10.0 ms, over the 9 ms budget, so the fluid **stops on its last frame there by design** (Hobbies 8.4, Uses 8.8 kept running).
+- Phone CPU, emulated at 390 px / 3× DPR: fluid frame cost 5.2–5.8 ms at 4× slowdown. At 6× the home page measured 10.0 ms, over the 9 ms budget, so the fluid **stops on its last frame there by design** and from then on only redraws when you scroll (Hobbies 8.4, Uses 8.8 kept running).
 - **Not verified:** a real phone (only emulation), Safari/iOS, and CI itself (CI runs on pull requests and `main`, not on a pushed branch; I ran its Lighthouse and axe versions locally instead). Prettier flags the 4 new files, but CI doesn't run it.
 
 Earlier, on `main` before this run, CI needed four fix commits after the last merge, all
