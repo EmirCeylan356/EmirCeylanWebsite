@@ -499,6 +499,10 @@ html.js [data-reveal-stagger]:not(.is-in) > * { opacity: 0; transform: translate
 ::view-transition-new(root) { animation: 220ms var(--ease-out) both vt-fade-in; }
 @keyframes vt-fade-out { to { opacity: 0; } }
 @keyframes vt-fade-in { from { opacity: 0; } }
+/* The header is the same on every page: its own layer, so it holds still
+   while the page under it fades. */
+.site-header { view-transition-name: site-header; }
+::view-transition-group(site-header) { animation: none; }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 }
