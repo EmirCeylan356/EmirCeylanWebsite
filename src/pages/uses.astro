@@ -148,7 +148,7 @@ const checked = '2026-08-25';
         <nav class="uses-index" aria-label="Groups on this page">
           <ol>
             {groups.map((g, i) => (
-              <li><a href={`#group-${g.id}`} data-spy={g.id}><span class="ui-n">{pad(i + 1)}</span><span class="ui-t">{g.title}</span><span class="ui-c">{pad(g.items.length)}</span></a></li>
+              <li><a href={`#group-${g.id}`} data-spy={g.id}><span class="ui-n" aria-hidden="true">{pad(i + 1)}</span><span class="ui-t">{g.title}</span><span class="ui-c" aria-hidden="true">{pad(g.items.length)}</span></a></li>
             ))}
           </ol>
         </nav>
