@@ -6,6 +6,10 @@ import { CONTENT, contactMailto } from '../data/profile';
 const { contact } = CONTENT;
 // Title is written as "LET'S_TALK"; the underscore is rendered in the accent colour.
 const [titleHead, ...titleRest] = contact.title.split('_');
+// The eyebrow's "04 /" counts the home page's sections (About, Work, Skills,
+// Contact). Other pages have no 01-03, so there the number is dropped.
+const isHome = Astro.url.pathname === '/';
+const eyebrow = isHome ? contact.eyebrow : contact.eyebrow.replace(/^\s*\d+\s*\/\s*/, '');
 const titleTail = titleRest.join('_');
 
 // Public contact block. No phone number here or anywhere on the site.
@@ -30,7 +34,7 @@ const formKey = import.meta.env.PUBLIC_WEB3FORMS_KEY as string | undefined;
     <div class="footer-grid">
 
       <div>
-        <p class="eyebrow">{contact.eyebrow}</p>
+        <p class="eyebrow">{eyebrow}</p>
         <h2 id="contact-heading" class="footer-title kinetic-text">
           {titleHead}{titleRest.length > 0 && <span class="accent-text">_</span>}{titleTail}
         </h2>
