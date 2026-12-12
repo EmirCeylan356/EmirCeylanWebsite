@@ -148,9 +148,14 @@ export function initAsciiFluid() {
   }
   // Text boxes, in document coordinates, refreshed every 1.5 s and on resize.
   // Text inside fixed layers (the header) is skipped: it sits on its own panel.
+  // Text inside sticky elements (the /uses index rail) moves with the element, not
+  // the document, so it is stored relative to that element and placed each draw.
   let textBoxes: Float32Array = new Float32Array(0);
+  let stickyText: { el: Element; boxes: Float32Array }[] = [];
   let mask = new Uint8Array(0);
+  let lastCollect = 0;
   function collectText() {
+    lastCollect = performance.now();
     const boxes: number[] = [];
     const fixedCache = new Map<Element, boolean>();
     const inFixed = (el: Element | null): boolean => {
@@ -161,6 +166,16 @@ export function initAsciiFluid() {
       fixedCache.set(el, v);
       return v;
     };
+    const stickyCache = new Map<Element, Element | null>();
+    const stickyOf = (el: Element | null): Element | null => {
+      if (!el || el === document.body) return null;
+      const hit = stickyCache.get(el);
+      if (hit !== undefined) return hit;
+      const v = getComputedStyle(el).position === 'sticky' ? el : stickyOf(el.parentElement);
+      stickyCache.set(el, v);
+      return v;
+    };
+    const sticky = new Map<Element, { ox: number; oy: number; b: number[] }>();
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
       acceptNode: (n) => (n.textContent && n.textContent.trim() && n.parentElement && !/^(SCRIPT|STYLE|NOSCRIPT)$/.test(n.parentElement.tagName))
         ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT,
@@ -169,25 +184,40 @@ export function initAsciiFluid() {
     const sy = window.scrollY, sx = window.scrollX;
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       if (inFixed(n.parentElement)) continue;
+      const st = stickyOf(n.parentElement);
+      let rel: { ox: number; oy: number; b: number[] } | undefined;
+      if (st) {
+        rel = sticky.get(st);
+        if (!rel) { const o = st.getBoundingClientRect(); rel = { ox: o.left, oy: o.top, b: [] }; sticky.set(st, rel); }
+      }
       range.selectNodeContents(n);
       const rects = range.getClientRects();
       for (let i = 0; i < rects.length; i++) {
         const r = rects[i];
         if (r.width < 1 || r.height < 1) continue;
-        boxes.push(r.left + sx - 3, r.top + sy - 3, r.right + sx + 3, r.bottom + sy + 3);
+        if (rel) rel.b.push(r.left - rel.ox - 3, r.top - rel.oy - 3, r.right - rel.ox + 3, r.bottom - rel.oy + 3);
+        else boxes.push(r.left + sx - 3, r.top + sy - 3, r.right + sx + 3, r.bottom + sy + 3);
       }
     }
     textBoxes = new Float32Array(boxes);
+    stickyText = [...sticky].map(([el, v]) => ({ el, boxes: new Float32Array(v.b) }));
   }
   function buildMask(cols: number, rows: number) {
     if (mask.length !== cols * rows) mask = new Uint8Array(cols * rows); else mask.fill(0);
-    const sy = window.scrollY, sx = window.scrollX;
-    for (let i = 0; i < textBoxes.length; i += 4) {
-      const top = textBoxes[i + 1] - sy, bottom = textBoxes[i + 3] - sy;
-      if (bottom < 0 || top > Hc) continue;
-      const c0 = Math.max(0, Math.floor((textBoxes[i] - sx) / cell)), c1 = Math.min(cols - 1, Math.floor((textBoxes[i + 2] - sx) / cell));
+    // Mark the cells under one box given in viewport coordinates.
+    const mark = (left: number, top: number, right: number, bottom: number) => {
+      if (bottom < 0 || top > Hc || right < 0 || left > Wc) return;
+      const c0 = Math.max(0, Math.floor(left / cell)), c1 = Math.min(cols - 1, Math.floor(right / cell));
       const r0 = Math.max(0, Math.floor(top / cell)), r1 = Math.min(rows - 1, Math.floor(bottom / cell));
       for (let r = r0; r <= r1; r++) mask.fill(1, r * cols + c0, r * cols + c1 + 1);
+    };
+    const sy = window.scrollY, sx = window.scrollX;
+    const b = textBoxes;
+    for (let i = 0; i < b.length; i += 4) mark(b[i] - sx, b[i + 1] - sy, b[i + 2] - sx, b[i + 3] - sy);
+    for (const s of stickyText) {
+      const o = s.el.getBoundingClientRect();
+      const sb = s.boxes;
+      for (let i = 0; i < sb.length; i += 4) mark(o.left + sb[i], o.top + sb[i + 1], o.left + sb[i + 2], o.top + sb[i + 3]);
     }
   }
 
@@ -223,9 +253,27 @@ export function initAsciiFluid() {
     if (reduced) settle(4); else draw();
   }
 
+  // Still (reduced motion, or stopped for being slow): the dye no longer moves, but
+  // the page does. Redraw the same dye on scroll, at most once a frame, so text
+  // scrolling into view still gets the faint tint under it.
+  let stillWired = false;
+  function holdStill() {
+    if (stillWired) return;
+    stillWired = true;
+    let queued = 0;
+    window.addEventListener('scroll', () => {
+      if (queued) return;
+      queued = requestAnimationFrame(() => {
+        queued = 0;
+        if (performance.now() - lastCollect > 1500) collectText();
+        draw();
+      });
+    }, { passive: true });
+  }
+
   const start = () => {
     fit(); lastW = Wc; collectText();
-    if (reduced) { settle(4); return; }
+    if (reduced) { settle(4); holdStill(); return; }
 
     window.addEventListener('pointermove', (e) => {
       ptr.x = e.clientX; ptr.y = e.clientY; ptr.at = time; ptr.seen = true;
@@ -241,12 +289,11 @@ export function initAsciiFluid() {
     window.addEventListener('scroll', () => {
       const y = window.scrollY; scrollKick += (y - lastY) / cw; lastY = y;
     }, { passive: true });
-    let lastCollect = performance.now();
     // Reveals and the hero's appearing words move text; re-measure as soon as they settle.
     // Throttled (at most every 250 ms, plus once after the last change), so text
     // that changes every frame, like a count-up, never leaves the mask stale for long.
     let pending = 0;
-    const recollect = () => { pending = 0; collectText(); lastCollect = performance.now(); };
+    const recollect = () => { pending = 0; collectText(); };
     const soon = () => {
       if (pending) return;
       const wait = Math.max(0, 250 - (performance.now() - lastCollect));
@@ -266,14 +313,14 @@ export function initAsciiFluid() {
       const dt = last ? Math.min((now - last) / 1000, 1 / 30) : 1 / fps;
       last = now;
       const t0 = performance.now();
-      if (t0 - lastCollect > 1500) { collectText(); lastCollect = t0; }
+      if (t0 - lastCollect > 1500) collectText();
       time += dt; emit(time, dt); simulate(dt); draw();
       if (samples.length < 90) {
         samples.push(performance.now() - t0);
         if (samples.length === 90) {
           const med = samples.slice().sort((a, b) => a - b)[45];
           cv.dataset.frameMs = med.toFixed(1);
-          if (med > BUDGET_MS) { stopped = true; cancelAnimationFrame(raf); cv.dataset.slow = ''; }
+          if (med > BUDGET_MS) { stopped = true; cancelAnimationFrame(raf); cv.dataset.slow = ''; holdStill(); }
         }
       }
     };
