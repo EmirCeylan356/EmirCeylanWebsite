@@ -5,6 +5,10 @@
 // background, and reports the lowest contrast per text colour.
 //
 //   node scripts/fluid-contrast.mjs [/path ...] [--base http://localhost:4340] [--w 1280]
+//                                   [--reduce] [--throttle 8]
+// --reduce    prefers-reduced-motion: the fluid is one still frame (redrawn on scroll).
+// --throttle  slow the CPU N times until the fluid stops for being over budget, then
+//             measure the stopped fluid at normal speed.
 // Elements that sit on an opaque panel (any ancestor with an opaque background
 // colour other than the page) are skipped: the canvas cannot show through them.
 import { chromium } from 'playwright';
@@ -13,14 +17,26 @@ const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args.splice(i, 2)[1] : d; };
 const base = opt('--base', process.env.BASE || 'http://localhost:4340');
 const width = Number(opt('--w', '1280'));
+const throttle = Number(opt('--throttle', '0'));
+const flag = (k) => { const i = args.indexOf(k); if (i >= 0) { args.splice(i, 1); return true; } return false; };
+const reduce = flag('--reduce');
 const paths = args.length ? args : ['/', '/hobbies/', '/uses/', '/404'];
 
 const b = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
-const page = await (await b.newContext({ viewport: { width, height: 800 } })).newPage();
+const ctx = await b.newContext({ viewport: { width, height: 800 }, reducedMotion: reduce ? 'reduce' : 'no-preference' });
+const page = await ctx.newPage();
+const cdp = throttle ? await ctx.newCDPSession(page) : null;
 let worstAll = Infinity;
 for (const p of paths) {
+  if (cdp) await cdp.send('Emulation.setCPUThrottlingRate', { rate: throttle });
   await page.goto(base + p, { waitUntil: 'load' });
-  await page.waitForFunction(() => { const c = document.getElementById('ascii-fluid'); return c && c.dataset.frameMs; }, null, { timeout: 15000 }).catch(() => {});
+  if (reduce) await page.waitForTimeout(2000);
+  else await page.waitForFunction(() => { const c = document.getElementById('ascii-fluid'); return c && c.dataset.frameMs; }, null, { timeout: 60000 }).catch(() => {});
+  if (cdp) {
+    const slow = await page.evaluate(() => 'slow' in (document.getElementById('ascii-fluid')?.dataset || {}));
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    console.log(`${p}: fluid ${slow ? 'stopped (over budget)' : 'still running'} at ${throttle}x CPU`);
+  }
   await page.waitForTimeout(2500); // let the hero's letter scramble and first reveals settle
   const blocks = await page.evaluate(() => {
     const out = [];
