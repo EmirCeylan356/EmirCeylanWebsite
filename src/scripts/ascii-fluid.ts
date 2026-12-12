@@ -3,8 +3,11 @@
 // is printed as characters, ported from the Visuals kit part
 // frontend-templates/lib/parts/ascii-field.js (inspiration: ascii-fluid.html).
 //
-//   colour   the canvas's CSS `color` (var(--accent)), tinted by alpha only, capped
-//            low so text on top keeps its contrast; glyphs in JetBrains Mono.
+//   colour   the canvas's CSS `color` (var(--accent)), tinted by alpha only; glyphs in
+//            JetBrains Mono.
+//   reading  behind any line of text the fluid drops to its faintest, lightest glyphs
+//            (alpha 0.08), so text keeps WCAG AA contrast wherever the dye flows: the
+//            fluid parts around the words. Checked by scripts/fluid-contrast.mjs.
 //   motion   the pointer stirs it; when the pointer is idle one slow stream wanders.
 //            Scrolling drags the fluid with the page; a tap stirs it where it lands.
 //            Phones and coarse pointers get the wander at 30 fps. It pauses while the
@@ -17,7 +20,7 @@
 
 const RAMP = ['·', ':', '+', 'x', '*', '%', '#', '@'];
 const TINTS = 8;
-const ALPHA_MIN = 0.1;   // faintest glyph
+const ALPHA_MIN = 0.08;  // faintest glyph (also the only tint drawn behind text)
 const ALPHA_MAX = 0.62;  // densest glyph: well under the text it sits behind
 const BUDGET_MS = 9;     // median work per frame before it gives up
 
@@ -143,15 +146,62 @@ export function initAsciiFluid() {
     }
     atlas = a; acell = px;
   }
+  // Text boxes, in document coordinates, refreshed every 1.5 s and on resize.
+  // Text inside fixed layers (the header) is skipped: it sits on its own panel.
+  let textBoxes: Float32Array = new Float32Array(0);
+  let mask = new Uint8Array(0);
+  function collectText() {
+    const boxes: number[] = [];
+    const fixedCache = new Map<Element, boolean>();
+    const inFixed = (el: Element | null): boolean => {
+      if (!el || el === document.body) return false;
+      const hit = fixedCache.get(el);
+      if (hit !== undefined) return hit;
+      const v = getComputedStyle(el).position === 'fixed' || inFixed(el.parentElement);
+      fixedCache.set(el, v);
+      return v;
+    };
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+      acceptNode: (n) => (n.textContent && n.textContent.trim() && n.parentElement && !/^(SCRIPT|STYLE|NOSCRIPT)$/.test(n.parentElement.tagName))
+        ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT,
+    });
+    const range = document.createRange();
+    const sy = window.scrollY, sx = window.scrollX;
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (inFixed(n.parentElement)) continue;
+      range.selectNodeContents(n);
+      const rects = range.getClientRects();
+      for (let i = 0; i < rects.length; i++) {
+        const r = rects[i];
+        if (r.width < 1 || r.height < 1) continue;
+        boxes.push(r.left + sx - 3, r.top + sy - 3, r.right + sx + 3, r.bottom + sy + 3);
+      }
+    }
+    textBoxes = new Float32Array(boxes);
+  }
+  function buildMask(cols: number, rows: number) {
+    if (mask.length !== cols * rows) mask = new Uint8Array(cols * rows); else mask.fill(0);
+    const sy = window.scrollY, sx = window.scrollX;
+    for (let i = 0; i < textBoxes.length; i += 4) {
+      const top = textBoxes[i + 1] - sy, bottom = textBoxes[i + 3] - sy;
+      if (bottom < 0 || top > Hc) continue;
+      const c0 = Math.max(0, Math.floor((textBoxes[i] - sx) / cell)), c1 = Math.min(cols - 1, Math.floor((textBoxes[i + 2] - sx) / cell));
+      const r0 = Math.max(0, Math.floor(top / cell)), r1 = Math.min(rows - 1, Math.floor(bottom / cell));
+      for (let r = r0; r <= r1; r++) mask.fill(1, r * cols + c0, r * cols + c1 + 1);
+    }
+  }
+
   function draw() {
     if (!atlas) buildAtlas();
     const cols = Math.ceil(Wc / cell), rows = Math.ceil(Hc / cell), k = cell / cw;
+    buildMask(cols, rows);
     ctx!.clearRect(0, 0, Wc, Hc);
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
       const val = sample(d, (c + 0.5) * k, (r + 0.5) * k);
       if (val < 0.04) continue;
       const q = val > 1 ? 1 : val;
-      const gi = Math.min(RAMP.length - 1, (q * RAMP.length) | 0), ti = Math.min(TINTS - 1, (q * TINTS) | 0);
+      let gi = Math.min(RAMP.length - 1, (q * RAMP.length) | 0), ti = Math.min(TINTS - 1, (q * TINTS) | 0);
+      if (mask[r * cols + c]) { gi = gi < 2 ? gi : 2; ti = 0; } // behind text: faintest tint, light glyphs
       ctx!.drawImage(atlas!, gi * acell, ti * acell, acell, acell, c * cell, r * cell, cell, cell);
     }
   }
@@ -169,12 +219,12 @@ export function initAsciiFluid() {
     // canvas is 100lvh tall so it already covers the larger viewport.
     if (cv!.clientWidth === lastW && atlas) return;
     lastW = cv!.clientWidth;
-    fit();
+    fit(); collectText();
     if (reduced) settle(4); else draw();
   }
 
   const start = () => {
-    fit(); lastW = Wc;
+    fit(); lastW = Wc; collectText();
     if (reduced) { settle(4); return; }
 
     window.addEventListener('pointermove', (e) => {
@@ -191,6 +241,21 @@ export function initAsciiFluid() {
     window.addEventListener('scroll', () => {
       const y = window.scrollY; scrollKick += (y - lastY) / cw; lastY = y;
     }, { passive: true });
+    let lastCollect = performance.now();
+    // Reveals and the hero's appearing words move text; re-measure as soon as they settle.
+    // Throttled (at most every 250 ms, plus once after the last change), so text
+    // that changes every frame, like a count-up, never leaves the mask stale for long.
+    let pending = 0;
+    const recollect = () => { pending = 0; collectText(); lastCollect = performance.now(); };
+    const soon = () => {
+      if (pending) return;
+      const wait = Math.max(0, 250 - (performance.now() - lastCollect));
+      pending = window.setTimeout(recollect, wait);
+    };
+    document.addEventListener('transitionend', soon, { passive: true });
+    document.addEventListener('animationend', soon, { passive: true });
+    // Scrambled and counted text (hero name, counters) changes width as it settles.
+    new MutationObserver(soon).observe(document.body, { subtree: true, childList: true, characterData: true });
 
     const samples: number[] = [];
     let last = 0, raf = 0, stopped = false;
@@ -201,6 +266,7 @@ export function initAsciiFluid() {
       const dt = last ? Math.min((now - last) / 1000, 1 / 30) : 1 / fps;
       last = now;
       const t0 = performance.now();
+      if (t0 - lastCollect > 1500) { collectText(); lastCollect = t0; }
       time += dt; emit(time, dt); simulate(dt); draw();
       if (samples.length < 90) {
         samples.push(performance.now() - t0);
