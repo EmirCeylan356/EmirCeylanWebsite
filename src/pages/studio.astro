@@ -144,10 +144,10 @@ const games = [
   /* One artwork, one set of colours. --g ground, --i ink on the ground, --a second ground
      and --ai its ink, --p1..3 the paints. */
   :root, [data-world='clown'] { --g: #f58f22; --i: #1c0d06; --a: #c9281c; --ai: #fff4e6; --p1: #ffd9a0; --p2: #e2452f; --p3: #3aa5d1; }
-  [data-world='skull'] { --g: #c7a2ea; --i: #180c30; --a: #2b1658; --ai: #f3e8ff; --p1: #f6e24a; --p2: #e54fc4; --p3: #7d5be0; }
+  [data-world='skull'] { --g: #c7a2ea; --i: #180c30; --a: #2b1658; --ai: #f3e8ff; --p1: #f6e24a; --p2: #e54fc4; --p3: #9273ee; }
   [data-world='wave'] { --g: #f7a3b0; --i: #04243c; --a: #07528f; --ai: #ffffff; --p1: #ffffff; --p2: #3f97d3; --p3: #e8657d; }
-  [data-world='king'] { --g: #1f4d3b; --i: #fbf3dc; --a: #f2bf2f; --ai: #17201b; --p1: #b8432b; --p2: #7a5fb5; --p3: #3c8a4e; }
-  [data-world='braids'] { --g: #8a1c62; --i: #fff2f9; --a: #111013; --ai: #ffd3ec; --p1: #c2408f; --p2: #4d0f3a; --p3: #6a6470; }
+  [data-world='king'] { --g: #1f4d3b; --i: #fbf3dc; --a: #f2bf2f; --ai: #17201b; --p1: #b8432b; --p2: #7a5fb5; --p3: #2f7541; }
+  [data-world='braids'] { --g: #8a1c62; --i: #fff2f9; --a: #111013; --ai: #ffd3ec; --p1: #b03480; --p2: #4d0f3a; --p3: #6a6470; }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html { scroll-behavior: smooth; background: var(--g); overflow-x: clip; -webkit-text-size-adjust: 100%; }
@@ -163,7 +163,7 @@ const games = [
   h2 { font-size: clamp(4.5rem, 15vw, 14rem); }
 
   /* ── Hero ─────────────────────────────────────────────────────────────── */
-  .hero { position: relative; height: 100svh; min-height: 620px; max-height: 1200px; overflow: hidden; isolation: isolate; }
+  .hero { position: relative; height: 100svh; min-height: 620px; max-height: 1200px; overflow: hidden; isolation: isolate; touch-action: pan-y; }
   #paint { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
   .top { position: absolute; z-index: 5; top: 0; right: 0; display: flex; padding: 0.5rem clamp(0.5rem, 3vw, 3rem); font-weight: 600; }
   .top a { min-height: 48px; display: grid; place-items: center; padding: 0 0.8rem; text-decoration: none; }
