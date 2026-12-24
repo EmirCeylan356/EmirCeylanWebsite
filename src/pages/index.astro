@@ -67,7 +67,7 @@ const skills = [...PUBLIC_SKILLS.primary, ...PUBLIC_SKILLS.secondary].filter((g)
     <section class="marquee-bar" aria-label="Areas of work">
       <div class="marquee-container">
         <ul class="marquee-content font-mono" aria-hidden="true">
-          {[...marquee, ...marquee].map((item) => (
+          {[...Array(6)].flatMap(() => marquee).map((item) => (
             <li class={item === marqueeAccent ? 'is-accent' : ''}><span aria-hidden="true">◆</span> {item}</li>
           ))}
         </ul>
@@ -81,7 +81,7 @@ const skills = [...PUBLIC_SKILLS.primary, ...PUBLIC_SKILLS.secondary].filter((g)
         <h2 id="about-heading" class="section-title kinetic-text">About</h2>
         <div class="sec-body" data-reveal>
           <p class="sec-lede">{ledeBefore}<span class="accent-text">{SITE.university}</span>{ledeAfter}</p>
-          {about.paragraphs.map((text) => <p class="sec-text">{text}</p>)}
+          <div class="about-cols">{about.paragraphs.map((text) => <p class="sec-text">{text}</p>)}</div>
         </div>
       </div>
     </section>
@@ -89,8 +89,7 @@ const skills = [...PUBLIC_SKILLS.primary, ...PUBLIC_SKILLS.secondary].filter((g)
     <section id="work" class="sec work-section" aria-labelledby="work-heading">
       <div class="sec-grid">
         <h2 id="work-heading" class="section-title kinetic-text">Work</h2>
-        <div class="sec-body">
-        <p class="sec-text work-lede" data-reveal>{work.lede}</p>
+        <p class="sec-body sec-text work-lede" data-reveal>{work.lede}</p>
 
         <!-- Results console. Without JS every result is shown in order and the
              rail is a list of anchors; with JS it becomes a tablist (one result
@@ -149,15 +148,16 @@ const skills = [...PUBLIC_SKILLS.primary, ...PUBLIC_SKILLS.secondary].filter((g)
           </div>
         </div>
 
-        </div>
       </div>
 
       <!-- The one crimson ground on the page -->
       <div class="work-close">
         <div class="sec-grid">
           <div class="close-body" data-reveal>
-            <h3 class="work-close-title">{work.ctaEyebrow}</h3>
-            <p class="work-close-text">{work.ctaText}</p>
+            <div>
+              <h3 class="work-close-title">{work.ctaEyebrow}</h3>
+              <p class="work-close-text">{work.ctaText}</p>
+            </div>
             <a href={contactMailto(work.ctaSubject)} class="close-btn font-mono">{work.ctaPrimary}</a>
           </div>
         </div>
@@ -200,7 +200,7 @@ const skills = [...PUBLIC_SKILLS.primary, ...PUBLIC_SKILLS.secondary].filter((g)
   .marquee-container { overflow: hidden; white-space: nowrap; }
   .marquee-content {
     display: inline-flex; list-style: none; margin: 0; padding: 0;
-    animation: marquee 36s linear infinite;
+    animation: marquee 108s linear infinite;
   }
   .marquee-content li {
     font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.1em;
@@ -230,7 +230,7 @@ const skills = [...PUBLIC_SKILLS.primary, ...PUBLIC_SKILLS.secondary].filter((g)
   }
   .hero-inner {
     width: 100%;
-    max-width: 1200px;
+    max-width: var(--page);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -246,7 +246,7 @@ const skills = [...PUBLIC_SKILLS.primary, ...PUBLIC_SKILLS.secondary].filter((g)
     background: rgba(10, 10, 10, 0.55);
     backdrop-filter: blur(8px);
     font-family: 'JetBrains Mono', monospace;
-    font-size: 13px;
+    font-size: 0.8125rem;
     color: var(--text-secondary);
     letter-spacing: 0.12em;
     margin-bottom: 36px;
@@ -279,7 +279,9 @@ const skills = [...PUBLIC_SKILLS.primary, ...PUBLIC_SKILLS.secondary].filter((g)
     text-transform: uppercase;
     margin: 0;
   }
-  .hero-name .ln { display: block; position: relative; }
+  /* Wide screens: the name is one line across the page. */
+  @media (min-width: 1100px) { .hero-name { display: flex; justify-content: center; gap: 0.24em; font-size: min(15.4vw, 24rem); } }
+  .hero-name .ln { display: block; position: relative; white-space: nowrap; }
   .hero-name .ln-1 { color: var(--text-primary); }
   .hero-name .ln-2 {
     color: var(--accent);
@@ -332,7 +334,7 @@ const skills = [...PUBLIC_SKILLS.primary, ...PUBLIC_SKILLS.secondary].filter((g)
 
   /* Subtitle */
   .hero-subtitle {
-    margin-top: 32px; font-size: clamp(1.125rem, 1rem + 0.6vw, 1.5rem); font-weight: 500; color: var(--text-primary);
+    margin-top: clamp(32px, 3vw, 64px); font-size: clamp(1.125rem, 0.85rem + 1.1vw, 2.25rem); font-weight: 500; color: var(--text-primary);
     opacity: 0; transform: translateY(12px); transition: opacity .5s ease, transform .5s ease;
   }
   .hero-subtitle.in { opacity: 1; transform: translateY(0); }
@@ -349,7 +351,7 @@ const skills = [...PUBLIC_SKILLS.primary, ...PUBLIC_SKILLS.secondary].filter((g)
 
   .btn {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 13px;
+    font-size: 0.8125rem;
     font-weight: 700;
     letter-spacing: 0.16em;
     text-transform: uppercase;
@@ -428,7 +430,12 @@ const skills = [...PUBLIC_SKILLS.primary, ...PUBLIC_SKILLS.secondary].filter((g)
   }
 
   .work-section { padding-bottom: 0; }
-  .work-lede { margin-bottom: var(--space-8); }
+  @media (min-width: 1100px) {
+    .about-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(var(--space-8), 4vw, var(--space-16)); }
+    .about-cols .sec-text { margin: 0; }
+  }
+  .work-lede { max-width: none; }
+  .results { grid-column: 1 / -1; min-width: 0; }
 
   /* Results console: kit "instrument console" — rail + panel */
   .console { border: 1px solid var(--border-color); background: var(--bg-surface); }
@@ -502,6 +509,10 @@ const skills = [...PUBLIC_SKILLS.primary, ...PUBLIC_SKILLS.secondary].filter((g)
     html.js .console { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
     html.js .console-rail { border-right: 1px solid var(--border-color); }
     html.js .rail-list li:last-child .rail-item { border-bottom: 0; }
+    /* The rail is as tall as the panel: its rows share the height. */
+    html.js .rail-list { display: grid; grid-auto-rows: 1fr; height: 100%; }
+    html.js .rail-item { height: 100%; align-content: center; }
+    .rail-label { font-size: 1.0625rem; }
   }
   @media (max-width: 1023px) {
     html.js .console-rail { overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--border-color); scroll-snap-type: x proximity; }
@@ -513,13 +524,22 @@ const skills = [...PUBLIC_SKILLS.primary, ...PUBLIC_SKILLS.secondary].filter((g)
     html.js .rail-item::before { top: auto; left: 0; right: 0; width: auto; height: 3px; transform: scaleX(0); transform-origin: left; }
     html.js .rail-item[aria-selected="true"]::before { transform: scaleX(1); }
   }
+  /* Wide panel: number and bars left, what it is right. */
+  @media (min-width: 1200px) {
+    .result-body { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); grid-template-rows: auto auto 1fr; column-gap: clamp(var(--space-8), 3.5vw, var(--space-16)); height: 100%; padding: clamp(var(--space-8), 3vw, var(--space-16)); }
+    .result-title { grid-column: 1 / -1; font-size: 1.75rem; }
+    .result-num { font-size: min(8.6vw, 12rem); }
+    .result-metric, .compare { grid-column: 1; }
+    .result-desc { grid-area: 2 / 2; font-size: clamp(1.125rem, 1rem + 0.4vw, 1.5rem); line-height: 1.55; }
+    .result-stack { grid-area: 3 / 2; }
+  }
   /* No JS: the rail is a plain index above the stacked results */
   html:not(.js) .rail-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
 
   .work-close { margin-top: var(--section-y); padding-block: clamp(var(--space-12), 7vw, var(--space-20)); background: var(--accent); color: #fff; position: relative; z-index: 2; }
-  @media (min-width: 960px) { .close-body { grid-column: 2; } }
-  .work-close-title { font-size: clamp(1.6rem, 1.1rem + 1.9vw, 2.6rem); line-height: 1.1; letter-spacing: -0.015em; margin-bottom: var(--space-3); }
-  .work-close-text { color: #fff; font-size: 1.125rem; max-width: 52ch; margin-bottom: var(--space-6); }
+  @media (min-width: 960px) { .close-body { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-12); } .work-close .work-close-text { margin-bottom: 0; } }
+  .work-close-title { font-size: clamp(2.1rem, 0.9rem + 4.6vw, 7rem); line-height: 1; letter-spacing: -0.03em; margin-bottom: var(--space-3); }
+  .work-close-text { color: #fff; font-size: clamp(1.125rem, 1rem + 0.4vw, 1.5rem); max-width: 52ch; margin-bottom: var(--space-6); }
   .close-btn {
     display: inline-flex; align-items: center; min-height: 52px; padding: 0 var(--space-6); background: #fff; color: #8f1028;
     font-size: 0.875rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; text-decoration: none;
@@ -532,6 +552,11 @@ const skills = [...PUBLIC_SKILLS.primary, ...PUBLIC_SKILLS.secondary].filter((g)
   .skills-section { overflow: clip; }
   .skills-side { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-4); }
   @media (min-width: 960px) { .skills-side { position: sticky; top: 96px; flex-direction: column; align-items: flex-start; gap: var(--space-6); z-index: 1; } }
+  @media (min-width: 1100px) {
+    #skills-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(var(--space-8), 4vw, var(--space-16)); }
+    #skills-list > li:first-child { grid-column: 1 / -1; }
+    #skills-list > li:first-child .skill-chip { font-size: clamp(1.25rem, 0.8rem + 1.4vw, 2.25rem); line-height: 1.4; color: var(--text-primary); }
+  }
   .mess-btn { display: none; min-height: 44px; padding: 0 var(--space-4); font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-primary); background: var(--bg-base); border: 1px solid var(--accent); cursor: pointer; transition: background var(--dur-fast) var(--ease-out); }
   :global(html.js) .mess-btn { display: inline-block; }
   .mess-btn:hover { background: var(--accent); }
@@ -572,7 +597,7 @@ const skills = [...PUBLIC_SKILLS.primary, ...PUBLIC_SKILLS.secondary].filter((g)
     addEventListener('resize', () => { if (btn.getAttribute('aria-pressed') === 'true') set(false); });
   })();
   /* Crimson hero name scramble + chromatic aberration */
-  (function nameReveal() {
+  (async function nameReveal() {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const SCRAMBLE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#@&%*+={}<>/';
 
@@ -614,11 +639,14 @@ const skills = [...PUBLIC_SKILLS.primary, ...PUBLIC_SKILLS.secondary].filter((g)
     }
     const ln1Spans = splitInto(ln1);
     const ln2Spans = splitInto(ln2);
+    // The boxes must be measured in the real font; a slow one only gets 1.2 s.
+    await Promise.race([document.fonts.load("700 1em 'Space Grotesk'", 'EMİRCEYLAN'), new Promise((ok) => setTimeout(ok, 1200))]).catch(() => {});
     // Lock every glyph box to its final width (measured once, before any
     // scrambling) so the random characters cannot cause layout shift.
+    const size = parseFloat(getComputedStyle(ln1).fontSize);
     for (const s of [...ln1Spans, ...ln2Spans]) {
       if (s.final === ' ') continue;
-      s.el.style.width = s.el.getBoundingClientRect().width + 'px';
+      s.el.style.width = s.el.getBoundingClientRect().width / size + 'em'; // em, so it follows the type on resize
     }
 
     scramble(ln1Spans, 0);

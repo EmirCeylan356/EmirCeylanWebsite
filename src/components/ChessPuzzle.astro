@@ -6,17 +6,21 @@
 
 <div class="chess">
   <div id="chess-game">
+    <div class="chess-left">
     <div class="chess-top font-mono">
       <span id="chess-count">Today’s puzzle</span>
       <span id="chess-goal"></span>
     </div>
     <div class="chess-board" id="chess-board" role="grid" aria-label="Chess board. Arrow keys move between squares, Enter picks up and places a piece."></div>
+    </div>
+    <div class="chess-side">
     <p class="chess-say" id="chess-say" aria-live="polite">Setting up the board.</p>
     <p class="chess-note" id="chess-note"></p>
     <div class="chess-btns">
       <button type="button" class="chess-btn is-main font-mono" id="chess-next">Another puzzle</button>
       <button type="button" class="chess-btn font-mono" id="chess-hint">Hint</button>
       <button type="button" class="chess-btn font-mono" id="chess-today" hidden>Back to today’s</button>
+    </div>
     </div>
   </div>
 </div>
@@ -39,6 +43,12 @@
 <style>
   .chess { display: none; margin-top: var(--space-8); max-width: 520px; }
   :global(html.js) .chess { display: block; }
+  @media (min-width: 1100px) {
+    .chess { max-width: none; }
+    #chess-game { display: grid; grid-template-columns: min(60%, 80dvh) minmax(0, 1fr); gap: clamp(var(--space-8), 3.5vw, var(--space-16)); align-items: end; }
+    .chess-side .chess-say { font-size: clamp(1.5rem, 1rem + 1.4vw, 2.5rem); line-height: 1.2; margin-bottom: var(--space-3); }
+    .chess-side .chess-note { font-size: 1.125rem; margin-bottom: var(--space-8); }
+  }
   .chess-top { display: flex; justify-content: space-between; gap: var(--space-4); font-size: 0.8125rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); padding-bottom: var(--space-3); }
   .chess-board { display: grid; grid-template-columns: repeat(8, 1fr); aspect-ratio: 1; border: 1px solid var(--accent); background: #26262d; }
   .chess-board :global(.row) { display: contents; }

@@ -124,7 +124,7 @@ const index = [['art', 'Art'], ['chess', 'Chess'], ['travels', 'Travels'], ['spo
                     formats={['avif', 'webp']}
                     fallbackFormat="jpg"
                     widths={[320, 480, 640, 900]}
-                    sizes="300px"
+                    sizes="(min-width: 1500px) 24vw, 300px"
                     width={640}
                     quality={70}
                     loading="lazy"
@@ -183,7 +183,7 @@ const index = [['art', 'Art'], ['chess', 'Chess'], ['travels', 'Travels'], ['spo
     <section id="sport" class="sec" aria-labelledby="sport-heading">
       <div class="sec-grid">
         <h2 id="sport-heading" class="section-title kinetic-text">Sport</h2>
-        <ul class="sec-body sec-rows" data-reveal>
+        <ul class="sec-body sec-rows is-cols" data-reveal>
           {sports.map((p) => <li><h3>{p.name}</h3><p class="sec-text">{p.copy}</p></li>)}
         </ul>
       </div>
@@ -192,7 +192,7 @@ const index = [['art', 'Art'], ['chess', 'Chess'], ['travels', 'Travels'], ['spo
     <section id="books" class="sec" aria-labelledby="books-heading">
       <div class="sec-grid">
         <h2 id="books-heading" class="section-title kinetic-text">Books</h2>
-        <ul class="sec-body sec-rows" data-reveal>
+        <ul class="sec-body sec-rows is-cols" data-reveal>
           {books.map((b) => <li><h3>{b.title}</h3><p class="book-author">{b.author}</p><p class="sec-text">{b.note}</p></li>)}
         </ul>
       </div>
@@ -241,7 +241,7 @@ const index = [['art', 'Art'], ['chess', 'Chess'], ['travels', 'Travels'], ['spo
 
 <style>
   .hobbies-main { padding-top: 60px; }
-  .wrap { max-width: 80rem; margin-inline: auto; padding-inline: var(--gutter); }
+  .wrap { max-width: var(--page); margin-inline: auto; padding-inline: var(--gutter); }
   .accent { color: var(--accent); }
   .muted  { color: var(--text-secondary); }
 
@@ -255,11 +255,13 @@ const index = [['art', 'Art'], ['chess', 'Chess'], ['travels', 'Travels'], ['spo
   /* ── Intro: headline + index strip ───────────────────────── */
   .hb-intro { padding-block: clamp(var(--space-12), 8vw, var(--space-20)) clamp(var(--space-12), 6vw, var(--space-16)); position: relative; }
   .hb-title {
-    font-size: clamp(4rem, 15vw, 12rem); font-weight: 700; line-height: 0.85; letter-spacing: -0.035em;
+    font-size: clamp(4rem, 22vw, 32rem); font-weight: 700; line-height: 0.85; letter-spacing: -0.035em;
     color: var(--text-primary); margin-bottom: clamp(var(--space-8), 5vw, var(--space-12));
   }
+  @media (min-width: 960px) { .hb-title { font-size: min(23.9vw, 35rem); margin-left: -0.02em; } }
   .hb-title-text { display: inline-block; white-space: nowrap; }
   .hb-index { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-8); }
+  @media (min-width: 960px) { .hb-index { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding-top: var(--space-4); border-top: 1px solid var(--border-color); } .hb-index a { justify-self: start; font-size: 1.5rem; } }
   .hb-index a { display: inline-flex; align-items: center; min-height: 44px; font-size: 1.25rem; font-weight: 700; color: var(--text-primary); text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 7px; transition: color var(--dur-fast) var(--ease-out); }
   .hb-index a:hover { color: var(--accent-text); }
 
@@ -269,7 +271,8 @@ const index = [['art', 'Art'], ['chess', 'Chess'], ['travels', 'Travels'], ['spo
 
   .art-viewport {
     position: relative;
-    height: clamp(500px, 62dvh, 600px);
+    --aw: clamp(300px, min(20vw, 48dvh), 460px); /* width of a piece */
+    height: calc(var(--aw) * 4 / 3 + 100px);
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-width: none;
@@ -297,14 +300,14 @@ const index = [['art', 'Art'], ['chess', 'Chess'], ['travels', 'Travels'], ['spo
     display: flex; align-items: center; gap: 40px;
     height: 100%;
     width: max-content;
-    padding-inline: max(var(--gutter), calc((100vw - 80rem) / 2 + var(--gutter)));
+    padding-inline: max(var(--gutter), calc((100vw - var(--page)) / 2 + var(--gutter)));
     list-style: none;
   }
   /* Caption sits outside the button so its visible text is not part of the button's label (Lighthouse label-content-name-mismatch) */
   .art-item { flex: 0 0 auto; display: flex; flex-direction: column; gap: 12px; width: min-content; }
   .art-btn {
     display: flex; flex-direction: column; gap: 12px;
-    width: 300px;
+    width: var(--aw);
     padding: 0; border: 0; background: none;
     cursor: inherit;
     color: inherit; font: inherit; text-align: left;
@@ -312,7 +315,7 @@ const index = [['art', 'Art'], ['chess', 'Chess'], ['travels', 'Travels'], ['spo
   .art-btn:focus-visible { outline-offset: 4px; }
 
   .art-frame {
-    position: relative; width: 300px; height: 400px;
+    position: relative; width: 100%; aspect-ratio: 3 / 4;
     overflow: hidden;
     border: 1px solid var(--border-color);
     transform-style: preserve-3d;
@@ -380,9 +383,7 @@ const index = [['art', 'Art'], ['chess', 'Chess'], ['travels', 'Travels'], ['spo
     .art-bg-grid, .art-progress-rail { display: none; }
   }
   @media (max-width: 480px) {
-    .art-viewport { height: 430px; }
-    .art-btn, .art-frame { width: 260px; }
-    .art-frame { height: 346px; }
+    .art-viewport { --aw: 260px; height: 430px; }
     .art-track { gap: 24px; }
   }
 

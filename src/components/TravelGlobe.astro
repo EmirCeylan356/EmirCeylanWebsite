@@ -145,8 +145,9 @@ const mapVisited = [...map.visited].sort((a, b) => Number(a.small) - Number(b.sm
 
   .quiz { display: flex; flex-direction: column; background: var(--bg-surface); border-top: 1px solid var(--border-color); min-height: 430px; }
   @media (min-width: 900px) {
-    :global(html.js) .map:not(.no-globe) .globe { grid-template-columns: minmax(0, 1fr) minmax(340px, 420px); }
-    .globe-stage { height: 620px; }
+    :global(html.js) .map:not(.no-globe) .globe { grid-template-columns: minmax(0, 1fr) minmax(340px, 34%); }
+    .globe-stage { height: clamp(620px, 76dvh, 1000px); }
+    .quiz-body { padding: clamp(var(--space-6), 2.5vw, var(--space-12)); }
     .quiz { border-top: 0; border-left: 1px solid var(--border-color); }
   }
   .quiz-pass { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4) var(--space-6); border-bottom: 1px solid var(--border-color); font-size: 0.8125rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
@@ -158,6 +159,14 @@ const mapVisited = [...map.visited].sort((a, b) => Number(a.small) - Number(b.sm
   .quiz :global(.quiz-title) { font-size: clamp(1.75rem, 3vw, 2.5rem); line-height: 1.02; letter-spacing: -0.02em; margin-bottom: var(--space-4); outline: none; }
   .quiz :global(.quiz-text) { color: var(--text-secondary); line-height: 1.6; margin-bottom: var(--space-4); }
   .quiz :global(.quiz-q) { font-size: 1.125rem; line-height: 1.45; margin-bottom: var(--space-4); }
+  @media (min-width: 1500px) {
+    .quiz :global(.quiz-title) { font-size: 3.25rem; }
+    .quiz :global(.quiz-text) { font-size: 1.25rem; }
+    .quiz :global(.quiz-q) { font-size: 1.5rem; }
+    .quiz :global(.quiz-opt) { font-size: 1.125rem; padding: 14px 18px; }
+    .ledger { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1fr); }
+    .ledger-group:nth-child(2) ul { columns: 3; }
+  }
   .quiz :global(.quiz-opts) { display: grid; gap: 8px; width: 100%; margin-bottom: var(--space-4); }
   .quiz :global(.quiz-opt) {
     min-height: 48px; padding: 10px 14px; text-align: left; font: inherit; line-height: 1.35; color: var(--text-primary);

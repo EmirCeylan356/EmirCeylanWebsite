@@ -51,7 +51,7 @@ const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWit
     border-bottom: 1px solid var(--border-color);
   }
   .site-nav {
-    max-width: 80rem; margin-inline: auto;
+    max-width: var(--page); margin-inline: auto;
     padding: 0 max(0.75rem, env(safe-area-inset-left)) 0 max(1rem, env(safe-area-inset-right));
     min-height: 60px;
     display: flex; align-items: center; justify-content: space-between; gap: 1rem;
@@ -75,7 +75,7 @@ const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWit
     margin: 0;
     flex: 1; text-align: center;
   }
-  @media (min-width: 900px) { .brand-line { display: block; } }
+  @media (min-width: 900px) { .brand-line { display: block; } .site-nav { padding-inline: var(--gutter); } }
 
   .nav-list { display: flex; align-items: center; gap: 2px; list-style: none; margin: 0; padding: 0; }
   .nav-link {
