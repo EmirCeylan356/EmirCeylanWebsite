@@ -1,3 +1,27 @@
+# Wide screens - 2026-12-25
+
+Branch `c-/determined-chaplygin-f98590`, **not merged**; emirceylan.com is unchanged.
+Preview: https://emir-ceylan-website-jgxfyoon4-emirceylan356s-projects.vercel.app (needs your Vercel login)
+
+| What | Where |
+|---|---|
+| **The pages now use the whole screen on a PC.** The old limit was 1280 px with phone-sized text. Text now grows with the window, and content runs from edge to edge up to about 2200 to 2700 px. | all pages |
+| Name on one line across the screen; About and Skills in two columns; the work results span the full width with a large number. | / |
+| Title across the screen, larger drawings, chess board with its buttons beside it, larger globe and quiz, Sport and Books in columns. | /hobbies/ |
+| Group names left, tools in two columns. | /uses/ |
+| Section titles left, content right, full width. Text unchanged. The CV page stays a sheet of paper on purpose. | recruiter page |
+| **Verifier removed.** The transformer or tokenizer idea is parked until you decide; nothing was built. | / |
+| Fixed on the way: the name could break onto two lines when its font loaded late. | / |
+
+**Checked on the production build:** types, links, privacy, CSP; no sideways scrolling on any page (main pages at
+390, 1000, 1280, 2000 and 2560 px, before the last small fixes); axe on /, /hobbies/, /uses/ and the recruiter page
+at 390 and 1280; the name at seven widths from 1100 to 3440; "Make a mess"; chess solves; all 22 questions of one
+country at 390 and 2000; reduced motion; no JavaScript; text contrast on /, /hobbies/ and /uses/ at 2000.
+**Good to know:** the globe draws at about 27 to 29 frames a second at every size. The larger layout did not change that.
+**Not checked:** a real phone, Safari, Firefox, Lighthouse.
+
+---
+
 # Text, layout and variety — 2026-12-25
 
 Branch `c-/determined-chaplygin-f98590`, **not merged**; emirceylan.com is unchanged.
