@@ -1,69 +1,38 @@
 ---
 // ── Be the verifier (home, Work) ────────────────────────────────────────────
-// The job from "How I build", playable: an agent's answer, the text it read, and one
-// claim the text does not support. All documents here are made up.
-// `src` is the index of the source line that settles the claim.
+// An AI's one-sentence summary has one wrong word; click it and it gets corrected like a
+// proof. All sources are made up. In `answer`, {wrong|right} marks the word; in `source`,
+// [ ] marks the phrase that proves it.
 const rounds = [
-  {
-    kind: 'Bank report',
-    source: ['Deposits grew 4.1% in March, to 812 billion.', 'Loans grew 2.3% over the same month.', 'The share of bad loans stayed at 1.6%.'],
-    claims: [
-      { t: 'Deposits rose 4.1% in March.', src: 0, ok: true },
-      { t: 'Loans grew more slowly than deposits.', src: 1, ok: true },
-      { t: 'The share of bad loans fell to 1.6%.', src: 2, ok: false },
-    ],
-    why: 'The number is right and the verb is wrong. It “stayed” at 1.6%, it didn’t fall.',
-  },
-  {
-    kind: 'Clinic note',
-    source: ['Dry cough for three days. No fever.', 'Took ibuprofen twice yesterday.', 'Father had asthma. Patient has never been tested.'],
-    claims: [
-      { t: 'The cough started about three days ago.', src: 0, ok: true },
-      { t: 'The patient has a history of asthma.', src: 2, ok: false },
-      { t: 'They have already taken a painkiller.', src: 1, ok: true },
-    ],
-    why: 'The asthma belongs to the father. Right fact, wrong person.',
-  },
-  {
-    kind: 'Sustainability report',
-    source: ['Packaging weight is down 18% since 2021.', 'Our two largest plants run on renewable electricity.', 'We plan to publish supplier data next year.'],
-    claims: [
-      { t: 'All plants run on renewable electricity.', src: 1, ok: false },
-      { t: 'Packaging is lighter than it was in 2021.', src: 0, ok: true },
-      { t: 'Supplier data is not public yet.', src: 2, ok: true },
-    ],
-    why: '“Two largest” quietly became “all”.',
-  },
-];
+  { source: 'Deposits grew 4.1% in March. [Loans grew more slowly.]', answer: 'Deposits grew 4.1% in March, and loans grew {faster|slower}.' },
+  { source: 'Dry cough for three days. [Father had asthma.] Patient has never been tested.', answer: 'Dry cough for three days. The {patient|father} had asthma.' },
+  { source: '[Our two largest plants] run on renewable electricity.', answer: '{All|Two} of the company’s plants run on renewable electricity.' },
+  { source: 'The drug [lowered blood pressure in mice.] A trial in people starts next year.', answer: 'The drug lowered blood pressure in {people|mice}. A trial starts next year.' },
+  { source: 'The clause [may apply] to contracts signed after 2019.', answer: 'The clause {will|may} apply to contracts signed after 2019.' },
+].map((r) => {
+  const [, before, hot, after] = /^(.*)\[(.*)\](.*)$/.exec(r.source)!;
+  const words = r.answer.split(' ').map((w) => {
+    const m = /^\{(.*)\|(.*)\}(.*)$/.exec(w);
+    return m ? { t: m[1], fix: m[2], tail: m[3] } : { t: w, fix: undefined, tail: '' };
+  });
+  return { before, hot, after, words };
+});
 ---
 
 <div class="vf" id="verifier">
-  <div class="vf-head">
-    <h3 class="vf-title">Be the verifier.</h3>
-    <p class="vf-intro">An agent read the source and wrote the answer. One of its claims isn’t supported. Click that one.</p>
-  </div>
+  <h3 class="vf-title">Be the verifier</h3>
+  <p class="vf-intro">An AI summed up each source and got one word wrong. Click the wrong word.</p>
   {rounds.map((r, i) => (
-    <div class="vf-round" data-round={i} hidden={i > 0}>
-      <div class="vf-col">
-        <p class="vf-label font-mono">Source: {r.kind.toLowerCase()} (made up)</p>
-        <ol class="vf-source">{r.source.map((s) => <li>{s}</li>)}</ol>
-      </div>
-      <div class="vf-col">
-        <p class="vf-label font-mono">The agent’s answer</p>
-        <div class="vf-claims">
-          {r.claims.map((c) => (
-            <button type="button" class="vf-claim" data-cite={c.src} data-ok={String(c.ok)}>
-              <span>{c.t}</span><span class="vf-mark font-mono"></span>
-            </button>
-          ))}
-        </div>
-      </div>
-      <p class="vf-why" hidden>{r.why}</p>
+    <div class="vf-round" hidden={i > 0}>
+      <p class="vf-source"><span class="sr-only">Source: </span>{r.before}<span class="vf-hot">{r.hot}</span>{r.after}</p>
+      <p class="vf-answer" role="group" aria-label="The AI’s summary">
+        {r.words.map((w) => <><button type="button" class="vf-word" data-fix={w.fix}>{w.t}</button>{w.tail}{' '}</>)}
+      </p>
     </div>
   ))}
   <div class="vf-foot">
-    <p class="vf-say" id="vf-say" aria-live="polite">Round 1 of {rounds.length}</p>
-    <button type="button" class="vf-next font-mono" id="vf-next" hidden>Next round <span aria-hidden="true">→</span></button>
+    <p class="vf-say" id="vf-say" aria-live="polite">1 of {rounds.length}</p>
+    <button type="button" class="vf-next font-mono" id="vf-next" hidden>Next</button>
   </div>
 </div>
 
@@ -71,72 +40,61 @@ const rounds = [
   const root = document.getElementById('verifier')!;
   const say = document.getElementById('vf-say')!, next = document.getElementById('vf-next') as HTMLButtonElement;
   const rounds = [...root.querySelectorAll<HTMLElement>('.vf-round')];
-  let at = 0, caught = 0, t0 = 0;
-
-  // The clock starts when the game is actually on screen.
-  new IntersectionObserver(([e], io) => { if (e.isIntersecting) { t0 = performance.now(); io.disconnect(); } }, { threshold: 0.6 }).observe(root);
+  let at = 0, tries = 0, clean = 0;
 
   root.addEventListener('click', (ev) => {
-    const claim = (ev.target as Element).closest<HTMLElement>('.vf-claim');
-    if (!claim || claim.hasAttribute('aria-disabled')) return;
-    const round = rounds[at], right = claim.dataset.ok === 'false', secs = ((performance.now() - (t0 || performance.now())) / 1000).toFixed(1);
-    if (right) caught++;
-    for (const c of round.querySelectorAll<HTMLElement>('.vf-claim')) {
-      const bad = c.dataset.ok === 'false';
-      c.setAttribute('aria-disabled', 'true');
-      c.classList.add(bad ? 'is-bad' : 'is-ok');
-      c.querySelector('.vf-mark')!.textContent = `${bad ? 'Not in' : 'See'} line ${Number(c.dataset.cite) + 1}`;
-      if (bad) round.querySelectorAll('.vf-source li')[Number(c.dataset.cite)].classList.add('is-hot');
+    const word = (ev.target as Element).closest<HTMLElement>('.vf-word');
+    const round = rounds[at];
+    if (!word || round.classList.contains('is-done')) return;
+    tries++;
+    if (!word.dataset.fix) {
+      word.classList.add('is-fine');
+      say.textContent = `“${word.textContent!.replace(/[.,]$/, '')}” checks out. Look again.`;
+      return;
     }
+    if (tries === 1) clean++;
+    round.classList.add('is-done');
+    const fix = document.createElement('ins');
+    fix.textContent = word.dataset.fix;
+    word.after(' ', fix);
     const last = at === rounds.length - 1;
-    say.textContent = `${right ? `Caught in ${secs} s.` : 'That one checks out. The marked one doesn’t.'} ${round.querySelector('.vf-why')!.textContent}${last ? ` You caught ${caught} of ${rounds.length}. I build software that does this check on every answer.` : ''}`;
+    say.textContent = `${tries === 1 ? 'Caught it first try.' : `Caught it in ${tries} tries.`}${last ? ` ${clean} of ${rounds.length} were first try. My finance agent has a checker that does this for every number.` : ''}`;
+    next.textContent = last ? 'Play again' : 'Next';
     next.hidden = false;
-    next.textContent = last ? 'Play again' : 'Next round →';
   });
   next.addEventListener('click', () => {
     if (at === rounds.length - 1) {
-      caught = 0;
-      root.querySelectorAll('.is-bad, .is-ok, .is-hot').forEach((e) => { e.classList.remove('is-bad', 'is-ok', 'is-hot'); e.removeAttribute('aria-disabled'); });
-      root.querySelectorAll('.vf-mark').forEach((m) => { m.textContent = ''; });
+      clean = 0;
+      rounds.forEach((r) => { r.classList.remove('is-done'); r.querySelectorAll('ins').forEach((e) => e.remove()); r.querySelectorAll('.is-fine').forEach((e) => e.classList.remove('is-fine')); });
     }
-    at = (at + 1) % rounds.length;
+    at = (at + 1) % rounds.length; tries = 0;
     rounds.forEach((r, i) => { r.hidden = i !== at; });
-    say.textContent = `Round ${at + 1} of ${rounds.length}`;
-    next.hidden = true; t0 = performance.now();
-    rounds[at].querySelector<HTMLElement>('.vf-claim')!.focus({ preventScroll: true });
+    say.textContent = `${at + 1} of ${rounds.length}`;
+    next.hidden = true;
+    rounds[at].querySelector<HTMLElement>('.vf-word')!.focus({ preventScroll: true });
   });
 </script>
 
 <style>
-  .vf { display: none; margin-block: clamp(var(--space-8), 5vw, var(--space-16)); padding: clamp(var(--space-6), 3vw, var(--space-12)); background: var(--bg-surface); border: 1px solid var(--border-color); }
+  .vf { display: none; margin-top: clamp(var(--space-12), 7vw, var(--space-20)); }
   :global(html.js) .vf { display: block; }
-  .vf-head { display: grid; gap: var(--space-3) var(--space-8); margin-bottom: var(--space-8); }
-  @media (min-width: 900px) { .vf-head { grid-template-columns: 1fr 1fr; align-items: end; } }
-  .vf-title { font-size: clamp(2rem, 4.5vw, 3.5rem); font-weight: 700; line-height: 1; letter-spacing: -0.03em; }
-  .vf-intro { color: var(--text-secondary); line-height: 1.6; max-width: 46ch; }
-  .vf-round:not([hidden]) { display: grid; gap: var(--space-6) var(--space-8); }
-  @media (min-width: 900px) { .vf-round:not([hidden]) { grid-template-columns: 1fr 1fr; } }
-  .vf-label { font-size: 0.8125rem; letter-spacing: 0.06em; color: var(--text-secondary); margin-bottom: var(--space-3); }
-  .vf-source { margin: 0; padding: 0; list-style: none; counter-reset: l; border-top: 2px solid var(--text-primary); }
-  .vf-source li { counter-increment: l; display: grid; grid-template-columns: 2rem 1fr; padding: 14px 0; min-height: 58px; align-items: center; border-bottom: 1px solid var(--border-color); line-height: 1.45; transition: background var(--dur-base) var(--ease-out), padding var(--dur-base) var(--ease-out); }
-  .vf-source li::before { content: counter(l); font-family: 'JetBrains Mono', monospace; font-size: 0.875rem; color: var(--text-tertiary); }
-  .vf-source li.is-hot { background: #fff; color: #0a0a0a; padding-left: 12px; }
-  .vf-source li.is-hot::before { color: #0a0a0a; }
-  .vf-claims { display: grid; gap: 8px; }
-  .vf-claim {
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px var(--space-4); min-height: 58px; padding: 10px 16px; text-align: left; font: inherit; line-height: 1.4;
-    color: var(--text-primary); background: var(--bg-base); border: 1px solid var(--border-color); cursor: pointer;
-    transition: border-color var(--dur-fast) var(--ease-out), background var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out);
-  }
-  .vf-claim:not([aria-disabled]):hover { border-color: var(--accent); transform: translateX(6px); }
-  .vf-claim[aria-disabled] { cursor: default; }
-  .vf-claim.is-bad { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .vf-claim.is-bad span:first-child { text-decoration: line-through; text-decoration-thickness: 2px; }
-  .vf-claim.is-ok { color: var(--text-secondary); }
-  .vf-mark { font-size: 0.8125rem; }
-  .vf-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4) var(--space-8); margin-top: var(--space-6); min-height: 48px; }
-  .vf-say { flex: 1 1 18rem; max-width: 62ch; line-height: 1.55; }
-  .vf-next { min-height: 48px; padding: 0 var(--space-6); font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #0a0a0a; background: #fff; border: 0; cursor: pointer; transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
-  .vf-next:hover { background: var(--accent); color: #fff; }
+  .vf-title { font-size: clamp(1.6rem, 1.1rem + 1.9vw, 2.6rem); line-height: 1.1; letter-spacing: -0.015em; margin-bottom: var(--space-2); }
+  .vf-intro { color: var(--text-secondary); margin-bottom: var(--space-6); }
+  /* The source is a sheet of paper; the answer is written under it. */
+  .vf-source { background: #fff; color: #0a0a0a; padding: var(--space-4) var(--space-6); font-size: 1.125rem; line-height: 1.6; }
+  .vf-hot { transition: background var(--dur-base) var(--ease-out); }
+  .is-done .vf-hot { background: #ffc2cc; }
+  .vf-answer { min-height: 4.2em; padding: var(--space-6); background: var(--bg-surface); font-size: clamp(1.5rem, 1rem + 2.2vw, 2.5rem); font-weight: 700; line-height: 1.5; letter-spacing: -0.01em; }
+  .vf-word { padding: 0 0.06em; margin: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer; transition: color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out); }
+  .vf-round:not(.is-done) .vf-word:hover { background: var(--accent); color: #fff; }
+  .vf-word.is-fine { color: var(--text-tertiary); }
+  .is-done .vf-word { cursor: default; }
+  .is-done .vf-word[data-fix] { color: var(--text-tertiary); text-decoration: line-through; text-decoration-color: var(--accent-bri); text-decoration-thickness: 0.09em; }
+  .vf-answer :global(ins) { display: inline-block; color: var(--accent-text); text-decoration: none; transform: rotate(-3deg); animation: vf-ins 360ms var(--ease-out); }
+  @keyframes vf-ins { from { opacity: 0; transform: translateY(-0.5em) rotate(6deg); } }
+  .vf-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-6); min-height: 48px; margin-top: var(--space-4); }
+  .vf-say { color: var(--text-secondary); max-width: 60ch; }
+  .vf-next { min-height: 48px; padding: 0 var(--space-6); font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #fff; background: var(--accent); border: 0; cursor: pointer; transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
+  .vf-next:hover { background: #fff; color: #0a0a0a; }
   @media print { .vf { display: none !important; } }
 </style>

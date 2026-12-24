@@ -97,29 +97,11 @@ collections:
             fields:
               - { name: lede, label: Lede (bold first sentence), widget: text }
               - { name: paragraphs, label: Paragraphs, widget: list, field: { name: p, label: Paragraph, widget: text } }
-              - name: stats
-                label: Stats (number strip under the lede)
-                widget: list
-                fields:
-                  - { name: value, label: Value shown, widget: string }
-                  - { name: label, label: Label, widget: string }
-                  - { name: counter, label: Count-up number (optional), widget: number, required: false, value_type: int }
           - name: work
             label: Work section
             widget: object
             fields:
-              - { name: eyebrow, label: Eyebrow, widget: string }
               - { name: lede, label: Lede, widget: text }
-              - { name: body, label: Body paragraph, widget: text }
-              - { name: methodEyebrow, label: Method band eyebrow, widget: string }
-              - name: method
-                label: Method steps (How I build)
-                widget: list
-                fields:
-                  - { name: title, label: Step title, widget: string }
-                  - { name: proof, label: Where it shows (one line), widget: text }
-                  - { name: results, label: Result numbers it links to (1 = first tile), widget: list, field: { name: n, label: Result number, widget: number, value_type: int } }
-              - { name: domains, label: Domain tags, widget: list }
               - name: capabilities
                 label: Capability tiles
                 widget: list
@@ -145,7 +127,6 @@ collections:
               - { name: ctaText, label: CTA text, widget: text }
               - { name: ctaPrimary, label: CTA primary button, widget: string }
               - { name: ctaSubject, label: CTA email subject, widget: string }
-              - { name: ctaSecondary, label: CTA secondary button, widget: string }
           - name: skills
             label: Skills
             widget: object
@@ -168,8 +149,7 @@ collections:
             label: Footer / contact
             widget: object
             fields:
-              - { name: eyebrow, label: Eyebrow, widget: string }
-              - { name: title, label: Title (use _ for the accent underscore), widget: string }
+              - { name: title, label: Title, widget: string }
               - { name: copy, label: Copy, widget: text }
               - { name: cta, label: Button, widget: string }
               - { name: mailSubject, label: Prefilled email subject, widget: string }

@@ -54,40 +54,24 @@ export interface CapabilityCompare {
   better: string;
 }
 
-/** One step of the "How I build" band. `results` are 1-based indexes into capabilities. */
-export interface MethodStep { title: string; proof: string; results: number[] }
-
 export interface SkillGroup { title: string; items: string[]; note?: string }
-
-export interface Stat {
-  value: string;
-  label: string;
-  /** When set, the number counts up on scroll (data-counter). */
-  counter?: number;
-}
 
 /** Shape of src/data/content.json. Keep in sync with public/admin/config.yml. */
 export interface SiteContent {
   hero: { status: string; subtitle: string; ctaPrimary: string; ctaSecondary: string };
   /** Marquee bar items; the last one is rendered in the accent colour. */
   marquee: string[];
-  about: { lede: string; paragraphs: string[]; stats: Stat[] };
+  about: { lede: string; paragraphs: string[] };
   work: {
-    eyebrow: string;
     lede: string;
-    body: string;
-    methodEyebrow: string;
-    method: MethodStep[];
-    domains: string[];
     capabilities: Capability[];
     ctaEyebrow: string;
     ctaText: string;
     ctaPrimary: string;
     ctaSubject: string;
-    ctaSecondary: string;
   };
   skills: { primary: SkillGroup[]; secondary: SkillGroup[] };
-  contact: { eyebrow: string; title: string; copy: string; cta: string; mailSubject: string; mailBody: string };
+  contact: { title: string; copy: string; cta: string; mailSubject: string; mailBody: string };
   now: {
     updated: string;
     location: string;
@@ -100,8 +84,6 @@ export interface SiteContent {
 }
 
 export const CONTENT: SiteContent = content;
-
-export const PUBLIC_DOMAINS: string[] = CONTENT.work.domains;
 
 /** Anonymised, real numbers. Institution / dataset / project names omitted on purpose. */
 export const PUBLIC_CAPABILITIES: Capability[] = CONTENT.work.capabilities;
@@ -233,9 +215,6 @@ export const PRIVATE_EXPERIENCE: Experience[] = [
     stack: ['R', 'bibliometrix'],
   },
 ];
-
-/** Aggregate count shown on the home page ("08+ roles & research projects"). */
-export const roleCount = PRIVATE_EXPERIENCE.length;
 
 export interface Project {
   title: string;

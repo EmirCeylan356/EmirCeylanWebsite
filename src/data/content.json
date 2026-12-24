@@ -1,90 +1,35 @@
 {
   "hero": {
-    "status": "SYS_ID: EC_2027 — ISTANBUL / TR — ONLINE",
-    "subtitle": "Applied AI — LLM agents — CS '27",
-    "ctaPrimary": "What I do",
+    "status": "Istanbul. Open to work.",
+    "subtitle": "Applied AI and LLM agents",
+    "ctaPrimary": "See my work",
     "ctaSecondary": "Contact"
   },
   "marquee": [
     "LLM agents",
-    "Evaluation & verification",
-    "ML on real-world data",
+    "Evaluation",
     "Medical AI",
-    "Full-stack (Django)",
-    "Hackathon builder & organiser",
-    "Artist"
+    "Finance",
+    "Law",
+    "Full-stack",
+    "Hackathons",
+    "Oil paint"
   ],
   "about": {
-    "lede": "I'm a Computer Science student at {university}, class of {gradYear}, and I build applied AI systems and the evaluation that keeps them honest.",
+    "lede": "I'm a computer science student at {university}, class of {gradYear}. I build AI systems and the tests that check them.",
     "paragraphs": [
-      "I started in medical AI: a clinical mortality-prediction model built during a research internship abroad, research on explainable AI, and a surgical-video benchmark. That work taught me to build for settings where mistakes are expensive. Verify every output, calibrate the model, abstain when unsure, and keep safety-critical logic in code rather than in the model.",
-      "Now I apply the same habit across domains: an LLM agent for financial analysis, legal-risk scoring, multi-agent clinical triage, a receivables marketplace built at a DeFi hackathon, and a full-stack system that a real school runs on every day. Healthcare is still one domain I work in, but it no longer defines what I do. I also help organise hackathons and work as a learning assistant in data science.",
-      "Outside of code I draw, edit photo and video, and tattoo, which keeps me thinking visually about technical problems."
-    ],
-    "stats": [
-      {
-        "value": "2027",
-        "label": "EXPECTED GRAD",
-        "counter": 2027
-      },
-      {
-        "value": "4",
-        "label": "HACKATHON BUILDS",
-        "counter": 4
-      }
+      "I started in medical AI, where mistakes are expensive. That taught me to verify every output and to let a model abstain when it's unsure.",
+      "Now I do the same work in finance, law and software. I also help organise hackathons. Away from code I draw, edit photo and video, and tattoo."
     ]
   },
   "work": {
-    "body": "Concretely: I design agent pipelines where the model plans and something independent checks it, ground every answer in a quote or a citation, keep the safety-critical rules in code, and evaluate with tests written before the results exist. Underneath that is classical ML done carefully (leakage-safe validation, calibration, SHAP) and enough full-stack (Django, PostgreSQL, Docker) to ship the system around the model to real users.",
-    "methodEyebrow": "HOW I BUILD",
-    "method": [
-      {
-        "title": "The model plans, something independent checks it",
-        "proof": "An independent verifier re-derives every published number.",
-        "results": [
-          1
-        ]
-      },
-      {
-        "title": "Every answer grounded in a quote or a citation",
-        "proof": "Each risky phrase is quoted and matched to a real enforcement precedent.",
-        "results": [
-          3,
-          4
-        ]
-      },
-      {
-        "title": "Safety-critical rules in code, not in the model",
-        "proof": "35 red flags are gated in code, so a hallucinated symptom can’t fire the emergency gate.",
-        "results": [
-          2
-        ]
-      },
-      {
-        "title": "Tests written before the results exist",
-        "proof": "A pre-registered evaluation; numbers only once they’re measured.",
-        "results": [
-          2
-        ]
-      }
-    ],
-    "ctaSecondary": "Contact",
-    "eyebrow": "WHAT I ACTUALLY DO",
-    "domains": [
-      "LLM agents",
-      "Evaluation",
-      "Clinical ML",
-      "Finance",
-      "Legal tech",
-      "Full-stack"
-    ],
-    "ctaPrimary": "Request full history",
+    "ctaPrimary": "Ask for it",
     "capabilities": [
       {
         "label": "Verified finance agent",
         "metric": "34→12",
-        "unit": "s per question",
-        "description": "Turkish-language analysis agent over ~54k national banking time series. The LLM plans and picks tools but never computes; an independent verifier re-derives every published number. Our offline test harness traced the latency to the planner, and one model swap cut a typical answer from 34 s to 12 s.",
+        "unit": "seconds per question",
+        "description": "Answers questions in Turkish over about 54,000 national banking time series. The LLM picks the tools but never computes, and an independent verifier re-derives every number.",
         "stack": "LangGraph · open-weights LLM · structured outputs",
         "compare": {
           "before": 34,
@@ -99,28 +44,28 @@
         "label": "Clinical multi-agent assistant",
         "metric": "35",
         "unit": "red flags, gated in code",
-        "description": "Prepares a case for a clinician (intake, urgency with guideline citations, a note check) and never diagnoses. Every extracted symptom must quote the patient verbatim, so a hallucinated symptom can't fire the emergency gate. In progress; numbers once they're measured.",
+        "description": "Prepares a case for a clinician and never diagnoses. Every symptom it extracts must quote the patient word for word. Still in progress.",
         "stack": "Claude API · orchestrator–workers · 70 tests"
       },
       {
         "label": "Legal-risk scorer",
         "metric": "2nd",
         "unit": "place · ₺20k seed",
-        "description": "LLM pipeline that flags greenwashing risk in sustainability reports: it quotes each risky phrase, matches it to a real enforcement precedent and cites the EU regulation it touches. Falls back to keywords when the model is down.",
+        "description": "Finds greenwashing risk in sustainability reports. It quotes each risky phrase and matches it to a real enforcement case.",
         "stack": "LLM · JSON outputs · PDF/DOCX extraction"
       },
       {
         "label": "Receivables marketplace",
         "metric": "3",
         "unit": "days · 150 contract tests",
-        "description": "B2B marketplace on our own blockchain, built at a DeFi hackathon by a team new to smart contracts. I led the build by directing AI coding agents in parallel. Includes an MCP server that cites the on-chain block behind every answer and refuses to move money.",
+        "description": "A B2B marketplace on our own blockchain, built at a DeFi hackathon by a team new to smart contracts. I led the build by directing AI coding agents in parallel.",
         "stack": "Smart contracts · MCP · AI coding agents"
       },
       {
         "label": "Clinical risk model",
         "metric": "0.898",
         "unit": "AUROC",
-        "description": "Calibrated 30-day post-discharge mortality model for patients over 70, trained on 172k hospital admissions from ~22.5 GB of raw health records. Beat the standard clinical score by +0.125 AUROC under grouped cross-validation.",
+        "description": "Predicts 30-day mortality after discharge for patients over 70. Trained on 172,000 hospital admissions.",
         "stack": "XGBoost · DuckDB · polars · SHAP · TRIPOD+AI",
         "compare": {
           "before": 0.773,
@@ -135,14 +80,14 @@
         "label": "School information system",
         "metric": "~500",
         "unit": "students, in production",
-        "description": "Replaced Word files at a dance and music school: 18+ entities, family billing on a ledger with oldest-first allocation, role-based access and a full audit trail to protect minors' data. I maintain it remotely and ship in iterations.",
+        "description": "Replaced Word files at a dance and music school. It handles family billing, access by role and a full audit trail, and I maintain it remotely.",
         "stack": "Django · DRF · PostgreSQL · Docker · 100+ tests"
       },
       {
         "label": "Genetic variant classifier",
         "metric": "97.3",
         "unit": "% accuracy · 0.98 MCC",
-        "description": "Pathogenicity classifier for a rare inherited bone disorder, built on 25 disease-specific features. On shared variants it beat a widely used generic tool on MCC (0.98 vs 0.61) and specificity.",
+        "description": "Tells harmful gene variants from harmless ones for a rare inherited bone disorder.",
         "stack": "Random Forest · scikit-learn · 5-fold CV",
         "compare": {
           "before": 0.61,
@@ -157,14 +102,14 @@
         "label": "Materials ML",
         "metric": "0.92",
         "unit": "test R²",
-        "description": "Benchmarked seven model families on 368 shape-memory-alloy records for three implant properties, and reproduced a published neural network for nickel-ion release.",
+        "description": "Compared seven model families on 368 shape-memory-alloy records, and reproduced a published neural network for nickel-ion release.",
         "stack": "scikit-learn · XGBoost · neural nets"
       }
     ],
-    "ctaEyebrow": "FULL HISTORY ON REQUEST",
-    "lede": "Applied AI: LLM agents that show their work, evaluation that catches them when they don't, and machine learning on messy real-world data.",
+    "ctaEyebrow": "Want the full history?",
+    "lede": "Selected projects, by result. Employers and project names are left out on purpose.",
     "ctaSubject": "Full work history request",
-    "ctaText": "I keep the detailed list of roles, projects and metrics off the public site on purpose. If you're hiring or supervising, ask and I'll send the full page plus a CV."
+    "ctaText": "If you're hiring or supervising, ask and I'll send the whole list with names, plus a CV."
   },
   "skills": {
     "primary": [
@@ -275,9 +220,8 @@
     ]
   },
   "contact": {
-    "eyebrow": "04 / CONTACT",
-    "title": "LET'S_TALK",
-    "copy": "I'm looking for applied AI, ML or software roles I can hold alongside my senior year, in Istanbul or remote. If you're hiring, supervising research, or want the full work history, email me. I reply to everything that isn't spam.",
+    "title": "Contact",
+    "copy": "I'm looking for an applied AI, ML or software role I can hold alongside my senior year, in Istanbul or remote. I reply to everything that isn't spam.",
     "cta": "Email me",
     "mailSubject": "Hello from your website",
     "mailBody": "Hi Emir,\n\nI found your site and wanted to get in touch about ...\n\n"

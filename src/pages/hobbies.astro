@@ -10,14 +10,8 @@ import TravelGlobe from '../components/TravelGlobe.astro';
 import { COUNTRIES } from '../data/countries';
 import { FEATURES } from '../lib/site';
 
-// Redesign 2026-12-08 (emir-frontend kit, Sprint tier; tabs → scrolling bands):
-//   VOICE   Emir, first person, relaxed; to anyone curious after the work page
-//   IDEA    the person off the clock: paintings first, then sport, chess and books, travel
-//   PICTURE the paintings themselves, and a globe drawn from the real country list
-//   COLOUR  site theme (crimson on near-black); one accent ground, the visitor-gallery close
-//   TYPE    Space Grotesk for headings and big numbers, JetBrains Mono for labels
-//   LAYOUT  index strip (kit "readout") → art → sport (kit "steps") → think (kit "split")
-//           → travel (globe + ledger) → accent close
+// Layout: every section uses .sec-grid from global.css (title left, one text line right). The
+// gallery wall and the globe are the only things that go wider.
 
 // ── Paintings live in src/assets/paintings and go through astro:assets ───────
 const imageModules = import.meta.glob<{ default: ImageMetadata }>('../assets/paintings/*.{jpg,jpeg,png}', { eager: true });
@@ -61,36 +55,26 @@ const lightboxData = await Promise.all(
 );
 const lightboxJson = JSON.stringify(lightboxData).replace(/</g, '\\u003c');
 
-// ── SPORT ─────────────────────────────────────────────────────────────────────
-const practices = [
-  { name: 'BJJ', tag: 'Casual', copy: 'Trained formally for about a month and a half. These days I mostly roll casually with friends when it comes up.' },
-  { name: 'Archery', tag: 'Certified', copy: 'Earned a certificate and competed in a few tournaments back in middle school.' },
-  { name: 'Conditioning', tag: 'Daily', copy: 'Strength and endurance work that supports everything else. Consistency over intensity. The goal is showing up tomorrow.' },
+const sports = [
+  { name: 'Conditioning', copy: 'Strength and endurance, every day.' },
+  { name: 'Brazilian jiu-jitsu', copy: 'I trained formally for about a month and a half. These days I roll with friends when it comes up.' },
+  { name: 'Archery', copy: 'A certificate and a few tournaments, back in middle school.' },
 ];
 
-// ── THINK ─────────────────────────────────────────────────────────────────────
 const books = [
-  { n: 'I', title: 'Crime and Punishment', author: 'Fyodor Dostoevsky', note: 'A man who convinces himself his own logic is airtight, then watches it collapse under the weight of what he can’t reason away. The most honest book about arrogance I’ve read.' },
-  { n: 'II', title: 'Sapiens', author: 'Yuval Noah Harari', note: 'Useful for putting everything in context. The agricultural revolution as the greatest con in human history is a framing I think about more than I expected when I first read it.' },
-  { n: 'III', title: 'The Origin of Species', author: 'Charles Darwin', note: 'Still astonishing that one person observed this much and made it cohere. The argument builds so carefully that by the time you reach the conclusion, it already feels inevitable.' },
+  { title: 'Crime and Punishment', author: 'Fyodor Dostoevsky', note: 'A man convinces himself his logic is airtight, then watches it collapse. The most honest book about arrogance I’ve read.' },
+  { title: 'Sapiens', author: 'Yuval Noah Harari', note: 'It calls the agricultural revolution the greatest con in history. I think about that more than I expected to.' },
+  { title: 'The Origin of Species', author: 'Charles Darwin', note: 'It still astonishes me that one person observed this much and made it cohere.' },
 ];
 
-// ── TRAVELS ───────────────────────────────────────────────────────────────────
-// Country list and trivia: src/data/countries.ts.
 const countryCount = COUNTRIES.length;
 const pad = (n: number) => String(n).padStart(2, '0');
-
-const index = [
-  { href: '#art', n: '01', label: 'Art', value: total, unit: 'pieces in the gallery' },
-  { href: '#sport', n: '02', label: 'Sport', value: practices.length, unit: 'practices kept up' },
-  { href: '#think', n: '03', label: 'Think', value: 1700, unit: 'Elo, rapid chess' },
-  { href: '#travels', n: '04', label: 'Travel', value: countryCount, unit: 'countries visited' },
-];
+const index = [['art', 'Art'], ['chess', 'Chess'], ['travels', 'Travels'], ['sport', 'Sport'], ['books', 'Books']];
 ---
 
 <Layout
   title="Hobbies"
-  description={`What Emir Ceylan does off the clock: jiu-jitsu, archery and conditioning, a gallery of ${total} drawings and paintings, chess and books, and ${countryCount} countries visited.`}
+  description={`What Emir Ceylan does off the clock: drawing and painting, a daily chess puzzle, ${countryCount} countries on a globe, sport and books.`}
   ogImage="/og/hobbies.png"
 >
   <Header />
@@ -100,59 +84,26 @@ const index = [
     <!-- ═══ INTRO — headline + index strip ════════════════════════════════════ -->
     <section class="hb-intro" aria-labelledby="hb-title">
       <div class="wrap">
-        <p class="eyebrow font-mono hb-kicker">Off the clock</p>
         <h1 id="hb-title" class="hb-title kinetic-text">
           <span class="sr-only">Hobbies</span>
           <span class="hb-title-text" aria-hidden="true" data-scramble="HOBBIES">HOBBIES</span>
         </h1>
-        <nav class="hb-index" aria-label="On this page" data-reveal-stagger>
-          {index.map((it) => (
-            <a class="hb-index-item" href={it.href}>
-              <span class="hb-index-top font-mono"><span>{it.n}</span><span>{it.label} <span aria-hidden="true">↓</span></span></span>
-              <span class="hb-index-num" data-counter={it.value}>{it.value}</span>
-              <span class="hb-index-unit font-mono">{it.unit}</span>
-            </a>
-          ))}
+        <nav class="hb-index" aria-label="On this page">
+          {index.map(([id, label]) => <a href={`#${id}`}>{label}</a>)}
         </nav>
       </div>
     </section>
 
-    <!-- ═══ 01 ART ═══════════════════════════════════════════════════════════ -->
-    <section id="art" class="hb-band art-band" aria-labelledby="art-heading">
-      <div class="wrap">
-        <div class="section-head" data-reveal>
-          <p class="eyebrow font-mono">01 /</p>
-          <h2 id="art-heading" class="section-title kinetic-text">ART</h2>
-          <div class="rule" aria-hidden="true"></div>
-          <span class="section-count font-mono" data-counter={total} data-prefix="/" data-pad="2">/{pad(total)}</span>
-        </div>
-
-        <div class="art-intro">
-          <div class="art-copy" data-reveal>
-            <p class="eyebrow font-mono">The studio</p>
-            <h3 class="band-sub">Oil painting</h3>
-            <p class="body-copy">
-              I've been painting with oils since I was a teenager. There's something about a medium that dries slowly and demands commitment — you can't undo a stroke, you can only paint over it, and you carry every previous decision forward.
-            </p>
-            <p class="body-copy">
-              Most of my work starts without a clear plan. I mix a color that feels right, make a mark, and respond to it. The discipline is in resisting the urge to over-explain — in painting, too much intention usually kills the thing you were trying to make.
-            </p>
-            <p class="body-copy">
-              I work across oil, acrylic, charcoal, and mixed media. The gallery below is the work that made it past my own editing.
-            </p>
-          </div>
-          <dl class="readout" data-reveal-stagger>
-            <div><dt class="font-mono">Pieces in gallery</dt><dd class="readout-num is-accent">{total}</dd></div>
-            <div><dt class="font-mono">Primary medium</dt><dd class="readout-num">OIL</dd></div>
-            <div><dt class="font-mono">Active period</dt><dd class="readout-num is-muted">2020–</dd></div>
-          </dl>
+    <section id="art" class="sec art-band" aria-labelledby="art-heading">
+      <div class="sec-grid">
+        <h2 id="art-heading" class="section-title kinetic-text">Art</h2>
+        <div class="sec-body" data-reveal>
+          <p class="sec-text">I’ve painted with oils since I was a teenager. I also use acrylic, charcoal and mixed media. Most of it starts without a plan: I mix a colour that feels right, make a mark and respond to it.</p>
         </div>
       </div>
 
       <!-- Gallery: full-bleed wall -->
-      <div class="wrap">
-        <p class="gallery-hint font-mono" id="art-hint">← Drag or scroll to explore · open a piece to view it →</p>
-      </div>
+      <p class="sr-only" id="art-hint">Drag or scroll to explore. Open a piece to see it large.</p>
       <div id="art-viewport" class="art-viewport" tabindex="0" role="region" aria-label="Painting gallery, scrolls horizontally" aria-describedby="art-hint">
         <div id="art-bg" class="art-bg-grid" aria-hidden="true"></div>
 
@@ -209,97 +160,41 @@ const index = [
       </div>
     </section>
 
-    <!-- ═══ 02 SPORT ═════════════════════════════════════════════════════════ -->
-    <section id="sport" class="hb-band" aria-labelledby="sport-heading">
-      <div class="wrap">
-        <div class="section-head" data-reveal>
-          <p class="eyebrow font-mono">02 /</p>
-          <h2 id="sport-heading" class="section-title kinetic-text">SPORT</h2>
-          <div class="rule" aria-hidden="true"></div>
-          <span class="section-count font-mono" data-counter={practices.length} data-prefix="/" data-pad="2">/{pad(practices.length)}</span>
-        </div>
-
-        <div class="sport-grid">
-          <div class="sport-copy" data-reveal>
-            <p class="eyebrow font-mono">Physical practice</p>
-            <p class="body-copy lead-copy">
-              None of this is professional — it's the physical stuff I've picked up along the way and kept around in some form.
-            </p>
-            <p class="body-copy">
-              I trained Brazilian Jiu-Jitsu formally for a short stretch and still roll with friends now and then. Archery goes back further, to middle school. Conditioning is the daily baseline that keeps everything else moving.
-            </p>
-          </div>
-          <ol class="practice-list" data-reveal-stagger>
-            {practices.map((p, i) => (
-              <li class="practice">
-                <span class="practice-n font-mono" aria-hidden="true">{pad(i + 1)}</span>
-                <div class="practice-main">
-                  <div class="practice-head">
-                    <h3 class="practice-name">{p.name}</h3>
-                    <span class="practice-tag font-mono">{p.tag}</span>
-                  </div>
-                  <p class="practice-copy">{p.copy}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </div>
-    </section>
-
-    <!-- ═══ 03 THINK — split band: chess | books ═════════════════════════════ -->
-    <section id="think" class="hb-band think-band" aria-labelledby="think-heading">
-      <div class="wrap">
-        <div class="section-head" data-reveal>
-          <p class="eyebrow font-mono">03 /</p>
-          <h2 id="think-heading" class="section-title kinetic-text">THINK</h2>
-          <div class="rule" aria-hidden="true"></div>
-          <span class="section-count font-mono">/{pad(1 + books.length)}</span>
-        </div>
-        <p class="eyebrow font-mono think-kicker">Curiosity &amp; strategy</p>
-      </div>
-
-      <div class="wrap split">
-        <div class="split-a" data-reveal>
-          <h3 class="split-title font-mono">Chess</h3>
-          <p class="chess-rating"><span class="chess-num" data-counter="1700">1700</span><span class="chess-unit font-mono">Elo — rapid</span></p>
-          <p class="body-copy">
-            I've been playing chess seriously for a few years. At 1700 I'm comfortable with most tactical patterns — the gap now is not calculation, it's judgment about when to exchange pieces and when to keep the tension.
-          </p>
-          <p class="body-copy">
-            I study endgames more than openings. Openings are memorized — endgames are understood. That distinction matters.
-          </p>
+    <section id="chess" class="sec" aria-labelledby="chess-heading">
+      <div class="sec-grid">
+        <h2 id="chess-heading" class="section-title kinetic-text">Chess</h2>
+        <div class="sec-body">
+          <p class="sec-text" data-reveal>I’m around 1700 in rapid, and I study endgames more than openings.<span class="js-only"> There’s a new puzzle here every day.</span></p>
           <ChessPuzzle />
         </div>
-        <div class="split-b" data-reveal>
-          <h3 class="split-title font-mono">Currently reading / have read</h3>
-          <ol class="book-list">
-            {books.map((b) => (
-              <li class="book">
-                <span class="book-num" aria-hidden="true">{b.n}.</span>
-                <div>
-                  <h4 class="book-title">{b.title}</h4>
-                  <p class="book-author font-mono">{b.author}</p>
-                  <p class="book-note">{b.note}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </div>
       </div>
     </section>
 
-    <!-- ═══ 04 TRAVELS — map + ledger ════════════════════════════════════════ -->
-    <section id="travels" class="hb-band travels" aria-labelledby="travels-heading">
-      <div class="wrap">
-        <div class="section-head" data-reveal>
-          <p class="eyebrow font-mono">04 /</p>
-          <h2 id="travels-heading" class="section-title kinetic-text">TRAVELS</h2>
-          <div class="rule" aria-hidden="true"></div>
-          <span class="section-count font-mono" data-counter={countryCount} data-prefix="/" data-pad="2">/{pad(countryCount)}</span>
+    <section id="travels" class="sec" aria-labelledby="travels-heading">
+      <div class="sec-grid travels-top">
+        <h2 id="travels-heading" class="section-title kinetic-text">Travels</h2>
+        <div class="sec-body" data-reveal>
+          <p class="sec-text">I’ve been to {countryCount} countries.<span class="js-only"> Pick one on the globe and see how much you know about it.</span></p>
         </div>
+      </div>
+      <div class="wrap"><TravelGlobe /></div>
+    </section>
 
-        <TravelGlobe />
+    <section id="sport" class="sec" aria-labelledby="sport-heading">
+      <div class="sec-grid">
+        <h2 id="sport-heading" class="section-title kinetic-text">Sport</h2>
+        <ul class="sec-body sec-rows" data-reveal>
+          {sports.map((p) => <li><h3>{p.name}</h3><p class="sec-text">{p.copy}</p></li>)}
+        </ul>
+      </div>
+    </section>
+
+    <section id="books" class="sec" aria-labelledby="books-heading">
+      <div class="sec-grid">
+        <h2 id="books-heading" class="section-title kinetic-text">Books</h2>
+        <ul class="sec-body sec-rows" data-reveal>
+          {books.map((b) => <li><h3>{b.title}</h3><p class="book-author">{b.author}</p><p class="sec-text">{b.note}</p></li>)}
+        </ul>
       </div>
     </section>
 
@@ -350,73 +245,27 @@ const index = [
   .accent { color: var(--accent); }
   .muted  { color: var(--text-secondary); }
 
-  /* ── Shared band + section head ──────────────────────────────────────────── */
-  .hb-band { padding-block: var(--section-y); border-top: 1px solid var(--border-color); position: relative; }
-  .section-head {
-    display: flex; align-items: flex-end; gap: var(--space-4);
-    margin-bottom: clamp(var(--space-8), 5vw, var(--space-12));
-    min-width: 0;
-  }
   .eyebrow { font-size: 0.8125rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--text-secondary); margin-bottom: var(--space-4); }
-  .section-head .eyebrow { align-self: center; margin: 0; white-space: nowrap; }
-  .section-title { font-size: clamp(2.5rem, 9vw, 4.5rem); font-weight: 900; color: var(--text-primary); flex-shrink: 0; }
-  .rule { flex: 1 1 auto; min-width: 12px; height: 1px; background: var(--border-color); align-self: center; }
-  .section-count { font-size: 1.25rem; font-weight: 900; color: var(--text-secondary); }
-  .body-copy { color: var(--text-secondary); line-height: 1.75; font-size: 1rem; max-width: 62ch; }
-  .body-copy + .body-copy { margin-top: var(--space-4); }
-  .lead-copy { color: var(--text-primary); font-size: 1.15rem; line-height: 1.6; }
   .label-copy { color: var(--text-secondary); letter-spacing: 0.1em; font-size: 0.8125rem; }
-  .band-sub { font-size: clamp(2rem, 4vw, 3rem); font-weight: 700; line-height: 1; letter-spacing: -0.02em; color: var(--accent); text-transform: uppercase; margin-bottom: var(--space-6); }
+  .js-only { display: none; }
+  :global(html.js) .js-only { display: inline; }
+  .travels-top { margin-bottom: var(--space-12); }
+  .book-author { color: var(--text-tertiary); margin-bottom: var(--space-2); }
 
-  /* ── Intro: headline + index strip (kit "readout") ───────────────────────── */
+  /* ── Intro: headline + index strip ───────────────────────── */
   .hb-intro { padding-block: clamp(var(--space-12), 8vw, var(--space-20)) clamp(var(--space-12), 6vw, var(--space-16)); position: relative; }
-  .hb-kicker { margin-bottom: var(--space-2); }
   .hb-title {
     font-size: clamp(4rem, 15vw, 12rem); font-weight: 700; line-height: 0.85; letter-spacing: -0.035em;
     color: var(--text-primary); margin-bottom: clamp(var(--space-8), 5vw, var(--space-12));
   }
   .hb-title-text { display: inline-block; white-space: nowrap; }
-  .hb-index {
-    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-    border-top: 2px solid var(--text-primary);
-  }
-  @media (min-width: 900px) { .hb-index { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-  .hb-index-item {
-    position: relative;
-    display: flex; flex-direction: column; gap: var(--space-2);
-    padding: var(--space-4) var(--space-4) var(--space-6) 0;
-    text-decoration: none; color: var(--text-primary);
-    border-bottom: 1px solid var(--border-color);
-  }
-  .hb-index-item:nth-child(even) { padding-left: var(--space-4); border-left: 1px solid var(--border-color); }
-  @media (min-width: 900px) {
-    .hb-index-item { border-bottom: 0; }
-    .hb-index-item + .hb-index-item { padding-left: var(--space-4); border-left: 1px solid var(--border-color); }
-  }
-  .hb-index-item::after {
-    content: ''; position: absolute; left: 0; right: 0; top: -2px; height: 2px;
-    background: var(--accent); transform: scaleX(0); transform-origin: left;
-    transition: transform var(--dur-base) var(--ease-out);
-  }
-  .hb-index-item:hover::after, .hb-index-item:focus-visible::after { transform: scaleX(1); }
-  .hb-index-top { display: flex; justify-content: space-between; gap: var(--space-2); font-size: 0.8125rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-secondary); }
-  .hb-index-item:hover .hb-index-top { color: var(--accent-text); }
-  .hb-index-num { font-size: clamp(2.5rem, 5vw, 4rem); font-weight: 700; line-height: 1; letter-spacing: -0.03em; color: var(--accent); font-variant-numeric: tabular-nums; }
-  .hb-index-unit { font-size: 0.8125rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-tertiary); }
+  .hb-index { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-8); }
+  .hb-index a { display: inline-flex; align-items: center; min-height: 44px; font-size: 1.25rem; font-weight: 700; color: var(--text-primary); text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 7px; transition: color var(--dur-fast) var(--ease-out); }
+  .hb-index a:hover { color: var(--accent-text); }
 
   /* ── Art ─────────────────────────────────────────────────────────────────── */
   .art-band { background: var(--bg-surface); }
-  .art-intro { display: grid; gap: var(--space-8); margin-bottom: clamp(var(--space-8), 5vw, var(--space-12)); }
-  @media (min-width: 900px) { .art-intro { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: var(--space-16); align-items: end; } }
-  .readout { display: grid; border-top: 2px solid var(--text-primary); margin: 0; }
-  .readout > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-4); padding: var(--space-4) 0; border-bottom: 1px solid var(--border-color); }
-  .readout dt { font-size: 0.8125rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-secondary); }
-  .readout dd { margin: 0; }
-  .readout-num { font-size: clamp(2rem, 3.5vw, 2.75rem); font-weight: 700; line-height: 1; letter-spacing: -0.02em; color: var(--text-primary); }
-  .readout-num.is-accent { color: var(--accent); }
-  .readout-num.is-muted { color: var(--text-secondary); }
-
-  .gallery-hint { font-size: 0.8125rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-secondary); margin-bottom: var(--space-2); text-wrap: balance; }
+  .art-band .sec-grid { margin-bottom: var(--space-8); }
 
   .art-viewport {
     position: relative;
@@ -540,53 +389,6 @@ const index = [
   .art-progress-rail { height: 1px; background: var(--border-color); margin-top: var(--space-4); }
   .art-progress { height: 100%; width: 0%; background: var(--accent); }
 
-  /* ── Sport (kit "steps", as a ruled list) ────────────────────────────────── */
-  .sport-grid { display: grid; gap: var(--space-8); }
-  @media (min-width: 900px) { .sport-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-16); } }
-  .practice-list { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--text-primary); }
-  .practice {
-    display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: var(--space-4);
-    padding: var(--space-6) 0;
-    border-bottom: 1px solid var(--border-color);
-  }
-  .practice-n { font-size: 0.875rem; color: var(--text-tertiary); letter-spacing: 0.08em; padding-top: 0.6rem; }
-  .practice-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin-bottom: var(--space-2); }
-  .practice-name { font-size: clamp(1.75rem, 3.5vw, 2.5rem); font-weight: 700; line-height: 1.05; letter-spacing: -0.02em; color: var(--text-primary); text-transform: uppercase; }
-  .practice-tag { font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent-text); border: 1px solid var(--accent-dim); padding: 3px 8px; }
-  .practice-copy { color: var(--text-secondary); line-height: 1.7; max-width: 58ch; }
-  .practice:hover .practice-name { color: var(--accent); }
-
-  /* ── Think (kit "split": full-bleed halves) ──────────────────────────────── */
-  .think-band { padding-bottom: 0; overflow-x: clip; }
-  .think-kicker { margin-top: calc(-1 * var(--space-6)); }
-  .split { display: grid; grid-template-columns: minmax(0, 1fr); }
-  .split > div { position: relative; isolation: isolate; padding-block: clamp(var(--space-12), 6vw, var(--space-16)); }
-  .split > div::before { content: ''; position: absolute; inset-block: 0; inset-inline: -100vw; z-index: -1; }
-  .split > .split-a::before { background: var(--bg-surface); border-top: 1px solid var(--border-color); }
-  .split > .split-b::before { background: var(--bg-base); border-top: 1px solid var(--border-color); }
-  @media (min-width: 900px) {
-    .split { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
-    .split-a { padding-right: var(--space-12); }
-    .split-b { padding-left: var(--space-12); }
-    .split > .split-a::before { inset-inline: -100vw 0; }
-    .split > .split-b::before { inset-inline: 0 -100vw; }
-  }
-  .split-title { font-size: 0.875rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-primary); margin-bottom: var(--space-6); }
-  .chess-rating { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.2em 0.6em; margin-bottom: var(--space-6); line-height: 0.9; }
-  .chess-num {
-    font-size: clamp(4.5rem, 10vw, 8rem); font-weight: 700; letter-spacing: -0.045em; color: var(--accent);
-    text-shadow: 0 0 24px rgba(196, 30, 58, 0.3), 0 0 60px rgba(196, 30, 58, 0.12);
-    font-variant-numeric: tabular-nums;
-  }
-  .chess-unit { font-size: 0.875rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-secondary); }
-  .book-list { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--text-primary); }
-  .book { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: var(--space-4); padding: var(--space-6) 0; border-bottom: 1px solid var(--border-color); }
-  .book:last-child { border-bottom: 0; }
-  .book-num { font-size: 1.5rem; font-weight: 700; line-height: 1.1; color: var(--accent); }
-  .book-title { font-size: 1.35rem; font-weight: 700; line-height: 1.2; color: var(--text-primary); }
-  .book-author { font-size: 0.8125rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-secondary); margin: 4px 0 var(--space-3); }
-  .book-note { color: var(--text-secondary); line-height: 1.7; max-width: 60ch; }
-
   /* ── Close: visitor gallery on the crimson ground ────────────────────────── */
   .hb-close { background: var(--accent); color: #fff; position: relative; z-index: 2; }
   .hb-close-inner { display: grid; gap: var(--space-8); align-items: end; padding-block: clamp(var(--space-12), 7vw, var(--space-20)); }
@@ -669,8 +471,8 @@ const index = [
   }
 
   @media print {
-    .hb-index, .art-viewport, .gallery-hint, .art-progress-rail, .hb-close-link { display: none !important; }
-    .hb-band, .art-band, .split > div::before { background: #fff !important; }
+    .hb-index, .art-viewport, .art-progress-rail, .hb-close-link { display: none !important; }
+    .art-band { background: #fff !important; }
     .hb-close { background: #fff !important; border-top: 2px solid #C41E3A; }
     .hb-close-title, .hb-close-copy, .hb-close-eyebrow { color: #111 !important; }
   }
@@ -818,7 +620,6 @@ const index = [
     });
   })();
 
-  // ── Lightbox (<dialog>: focus trap, Esc, backdrop, prev/next, counter) ────
   // ── Lightbox (<dialog>: focus trap, Esc, backdrop, prev/next, counter) ────
   (() => {
     interface LbItem { id: number; title: string; medium: string; year: number; alt: string; src: string; srcset: string; width: number; height: number; }

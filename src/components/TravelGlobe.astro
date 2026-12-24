@@ -23,7 +23,6 @@ const mapVisited = [...map.visited].sort((a, b) => Number(a.small) - Number(b.sm
 
 <figure class="map" data-reveal id="travel-map">
   <div class="map-head">
-    <p class="map-count"><span class="map-num" data-counter={count} data-pad="2">{pad(count)}</span><span class="map-lbl font-mono">countries visited</span></p>
     <ul class="map-legend font-mono" aria-hidden="true">
       <li><span class="sw sw-visited"></span>Visited</li>
       <li class="js-only"><span class="sw sw-stamped"></span>Stamped</li>
@@ -66,7 +65,7 @@ const mapVisited = [...map.visited].sort((a, b) => Number(a.small) - Number(b.sm
       </g>
     ))}
   </svg>
-  <figcaption class="map-cap font-mono">Shapes: Natural Earth 1:110m (Andorra 1:50m)<span class="js-only"> · lines run straight from Istanbul, not real routes</span></figcaption>
+  <figcaption class="map-cap font-mono">Map: Natural Earth</figcaption>
 </figure>
 
 <div class="ledger" data-reveal-stagger>
@@ -106,9 +105,6 @@ const mapVisited = [...map.visited].sort((a, b) => Number(a.small) - Number(b.sm
   /* ── Travels: map + ledger ───────────────────────────────────────────────── */
   .map { margin: 0 0 clamp(var(--space-8), 5vw, var(--space-12)); border: 1px solid var(--border-color); background: var(--bg-base); position: relative; z-index: 2; }
   .map-head { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: var(--space-4); padding: var(--space-4) var(--space-6); border-bottom: 1px solid var(--border-color); }
-  .map-count { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin: 0; }
-  .map-num { font-size: clamp(2.5rem, 6vw, 4.5rem); font-weight: 700; line-height: 1; letter-spacing: -0.03em; color: var(--accent); font-variant-numeric: tabular-nums; }
-  .map-lbl { font-size: 0.8125rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-secondary); }
   .map-legend { display: flex; gap: var(--space-6); list-style: none; margin: 0; padding: 0; font-size: 0.8125rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-secondary); }
   .map-legend li { display: flex; align-items: center; gap: 8px; }
   .sw { width: 12px; height: 12px; display: inline-block; }
