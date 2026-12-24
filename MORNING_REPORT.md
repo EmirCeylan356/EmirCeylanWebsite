@@ -10,11 +10,12 @@ Preview: https://emir-ceylan-website-m23v8d6yn-emirceylan356s-projects.vercel.ap
 | `b8497ad` | **Verifier rebuilt.** An AI summary has one wrong word; click it and it is corrected like a proof. Five rounds. | /#verifier |
 | `1a85b9e` | **Daily chess puzzle.** 366 positions (363 from the open Lichess set, your 3 classics), hint, streak, unlimited extra puzzles. | /hobbies/#chess |
 | `1a85b9e` | `scripts/import-games.mjs` turns your own games into puzzles from usernames. Tried on two public accounts: 27 games gave 9 puzzles. | run by hand |
+| `eb0e78c` | **141 puzzles from your own games** (566 rapid, blitz and daily games from your three accounts; 91 you found, 50 you missed). One of them every second day. No names are stored. | /hobbies/#chess |
 | `43e068d` | Heading order on the results | / |
 | `d1bdea5` | **22 questions per country, 726 in all.** None repeats until a country is finished. | /hobbies/#travel-map |
 
 **For you to check (I could not tell from the repo)**
-- Still true? Chess "around 1700 in rapid"; the three books; archery "back in middle school"; oils "since I was a teenager".
+- Still true? The three books; archery "back in middle school"; oils "since I was a teenager".
 - "Open to work", and the role you want: alongside senior year, Istanbul or remote.
 - The recruiter and CV pages were not touched, so their text is still the longer version.
 - From before: 12 of the 48 gallery pieces are duplicates, and some labels look wrong (#1 is a pen sketch labelled "Oil on Canvas").
