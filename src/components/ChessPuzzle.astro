@@ -1,0 +1,59 @@
+---
+// ── Playable chess puzzles (/hobbies, Think) ────────────────────────────────
+// Three classic forced mates, white to move. src/data/chess-puzzles.json holds each
+// position with its legal moves, winning moves and the defence, generated and checked with
+// chess.js, so the page ships no chess engine. Script: src/scripts/chess-puzzle.ts.
+---
+
+<div class="chess" id="chess">
+  <div class="chess-top font-mono">
+    <span id="chess-count">Puzzle 1 / 3</span>
+    <span id="chess-goal">White mates in 2</span>
+  </div>
+  <div class="chess-board" id="chess-board" role="grid" aria-label="Chess board. Arrow keys move between squares, Enter picks up and places a piece."></div>
+  <p class="chess-say" id="chess-say" aria-live="polite">Your move.</p>
+  <div class="chess-row">
+    <p class="chess-note" id="chess-note"></p>
+    <div class="chess-btns">
+      <button type="button" class="chess-btn font-mono" id="chess-reset">Reset</button>
+      <button type="button" class="chess-btn is-main font-mono" id="chess-next">Next <span aria-hidden="true">→</span></button>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { initChess } from '../scripts/chess-puzzle';
+  initChess();
+</script>
+
+<style>
+  .chess { display: none; margin-top: var(--space-8); max-width: 520px; }
+  :global(html.js) .chess { display: block; }
+  .chess-top { display: flex; justify-content: space-between; gap: var(--space-4); font-size: 0.8125rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); padding-bottom: var(--space-3); }
+  .chess-board { display: grid; grid-template-columns: repeat(8, 1fr); aspect-ratio: 1; border: 1px solid var(--accent); background: #26262d; }
+  .chess-board :global(.row) { display: contents; }
+  .chess-board :global(.sq) { position: relative; aspect-ratio: 1; min-width: 0; padding: 0; border: 0; background: #26262d; cursor: pointer; }
+  .chess-board :global(.sq.dark) { background: #5a1220; }
+  .chess-board :global(.sq.from), .chess-board :global(.sq.last) { box-shadow: inset 0 0 0 3px var(--accent-bri); }
+  .chess-board :global(.sq.to)::after { content: ''; position: absolute; inset: 36%; border-radius: 50%; background: #fff; opacity: 0.85; }
+  .chess-board :global(.sq.to:has(svg))::after { inset: 5%; background: none; border: 3px solid #fff; }
+  .chess-board :global(.sq:hover) { filter: brightness(1.25); }
+  .chess-board :global(.sq:focus-visible) { outline-offset: -3px; outline-color: #fff; z-index: 1; }
+  .chess-board :global(svg) { position: absolute; inset: 6%; width: 88%; height: 88%; pointer-events: none; stroke-width: 1.6; stroke-linejoin: round; }
+  .chess-board :global(svg.w) { fill: #fff; stroke: #0a0a0a; }
+  .chess-board :global(svg.b) { fill: #0a0a0a; stroke: #c9c9d2; }
+  .chess-board :global(svg.slide) { z-index: 2; transition: transform 260ms var(--ease-out); }
+  .chess.is-no .chess-board { animation: chess-no 320ms ease; }
+  .chess.is-won .chess-board { box-shadow: 0 0 0 1px var(--accent), 0 0 60px rgba(196, 30, 58, 0.55); }
+  .chess-board { transition: box-shadow var(--dur-slow) var(--ease-out); }
+  @keyframes chess-no { 25% { transform: translateX(-7px); } 60% { transform: translateX(6px); } 85% { transform: translateX(-3px); } }
+  .chess-say { margin-top: var(--space-4); font-size: 1.125rem; font-weight: 700; min-height: 1.7em; }
+  .chess-row { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-3) var(--space-6); }
+  .chess-note { flex: 1 1 14rem; color: var(--text-secondary); font-size: 0.9375rem; line-height: 1.6; min-height: 3.2em; }
+  .chess-btns { display: flex; gap: 8px; }
+  .chess-btn { min-height: 44px; padding: 0 var(--space-4); font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-primary); background: none; border: 1px solid var(--border-color); cursor: pointer; transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out); }
+  .chess-btn:hover { border-color: var(--accent); }
+  .chess-btn.is-main { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .chess-btn.is-main:hover { background: #fff; color: #0a0a0a; }
+  @media print { .chess { display: none !important; } }
+</style>

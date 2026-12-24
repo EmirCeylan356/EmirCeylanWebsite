@@ -6,6 +6,7 @@ import { Picture, getImage } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 import artworksData from '../data/artworks.json';
 import ArcheryRange from '../components/ArcheryRange.astro';
+import ChessPuzzle from '../components/ChessPuzzle.astro';
 import TravelGlobe from '../components/TravelGlobe.astro';
 import { COUNTRIES } from '../data/countries';
 import { FEATURES } from '../lib/site';
@@ -270,6 +271,7 @@ const index = [
           <p class="body-copy">
             I study endgames more than openings. Openings are memorized — endgames are understood. That distinction matters.
           </p>
+          <ChessPuzzle />
         </div>
         <div class="split-b" data-reveal>
           <h3 class="split-title font-mono">Currently reading / have read</h3>
