@@ -1,7 +1,7 @@
 // ── Travel globe ───────────────────────────────────────────────────────────
 // An orthographic globe on a 2D canvas (d3-geo). Drag to spin with inertia, pinch or +/−
-// to zoom, click a country. Visited countries open a trivia question; a right answer is a
-// passport stamp and leaves a flight line from Istanbul on the globe for good.
+// to zoom, click a country. Visited countries open trivia, about twenty questions each; the first right
+// answer is a passport stamp and leaves a flight line from Istanbul on the globe for good.
 // It only draws when something changed: the idle spin stops at the first touch and while
 // the globe is off screen. Reduced motion: no spin, no inertia, jumps instead of flights.
 import { geoContains, geoDistance, geoGraticule10, geoInterpolate, geoOrthographic, geoPath } from 'd3-geo';
@@ -41,6 +41,20 @@ export async function initGlobe() {
   const saveStamps = () => {
     try { localStorage.setItem(STORE, JSON.stringify([...stamps])); } catch { /* storage blocked: stamps last for this visit */ }
     showStamps();
+  };
+
+  // ── Questions ────────────────────────────────────────────────────────────
+  // Row: [question, right, wrong, wrong, fact]. None repeats until the country is finished.
+  type Row = string[];
+  const asked: Record<string, number[]> = {};
+  try { Object.assign(asked, JSON.parse(localStorage.getItem('ec-trivia') || '{}')); } catch { /* start fresh */ }
+  const sets = new Map<string, Promise<Row[]>>();
+  const questions = (c: Country) => {
+    if (!sets.has(c.iso)) {
+      sets.set(c.iso, fetch(`/trivia/${c.iso}.json`).then((r) => { if (!r.ok) throw new Error(`trivia ${r.status}`); return r.json(); })
+        .catch((e) => { console.error(e); sets.delete(c.iso); return [[c.q, ...c.options, c.fact]]; })); // offline: the one question that ships with the page
+    }
+    return sets.get(c.iso)!;
   };
 
   // ── View ─────────────────────────────────────────────────────────────────
@@ -163,7 +177,7 @@ export async function initGlobe() {
   function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text = ''): HTMLElementTagNameMap[K] {
     const e = document.createElement(tag); e.className = cls; e.textContent = text; return e;
   }
-  const nextBtn = (text: string) => { const b = el('button', 'quiz-next font-mono', text); b.type = 'button'; b.dataset.next = ''; return b; };
+  const nextBtn = (text: string, more = false) => { const b = el('button', `quiz-next font-mono${more ? ' is-more' : ''}`, text); b.type = 'button'; b.dataset.next = more ? 'same' : ''; return b; };
   const stampMark = (c: Country) => { const s = el('span', 'stamp font-mono', c.iso); s.setAttribute('aria-hidden', 'true'); return s; };
 
   function head(kicker: string, title: string) {
@@ -173,33 +187,46 @@ export async function initGlobe() {
   function showUnvisited(w: GlobeCountry) {
     const near = [...byIso.values()].reduce((a, b) => (geoDistance(b.c, w.c) < geoDistance(a.c, w.c) ? b : a));
     head(`About ${km(ISTANBUL, w.c).toLocaleString('en')} km from Istanbul`, w.n);
-    body.append(el('p', 'quiz-text', `Not yet. The closest country on my list is ${near.n}.`), nextBtn('Take me somewhere you’ve been →'));
+    body.append(el('p', 'quiz-text', `Not yet. The closest country on my list is ${near.n}.`), nextBtn('Take me somewhere you’ve been'));
   }
-  function showQuiz(c: Country, w: GlobeCountry) {
-    head(c.home ? 'Home' : `About ${km(ISTANBUL, w.c).toLocaleString('en')} km from Istanbul`, c.name);
+  async function showQuiz(c: Country, w: GlobeCountry, focus = false) {
+    const rows = await questions(c);
+    if (picked !== w) return; // another country was picked while this one loaded
+    let done = (asked[c.iso] ?? []).filter((i) => i < rows.length);
+    if (done.length >= rows.length) done = [];
+    const left = rows.map((_, i) => i).filter((i) => !done.includes(i)), at = left[Math.floor(Math.random() * left.length)];
+    head(`Question ${done.length + 1} of ${rows.length}`, c.name);
     if (stamps.has(c.iso)) body.append(stampMark(c));
-    body.append(el('p', 'quiz-q', c.q));
+    const [q, ...rest] = rows[at], options = rest.slice(0, 3);
+    body.append(el('p', 'quiz-q', q));
     const opts = el('div', 'quiz-opts');
-    const order = c.options.map((text) => ({ text, k: Math.random() })).sort((a, b) => a.k - b.k);
-    for (const { text } of order) {
+    for (const { text } of options.map((text) => ({ text, k: Math.random() })).sort((a, b) => a.k - b.k)) {
       const b = el('button', 'quiz-opt', text); b.type = 'button';
-      b.addEventListener('click', () => { if (!b.hasAttribute('aria-disabled')) answer(c, b, opts); });
+      b.addEventListener('click', () => {
+        if (b.hasAttribute('aria-disabled')) return;
+        asked[c.iso] = [...done, at];
+        try { localStorage.setItem('ec-trivia', JSON.stringify(asked)); } catch { /* lasts for this visit */ }
+        answer(c, b, opts, options[0], rest[3], left.length - 1);
+      });
       opts.append(b);
     }
     body.append(opts);
+    if (focus) body.querySelector<HTMLElement>('.quiz-title')!.focus({ preventScroll: true });
   }
-  function answer(c: Country, chosen: HTMLElement, opts: HTMLElement) {
-    const right = chosen.textContent === c.options[0];
+  function answer(c: Country, chosen: HTMLElement, opts: HTMLElement, correct: string, fact: string, left: number) {
+    const right = chosen.textContent === correct;
     for (const b of opts.children) {
       b.setAttribute('aria-disabled', 'true'); // still focusable, so keyboard users keep their place
-      if (b.textContent === c.options[0]) b.classList.add('is-right');
+      if (b.textContent === correct) b.classList.add('is-right');
     }
+    let full = false;
     if (!right) chosen.classList.add('is-wrong');
-    else if (!stamps.has(c.iso)) { stamps.add(c.iso); saveStamps(); body.append(stampMark(c)); }
-    const done = stamps.size === COUNTRIES.length;
+    else if (!stamps.has(c.iso)) { stamps.add(c.iso); saveStamps(); body.append(stampMark(c)); full = stamps.size === COUNTRIES.length; }
+    const btns = el('div', 'quiz-btns');
+    btns.append(nextBtn(left ? `More ${c.name}` : 'Start over', true), nextBtn('Next country'));
     body.append(
-      el('p', 'quiz-text', `${right ? 'Right.' : `Not quite: ${c.options[0]}.`} ${c.fact}${done ? ' That was the last one. The passport is full.' : ''}`),
-      nextBtn('Next country →'),
+      el('p', 'quiz-text', `${right ? 'Right.' : `Not quite: ${correct}.`} ${fact}${left ? '' : ` That was every question about ${c.name}.`}${full ? ' That was the last stamp. The passport is full.' : ''}`),
+      btns,
     );
     kick();
   }
@@ -213,12 +240,15 @@ export async function initGlobe() {
     });
     aim(); flyTo(w);
     const c = w.iso ? info.get(w.iso) : undefined;
-    if (c) showQuiz(c, w); else showUnvisited(w);
+    if (c) { showQuiz(c, w, focus); return; }
+    showUnvisited(w);
     if (focus) body.querySelector<HTMLElement>('.quiz-title')!.focus({ preventScroll: true });
   }
 
   body.addEventListener('click', (e) => {
-    if (!(e.target as Element).closest('[data-next]')) return;
+    const btn = (e.target as Element).closest<HTMLElement>('[data-next]');
+    if (!btn) return;
+    if (btn.dataset.next === 'same' && picked) { showQuiz(info.get(picked.iso!)!, picked, true); return; }
     const open = COUNTRIES.filter((c) => c.iso !== picked?.iso && !stamps.has(c.iso));
     const from = open.length ? open : COUNTRIES;
     pick(byIso.get(from[Math.floor(Math.random() * from.length)].iso)!, true);

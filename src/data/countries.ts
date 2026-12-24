@@ -1,7 +1,8 @@
-// ── Countries Emir has visited, with one trivia question each ──────────────
+// ── Countries Emir has visited, with a first trivia question each ─────────
 // The list is Emir's (33 countries, 2026-12-08; Turkey = home). `region` only groups the
 // ledger. The trivia is general knowledge about the country, not about Emir's trips.
-// `options[0]` is always the right answer; the page shuffles the order.
+// `options[0]` is always the right answer; the page shuffles the order. The other questions are
+// in src/data/trivia/<ISO>.json as [question, right, wrong, wrong, fact].
 export type Region = 'Europe' | 'Asia' | 'Middle East';
 export interface Country {
   iso: string;

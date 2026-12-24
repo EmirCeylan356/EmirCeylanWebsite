@@ -1,8 +1,8 @@
 ---
 // ── Travel globe + ledger ───────────────────────────────────────────────────
 // The globe (src/scripts/globe.ts) loads when this section is near the screen. Drag to
-// spin; click a visited country for a trivia question; a right answer earns a passport
-// stamp, kept in localStorage. Every country is also a button in the ledger, which is the
+// spin; click a visited country for trivia (src/data/trivia); the first right answer earns a
+// passport stamp, kept in localStorage. Every country is also a button in the ledger, which is the
 // keyboard route and the easy one for tiny countries on a phone.
 // Without JavaScript the flat SVG map and the plain list are what you see.
 import { COUNTRIES, type Region } from '../data/countries';
@@ -33,7 +33,7 @@ const mapVisited = [...map.visited].sort((a, b) => Number(a.small) - Number(b.sm
   <div class="globe" id="globe">
     <div class="globe-stage">
       <canvas id="globe-canvas" role="img" aria-label={`Globe with the ${count} visited countries highlighted. Use the country list below to pick one.`}></canvas>
-      <p class="globe-hint font-mono" id="globe-hint" aria-hidden="true">Drag to spin · click a country</p>
+      <p class="globe-hint font-mono" id="globe-hint" aria-hidden="true">Drag to spin, click a country</p>
       <div class="globe-tools">
         <button type="button" class="globe-tool font-mono" data-zoom="1.35" aria-label="Zoom in">+</button>
         <button type="button" class="globe-tool font-mono" data-zoom="0.74" aria-label="Zoom out">−</button>
@@ -46,10 +46,9 @@ const mapVisited = [...map.visited].sort((a, b) => Number(a.small) - Number(b.sm
         <span><span id="quiz-score">00</span> / {pad(count)}<span class="sr-only"> stamps</span></span>
       </div>
       <div class="quiz-body" id="quiz-body" aria-live="polite">
-        <p class="quiz-kicker font-mono">Trivia</p>
         <h3 class="quiz-title" tabindex="-1">Pick a country.</h3>
-        <p class="quiz-text">Every red country is one I’ve been to. Click one and answer its question to stamp the passport.</p>
-        <button type="button" class="quiz-next font-mono" data-next>Surprise me <span aria-hidden="true">→</span></button>
+        <p class="quiz-text">Every red country is one I’ve been to, and each has about twenty questions. One right answer stamps the passport.</p>
+        <button type="button" class="quiz-next font-mono" data-next>Surprise me</button>
       </div>
     </div>
   </div>
@@ -128,7 +127,7 @@ const mapVisited = [...map.visited].sort((a, b) => Number(a.small) - Number(b.sm
   .sw-stamped { background: #ffb3c0; }
 
   /* Globe on, flat map off, once JS runs. `no-globe` puts the map back if loading fails. */
-  .globe, .js-only { display: none; }
+  .globe, .js-only, .map-legend li.js-only { display: none; }
   :global(html.js) .map:not(.no-globe) .globe { display: grid; }
   :global(html.js) .map:not(.no-globe) li.js-only { display: flex; }
   :global(html.js) .map:not(.no-globe) span.js-only { display: inline; }
@@ -169,7 +168,11 @@ const mapVisited = [...map.visited].sort((a, b) => Number(a.small) - Number(b.sm
   .quiz :global(.quiz-opt[aria-disabled]) { cursor: default; color: var(--text-secondary); }
   .quiz :global(.quiz-opt.is-right) { background: #fff; border-color: #fff; color: #0a0a0a; }
   .quiz :global(.quiz-opt.is-wrong) { border-color: var(--accent); text-decoration: line-through; }
-  .quiz :global(.quiz-next) { margin-top: auto; min-height: 48px; padding: 0 var(--space-6); font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #fff; background: var(--accent); border: 0; cursor: pointer; transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
+  .quiz :global(.quiz-btns) { margin-top: auto; display: flex; flex-wrap: wrap; gap: 8px; padding-right: 92px; }
+  .quiz :global(.quiz-next.is-more) { background: none; box-shadow: inset 0 0 0 1px var(--accent); }
+  .quiz :global(.quiz-next.is-more:hover) { background: #fff; }
+  .quiz-body > :global(.quiz-next) { margin-top: auto; }
+  .quiz :global(.quiz-next) { min-height: 48px; padding: 0 var(--space-6); font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #fff; background: var(--accent); border: 0; cursor: pointer; transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
   .quiz :global(.quiz-next:hover) { background: #fff; color: #0a0a0a; }
   .quiz :global(.stamp) {
     position: absolute; right: 22px; bottom: 18px; width: 76px; height: 76px; display: grid; place-content: center; border: 4px double currentColor; border-radius: 50%; color: var(--accent-text);
