@@ -1,7 +1,8 @@
 // Turns Emir's own games into puzzles for /hobbies. Run by hand, then commit the JSON:
 //
 //   npm i --no-save stockfish
-//   node scripts/import-games.mjs --lichess NAME --chesscom NAME [--max 200] [--out file.json]
+//   node scripts/import-games.mjs --lichess NAME --chesscom NAME[,NAME] [--max 200] [--out file.json]
+//   npm ci   (npm i --no-save can shift other packages; this puts them back)
 //
 // Both sites publish finished games, so usernames are enough. A puzzle is a moment where the
 // opponent slipped and one move was clearly best, whether or not Emir found it. The output
@@ -110,18 +111,21 @@ async function fromGame(eng, { me, moves }) {
   return found;
 }
 
-const jobs = [arg('lichess') && lichess(arg('lichess')), arg('chesscom') && chesscom(arg('chesscom'))].filter(Boolean);
+const names = (site) => arg(site, '').split(',').filter(Boolean);
+const jobs = [...names('lichess').map(lichess), ...names('chesscom').map(chesscom)];
 if (!jobs.length) { console.error('Give --lichess NAME and/or --chesscom NAME.'); process.exit(1); }
 if (!fs.existsSync(ENGINE)) { console.error('Run this first: npm i --no-save stockfish'); process.exit(1); }
 const games = (await Promise.all(jobs)).flat(), rows = [];
 console.log(`${games.length} games`);
 let next = 0;
-await Promise.all(Array.from({ length: Math.min(4, Math.max(1, os.cpus().length >> 1)) }, async () => {
+await Promise.all(Array.from({ length: Math.min(8, Math.max(1, os.cpus().length >> 1)) }, async () => {
   const eng = new Engine();
   while (next < games.length) { rows.push(...await fromGame(eng, games[next++])); process.stdout.write(`\r${next} read, ${rows.length} puzzles `); }
   eng.stop();
 }));
 const unique = [...new Map(rows.map((r) => [r[0].split(' ')[0], r])).values()];
+// Shuffled, so two positions from one game are not shown back to back.
+for (let i = unique.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [unique[i], unique[j]] = [unique[j], unique[i]]; }
 if (!unique.length) { console.log('\nNo puzzles found; nothing written.'); process.exit(1); }
 fs.writeFileSync(OUT, `[\n${unique.map((r) => JSON.stringify(r)).join(',\n')}\n]\n`);
 console.log(`\n${unique.length} puzzles written to ${OUT}`);

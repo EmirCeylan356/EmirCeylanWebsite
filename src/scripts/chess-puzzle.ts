@@ -24,7 +24,11 @@ const NAMES: Record<string, string> = { p: 'pawn', r: 'rook', n: 'knight', b: 'b
 
 const uciOf = (m: { from: string; to: string; promotion?: string }) => m.from + m.to + (m.promotion ?? '');
 const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5);
-const daily = (day: number): Row => (MINE.length && day % 2 === 0 ? MINE[(day / 2) % MINE.length] : POOL[day % POOL.length]);
+const daily = (day: number): Row => {
+  if (!MINE.length) return POOL[day % POOL.length];
+  const from = day % 2 ? POOL : MINE;
+  return from[(day >> 1) % from.length];
+};
 
 export function initChess() {
   const root = document.getElementById('chess-game'), board = document.getElementById('chess-board');
