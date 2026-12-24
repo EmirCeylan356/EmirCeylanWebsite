@@ -1,3 +1,34 @@
+# Text, layout and variety — 2026-12-25
+
+Branch `c-/determined-chaplygin-f98590`, **not merged**; emirceylan.com is unchanged.
+Preview: https://emir-ceylan-website-m23v8d6yn-emirceylan356s-projects.vercel.app (needs your Vercel login)
+
+| Commit | What | Where |
+|---|---|---|
+| `6b6daf2` | Archery game removed (archery stays as one line under Sport) | /hobbies/ |
+| `b8497ad` | **Text and layout.** Every section now has its title on the left and all text on one line on the right. Words cut: About 172 to 72, Work 654 to 351, Contact 64 to 49 (the commit message says "a third"; about half was cut). Numbers, eyebrows, stat tiles and the "How I build" columns are gone. The one chaotic spot is deliberate: "Make a mess" in Skills. | all public pages |
+| `b8497ad` | **Verifier rebuilt.** An AI summary has one wrong word; click it and it is corrected like a proof. Five rounds. | /#verifier |
+| `1a85b9e` | **Daily chess puzzle.** 366 positions (363 from the open Lichess set, your 3 classics), hint, streak, unlimited extra puzzles. | /hobbies/#chess |
+| `1a85b9e` | `scripts/import-games.mjs` turns your own games into puzzles from usernames. Tried on two public accounts: 27 games gave 9 puzzles. | run by hand |
+| `43e068d` | Heading order on the results | / |
+| `d1bdea5` | **22 questions per country, 726 in all.** None repeats until a country is finished. | /hobbies/#travel-map |
+
+**For you to check (I could not tell from the repo)**
+- Still true? Chess "around 1700 in rapid"; the three books; archery "back in middle school"; oils "since I was a teenager".
+- "Open to work", and the role you want: alongside senior year, Istanbul or remote.
+- The recruiter and CV pages were not touched, so their text is still the longer version.
+- From before: 12 of the 48 gallery pieces are duplicates, and some labels look wrong (#1 is a pen sketch labelled "Oil on Canvas").
+
+**Trivia:** written by one set of agents, then checked by others who looked up the doubtful facts
+on the web. Well-known facts were not looked up one by one, so an odd mistake is possible.
+
+**Checked on the production build:** types, links, privacy, CSP, axe, overflow, text size and
+contrast on /, /hobbies/ and /uses/ at phone and desktop widths; reduced motion; no JavaScript;
+castling, en passant, promotion, Black to move and alternative mates; all 22 questions of one country.
+**Not checked:** a real phone, Safari, Firefox, Lighthouse.
+
+---
+
 # Interactive pass — 2026-12-24
 
 Branch `c-/determined-chaplygin-f98590`, **not merged**; emirceylan.com is unchanged.
