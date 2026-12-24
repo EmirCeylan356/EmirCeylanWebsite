@@ -3,10 +3,12 @@
 // without it.
 import { initAsciiFluid } from './ascii-fluid';
 import { initCounters } from './counters';
+import { initLively } from './lively';
 import { initReveal } from './reveal';
 
 function boot() {
   initReveal();
+  initLively();
   initCounters();
   initAsciiFluid();
 }

@@ -163,6 +163,18 @@ pre,
   line-height: 0.9;
 }
 
+/* Section titles split into letters by src/scripts/lively.ts */
+.rise, .rise > span { font-weight: inherit; }
+.rise { display: inline-flex; overflow: clip; overflow-clip-margin: 0.12em; }
+.rise > span {
+  display: inline-block; white-space: pre; transform: translateY(125%) rotate(14deg); transform-origin: left bottom;
+  transition: transform 700ms var(--ease-out) calc(var(--n) * 45ms), color var(--dur-base) var(--ease-out);
+}
+.rise.is-up > span { transform: none; }
+@media (hover: hover) {
+  .rise.is-up > span:hover { color: var(--accent); transform: translateY(-10%) skewX(-8deg); transition-delay: 0ms; transition-duration: 140ms; }
+}
+
 /* ── Work Cards (Brutalist Panel Style) ─────────────────────────── */
 .work-card {
   background: var(--bg-surface) !important;
