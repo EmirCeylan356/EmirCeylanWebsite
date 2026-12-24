@@ -1,7 +1,8 @@
 # Interactive pass — 2026-12-24
 
 Branch `c-/determined-chaplygin-f98590`, **not merged**; emirceylan.com is unchanged.
-Phone preview (needs your Vercel login): PREVIEW_URL
+Phone preview (needs your Vercel login): https://emir-ceylan-website-gbtp9pj2y-emirceylan356s-projects.vercel.app
+Each push makes a new URL; the newest is on the branch's latest commit in GitHub (Vercel check).
 
 | Commit(s) | What | Where |
 |---|---|---|
@@ -14,7 +15,10 @@ Phone preview (needs your Vercel login): PREVIEW_URL
 | `13181ae` | Command palette: Ctrl K, / or the `>_` button | all pages |
 | `11b2fec`, `ecd774e` | **Proposed second style, "Studio"**: colours come from one of five of your artworks, the page takes a brush, drawings lie on a table you can push around | /studio/ (unlinked, noindex) |
 
-Drop a feature with `git revert <hash>`; where a row has two, revert the second first.
+Tested: chess, verifier, motion, palette and Studio each come off cleanly with `git revert <hash>`
+(where a row has two, revert the second first). The globe and archery conflict in `hobbies.astro`
+and the hero letters in `index.astro`, because later features edit the same lines; those need a
+small manual edit.
 Later features link to earlier ones: the palette and Studio list the globe, range and chess,
 so remove those entries too if you drop one of the games.
 
@@ -27,9 +31,9 @@ so remove those entries too if you drop one of the games.
 **Checked on the production build:** types, links, privacy, CSP, axe, overflow and text size on
 /, /hobbies/, /uses/, /studio/ at phone and desktop widths; reduced motion; no JavaScript (the
 globe becomes the old map, the games are hidden); all three chess puzzles; touch shooting and
-painting (emulated). Text contrast over the background on / (desktop) and /hobbies/ (phone).
-Background work 3.0 ms per frame (budget 9).
-**Not checked:** a real phone, Safari, Firefox, Lighthouse.
+painting (emulated). On a phone-width Studio one tilted drawing hangs 5 px off the table edge, on purpose. Text contrast over the background on / (desktop) and /hobbies/ (phone).
+Background work 3.0 ms per frame (budget 9) on / at normal CPU speed.
+**Not checked:** a real phone, Safari, Firefox, Lighthouse, a slowed-down CPU. No CI ran on this branch.
 
 ---
 
