@@ -1,0 +1,105 @@
+---
+// ── Command palette ─────────────────────────────────────────────────────────
+// Opens with Ctrl/⌘ K, "/" or the >_ button in the header. Jumps to every section and game,
+// and runs a few site tricks. Native <dialog>: focus trap, Esc and backdrop come free.
+import { SITE } from '../lib/site';
+const items = [
+  { t: 'Spin the globe', k: 'travel countries trivia map passport', href: '/hobbies/#travel-map' },
+  { t: 'Shoot some arrows', k: 'archery game target sport', href: '/hobbies/#range' },
+  { t: 'Solve a chess puzzle', k: 'mate game think elo', href: '/hobbies/#chess' },
+  { t: 'Be the verifier', k: 'game llm agent hallucination work', href: '/#verifier' },
+  { t: 'Knock my name over', k: 'gravity drop letters hero', act: 'drop' },
+  { t: 'Show me a random painting', k: 'art gallery drawing', act: 'art' },
+  { t: 'Work', k: 'results projects', href: '/#work' },
+  { t: 'About', k: 'who bio', href: '/#about' },
+  { t: 'Skills', k: 'stack tools', href: '/#skills' },
+  { t: 'Hobbies', k: 'art sport', href: '/hobbies/' },
+  { t: 'Uses', k: 'editor setup hardware', href: '/uses/' },
+  { t: 'Copy my email address', k: 'contact mail hire', act: 'copy' },
+];
+---
+
+<dialog id="palette" class="pal" aria-label="Command palette" data-email={SITE.email}>
+  <div class="pal-in">
+    <label class="pal-line font-mono"><span aria-hidden="true">&gt;</span><span class="sr-only">Search commands</span>
+      <input id="pal-q" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Where to?" role="combobox" aria-expanded="true" aria-controls="pal-list" aria-autocomplete="list" />
+    </label>
+    <ul id="pal-list" class="pal-list" role="listbox" aria-label="Commands">
+      {items.map((c, i) => <li id={`pal-${i}`} role="option" aria-selected="false" data-href={c.href} data-act={c.act} data-k={`${c.t} ${c.k}`.toLowerCase()}>{c.t}</li>)}
+    </ul>
+    <p class="pal-say font-mono" id="pal-say" aria-live="polite">↑ ↓ to move · Enter to go · Esc to close</p>
+  </div>
+</dialog>
+
+<script>
+  const dlg = document.getElementById('palette') as HTMLDialogElement;
+  const q = document.getElementById('pal-q') as HTMLInputElement, say = document.getElementById('pal-say')!;
+  const all = [...dlg.querySelectorAll<HTMLElement>('[role=option]')];
+  const HELP = say.textContent!;
+  let shown = all, at = 0;
+
+  const mark = (i: number) => {
+    at = shown.length ? (i + shown.length) % shown.length : 0;
+    all.forEach((o) => o.setAttribute('aria-selected', String(o === shown[at])));
+    if (shown[at]) { q.setAttribute('aria-activedescendant', shown[at].id); shown[at].scrollIntoView({ block: 'nearest' }); }
+    else q.removeAttribute('aria-activedescendant');
+  };
+  const filter = () => {
+    const words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+    shown = all.filter((o) => { const hit = words.every((w) => o.dataset.k!.includes(w)); o.hidden = !hit; return hit; });
+    say.textContent = shown.length ? HELP : q.value.trim().toLowerCase().startsWith('sudo') ? 'Nice try. Permission denied.' : 'Nothing by that name.';
+    mark(0);
+  };
+  const open = () => { if (dlg.open) return; q.value = ''; filter(); dlg.showModal(); q.focus(); };
+  // Actions that live on another page travel in the hash.
+  const act: Record<string, () => void> = {
+    drop: () => { if (document.querySelector('.hero-section')) { scrollTo({ top: 0 }); document.dispatchEvent(new Event('site:drop')); } else location.href = '/#drop'; },
+    art: () => { const b = document.querySelectorAll<HTMLElement>('.art-btn'); if (b.length) b[Math.floor(Math.random() * b.length)].click(); else location.href = '/hobbies/#random'; },
+    copy: async () => {
+      const mail = dlg.dataset.email!;
+      try { await navigator.clipboard.writeText(mail); say.textContent = `Copied ${mail}`; } catch { say.textContent = mail; }
+    },
+  };
+  const run = (o?: HTMLElement) => {
+    if (!o) return;
+    if (o.dataset.act !== 'copy') dlg.close();
+    if (o.dataset.act) act[o.dataset.act]();
+    else location.href = o.dataset.href!;
+  };
+
+  q.addEventListener('input', filter);
+  dlg.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); mark(at + 1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); mark(at - 1); }
+    else if (e.key === 'Enter') { e.preventDefault(); run(shown[at]); }
+  });
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); else run((e.target as Element).closest<HTMLElement>('[role=option]') ?? undefined); });
+  document.getElementById('pal-open')?.addEventListener('click', open);
+  document.addEventListener('keydown', (e) => {
+    const typing = (e.target as Element).closest?.('input, textarea, select, [contenteditable]');
+    if ((e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !typing && !document.querySelector('dialog[open]'))) { e.preventDefault(); open(); }
+  });
+  if (location.hash === '#drop' || location.hash === '#random') {
+    const go = location.hash === '#drop' ? act.drop : act.art;
+    history.replaceState(null, '', location.pathname);
+    // After the page's own scripts have wired the letters and the lightbox.
+    addEventListener('load', () => setTimeout(go, 1300));
+  }
+</script>
+
+<style>
+  .pal { margin: 12dvh auto auto; padding: 0; border: 0; width: min(100% - 2rem, 36rem); max-width: none; background: none; color: var(--text-primary); }
+  .pal::backdrop { background: rgba(0, 0, 0, 0.72); }
+  .pal[open] .pal-in { animation: pal-in 260ms var(--ease-out); }
+  @keyframes pal-in { from { transform: translateY(-14px); opacity: 0; } }
+  .pal-in { background: var(--bg-surface); border: 1px solid var(--accent); box-shadow: 0 24px 80px rgba(0, 0, 0, 0.7); }
+  .pal-line { display: flex; align-items: center; gap: var(--space-3); padding: 0 var(--space-6); border-bottom: 1px solid var(--border-color); color: var(--accent-text); font-size: 1.125rem; }
+  .pal-line input { flex: 1; min-width: 0; min-height: 60px; font: inherit; color: var(--text-primary); background: none; border: 0; outline: 0; }
+  .pal-line input::placeholder { color: var(--text-tertiary); }
+  .pal-list { list-style: none; margin: 0; padding: 8px 0; max-height: min(52dvh, 440px); overflow-y: auto; }
+  .pal-list li { display: flex; align-items: center; min-height: 44px; padding: 0 var(--space-6); font-size: 1.0625rem; cursor: pointer; }
+  .pal-list li[hidden] { display: none; }
+  .pal-list li:hover { background: var(--bg-elevated); }
+  .pal-list li[aria-selected='true'] { background: var(--accent); color: #fff; }
+  .pal-say { margin: 0; padding: 12px var(--space-6); border-top: 1px solid var(--border-color); font-size: 0.8125rem; color: var(--text-secondary); }
+</style>
