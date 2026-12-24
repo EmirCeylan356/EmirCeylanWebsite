@@ -1,3 +1,38 @@
+# Interactive pass — 2026-12-24
+
+Branch `c-/determined-chaplygin-f98590`, **not merged**; emirceylan.com is unchanged.
+Phone preview (needs your Vercel login): PREVIEW_URL
+
+| Commit(s) | What | Where |
+|---|---|---|
+| `508f434` | Globe you can spin, zoom and click. Each of the 33 countries asks a trivia question; right answers stamp a passport saved in the browser. | /hobbies/#travel-map |
+| `72a6f99` | Archery range: six arrows, wind, best score saved | /hobbies/#range |
+| `565aeaf` | Three chess mates to solve | /hobbies/#chess |
+| `c6fcff8` | Grab and throw the letters of the hero name | / |
+| `c641373`, `c9ca61a` | "Be the verifier": find the unsupported claim. All documents are made up. | /#verifier |
+| `c3760e7` | Titles rise letter by letter; marquee and painting wall lean with scroll speed | all pages |
+| `13181ae` | Command palette: Ctrl K, / or the `>_` button | all pages |
+| `11b2fec`, `ecd774e` | **Proposed second style, "Studio"**: colours come from one of five of your artworks, the page takes a brush, drawings lie on a table you can push around | /studio/ (unlinked, noindex) |
+
+Drop a feature with `git revert <hash>`; where a row has two, revert the second first.
+Later features link to earlier ones: the palette and Studio list the globe, range and chess,
+so remove those entries too if you drop one of the games.
+
+**For you to check**
+- The trivia (`src/data/countries.ts`) was written from general knowledge and not checked against sources.
+- 12 of the 48 gallery pieces are duplicates: 14=44, 15=45, 16=47, 17=27, 18=28, 19=29, 20=30, 21=31, 22=33, 23=48, 24=26, 25=34. "48 pieces" is really 36. Not changed.
+- Some gallery labels look wrong, e.g. #1 is a pen sketch labelled "Oil on Canvas". Not changed.
+- The map data (Natural Earth) draws Crimea as part of Russia; the old map did too.
+
+**Checked on the production build:** types, links, privacy, CSP, axe, overflow and text size on
+/, /hobbies/, /uses/, /studio/ at phone and desktop widths; reduced motion; no JavaScript (the
+globe becomes the old map, the games are hidden); all three chess puzzles; touch shooting and
+painting (emulated). Text contrast over the background on / (desktop) and /hobbies/ (phone).
+Background work 3.0 ms per frame (budget 9).
+**Not checked:** a real phone, Safari, Firefox, Lighthouse.
+
+---
+
 # Overnight 2 — 2026-12-12 (TST): red ASCII fluid, 404, /uses, hero, footer
 
 **Phone preview (not live):** https://emir-ceylan-website-a09gf2udv-emirceylan356s-projects.vercel.app
