@@ -52,7 +52,7 @@ const rounds = [
         <p class="vf-label font-mono">The agent’s answer</p>
         <div class="vf-claims">
           {r.claims.map((c) => (
-            <button type="button" class="vf-claim" data-src={c.src} data-ok={String(c.ok)}>
+            <button type="button" class="vf-claim" data-cite={c.src} data-ok={String(c.ok)}>
               <span>{c.t}</span><span class="vf-mark font-mono"></span>
             </button>
           ))}
@@ -85,8 +85,8 @@ const rounds = [
       const bad = c.dataset.ok === 'false';
       c.setAttribute('aria-disabled', 'true');
       c.classList.add(bad ? 'is-bad' : 'is-ok');
-      c.querySelector('.vf-mark')!.textContent = `${bad ? 'Not in' : 'See'} line ${Number(c.dataset.src) + 1}`;
-      if (bad) round.querySelectorAll('.vf-source li')[Number(c.dataset.src)].classList.add('is-hot');
+      c.querySelector('.vf-mark')!.textContent = `${bad ? 'Not in' : 'See'} line ${Number(c.dataset.cite) + 1}`;
+      if (bad) round.querySelectorAll('.vf-source li')[Number(c.dataset.cite)].classList.add('is-hot');
     }
     const last = at === rounds.length - 1;
     say.textContent = `${right ? `Caught in ${secs} s.` : 'That one checks out. The marked one doesn’t.'} ${round.querySelector('.vf-why')!.textContent}${last ? ` You caught ${caught} of ${rounds.length}. I build software that does this check on every answer.` : ''}`;
