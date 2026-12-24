@@ -23,8 +23,9 @@ Preview: https://emir-ceylan-website-m23v8d6yn-emirceylan356s-projects.vercel.ap
 on the web. Well-known facts were not looked up one by one, so an odd mistake is possible.
 
 **Checked on the production build:** types, links, privacy, CSP, axe, overflow, text size and
-contrast on /, /hobbies/ and /uses/ at phone and desktop widths; reduced motion; no JavaScript;
-castling, en passant, promotion, Black to move and alternative mates; all 22 questions of one country.
+contrast on /, /hobbies/ and /uses/ at phone and desktop widths; the verifier and "Make a mess";
+reduced motion; no JavaScript; today's chess puzzle solved start to finish; all 22 questions of one country.
+**Checked on the dev server only:** castling, en passant, promotion, Black to move and alternative mates.
 **Not checked:** a real phone, Safari, Firefox, Lighthouse.
 
 ---
