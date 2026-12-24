@@ -2,6 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import VerifierGame from '../components/VerifierGame.astro';
 import { SITE } from '../lib/site';
 import { CONTENT, PUBLIC_CAPABILITIES, PUBLIC_DOMAINS, PUBLIC_SKILLS, roleCount, contactMailto } from '../data/profile';
 
@@ -188,6 +189,7 @@ const skillGroupCount = PUBLIC_SKILLS.primary.length + PUBLIC_SKILLS.secondary.l
           </div>
         )}
 
+        <VerifierGame />
 
         <!-- Results console. Without JS every result is shown in order and the
              rail is a list of anchors; with JS it becomes a tablist (one result
