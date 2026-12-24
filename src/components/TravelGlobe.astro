@@ -1,0 +1,206 @@
+---
+// ── Travel globe + ledger ───────────────────────────────────────────────────
+// The globe (src/scripts/globe.ts) loads when this section is near the screen. Drag to
+// spin; click a visited country for a trivia question; a right answer earns a passport
+// stamp, kept in localStorage. Every country is also a button in the ledger, which is the
+// keyboard route and the easy one for tiny countries on a phone.
+// Without JavaScript the flat SVG map and the plain list are what you see.
+import { COUNTRIES, type Region } from '../data/countries';
+import { buildTravelMap } from '../lib/travel-map';
+
+const count = COUNTRIES.length;
+const pad = (n: number) => String(n).padStart(2, '0');
+const groups = [
+  { name: 'Home', items: COUNTRIES.filter((c) => c.home) },
+  ...(['Europe', 'Asia', 'Middle East'] as Region[]).map((r) => ({ name: r, items: COUNTRIES.filter((c) => c.region === r && !c.home) })),
+];
+
+const map = buildTravelMap(COUNTRIES);
+if (map.missing.length) throw new Error(`TravelGlobe: no map shape for ${map.missing.join(', ')} (add a name alias in src/lib/travel-map.ts)`);
+// Draw the small countries last so their markers sit on top.
+const mapVisited = [...map.visited].sort((a, b) => Number(a.small) - Number(b.small));
+---
+
+<figure class="map" data-reveal id="travel-map">
+  <div class="map-head">
+    <p class="map-count"><span class="map-num" data-counter={count} data-pad="2">{pad(count)}</span><span class="map-lbl font-mono">countries visited</span></p>
+    <ul class="map-legend font-mono" aria-hidden="true">
+      <li><span class="sw sw-visited"></span>Visited</li>
+      <li class="js-only"><span class="sw sw-stamped"></span>Stamped</li>
+      <li><span class="sw sw-home"></span>Home</li>
+    </ul>
+  </div>
+
+  <div class="globe" id="globe">
+    <div class="globe-stage">
+      <canvas id="globe-canvas" role="img" aria-label={`Globe with the ${count} visited countries highlighted. Use the country list below to pick one.`}></canvas>
+      <p class="globe-hint font-mono" id="globe-hint" aria-hidden="true">Drag to spin · click a country</p>
+      <div class="globe-tools">
+        <button type="button" class="globe-tool font-mono" data-zoom="1.35" aria-label="Zoom in">+</button>
+        <button type="button" class="globe-tool font-mono" data-zoom="0.74" aria-label="Zoom out">−</button>
+      </div>
+    </div>
+    <div class="quiz" id="quiz">
+      <div class="quiz-pass font-mono">
+        <span>Passport</span>
+        <span class="quiz-meter" aria-hidden="true"><span id="quiz-fill"></span></span>
+        <span><span id="quiz-score">00</span> / {pad(count)}<span class="sr-only"> stamps</span></span>
+      </div>
+      <div class="quiz-body" id="quiz-body" aria-live="polite">
+        <p class="quiz-kicker font-mono">Trivia</p>
+        <h3 class="quiz-title" tabindex="-1">Pick a country.</h3>
+        <p class="quiz-text">Every red country is one I’ve been to. Click one and answer its question to stamp the passport.</p>
+        <button type="button" class="quiz-next font-mono" data-next>Surprise me <span aria-hidden="true">→</span></button>
+      </div>
+    </div>
+  </div>
+
+  <svg class="map-svg" viewBox={`0 0 ${map.width} ${map.height}`} role="img" aria-labelledby="map-title">
+    <title id="map-title">Map of Europe and Asia with the {count} visited countries highlighted</title>
+    <path class="map-land" d={map.land} />
+    {mapVisited.map((c) => (
+      <g class={`map-c${c.home ? ' is-home' : ''}`}>
+        <title>{c.name}{c.home ? ' (home)' : ''}</title>
+        <path d={c.d} />
+        {c.small && <circle class="map-pin" cx={c.cx} cy={c.cy} r="5" />}
+      </g>
+    ))}
+  </svg>
+  <figcaption class="map-cap font-mono">Shapes: Natural Earth 1:110m (Andorra 1:50m)<span class="js-only"> · lines run straight from Istanbul, not real routes</span></figcaption>
+</figure>
+
+<div class="ledger" data-reveal-stagger>
+  {groups.map((g) => (
+    <div class="ledger-group">
+      <h3 class="ledger-title font-mono">{g.name} <span>{pad(g.items.length)}</span></h3>
+      <ul>
+        {g.items.map((c) => (
+          <li>
+            <button type="button" class="ledger-btn" data-iso={c.iso}>
+              <span class="ledger-iso font-mono" aria-hidden="true">{c.iso}</span>{c.name}
+              {c.home && <span class="ledger-note font-mono">Istanbul</span>}
+              <span class="ledger-stamp font-mono" hidden>Stamped</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  ))}
+</div>
+
+<script>
+  // The globe code and shapes are only fetched when the section is close.
+  const figure = document.getElementById('travel-map');
+  if (figure) {
+    const load = () => import('../scripts/globe').then((m) => m.initGlobe()).catch((e) => { console.error('globe:', e); figure.classList.add('no-globe'); });
+    const io = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      io.disconnect();
+      load();
+    }, { rootMargin: '800px 0px' });
+    io.observe(figure);
+  }
+</script>
+
+<style>
+  /* ── Travels: map + ledger ───────────────────────────────────────────────── */
+  .map { margin: 0 0 clamp(var(--space-8), 5vw, var(--space-12)); border: 1px solid var(--border-color); background: var(--bg-base); position: relative; z-index: 2; }
+  .map-head { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: var(--space-4); padding: var(--space-4) var(--space-6); border-bottom: 1px solid var(--border-color); }
+  .map-count { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin: 0; }
+  .map-num { font-size: clamp(2.5rem, 6vw, 4.5rem); font-weight: 700; line-height: 1; letter-spacing: -0.03em; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .map-lbl { font-size: 0.8125rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-secondary); }
+  .map-legend { display: flex; gap: var(--space-6); list-style: none; margin: 0; padding: 0; font-size: 0.8125rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-secondary); }
+  .map-legend li { display: flex; align-items: center; gap: 8px; }
+  .sw { width: 12px; height: 12px; display: inline-block; }
+  .sw-visited { background: var(--accent); }
+  .sw-home { background: #fff; box-shadow: inset 0 0 0 2px var(--accent); }
+  .map-svg { display: block; width: 100%; height: auto; }
+  .map-land { fill: var(--bg-elevated); stroke: var(--bg-base); stroke-width: 0.6; }
+  .map-c path { fill: var(--accent); stroke: var(--bg-base); stroke-width: 0.6; }
+  .map-c.is-home path { fill: #fff; stroke: var(--accent); stroke-width: 1.2; }
+  .map-pin { fill: none; stroke: var(--accent-bri); stroke-width: 1.5; }
+  .map-cap { padding: 10px var(--space-6); border-top: 1px solid var(--border-color); font-size: 0.8125rem; letter-spacing: 0.06em; color: var(--text-tertiary); }
+
+  .ledger { display: grid; gap: var(--space-8) var(--space-12); }
+  @media (min-width: 700px) { .ledger { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1100px) { .ledger { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); } }
+  .ledger-title { display: flex; justify-content: space-between; font-size: 0.875rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-primary); padding-bottom: var(--space-3); border-bottom: 2px solid var(--text-primary); margin-bottom: var(--space-2); }
+  .ledger-title span { color: var(--accent-text); }
+  .ledger ul { list-style: none; margin: 0; padding: 0; }
+  @media (min-width: 1100px) { .ledger-group:nth-child(2) ul { columns: 2; column-gap: var(--space-8); } }
+  @media (max-width: 699px) { .ledger-group ul:has(> li:nth-child(7)) { columns: 2; column-gap: var(--space-6); } }
+  .sw-stamped { background: #ffb3c0; }
+
+  /* Globe on, flat map off, once JS runs. `no-globe` puts the map back if loading fails. */
+  .globe, .js-only { display: none; }
+  :global(html.js) .map:not(.no-globe) .globe { display: grid; }
+  :global(html.js) .map:not(.no-globe) li.js-only { display: flex; }
+  :global(html.js) .map:not(.no-globe) span.js-only { display: inline; }
+  :global(html.js) .map:not(.no-globe) .map-svg { display: none; }
+
+  .globe-stage { position: relative; min-width: 0; height: clamp(340px, 92vw, 460px); overflow: hidden; }
+  .globe-stage canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; }
+  .globe-stage canvas.is-over { cursor: pointer; }
+  .globe-stage canvas.is-drag { cursor: grabbing; }
+  .globe-hint { position: absolute; left: var(--space-4); bottom: var(--space-3); margin: 0; font-size: 0.8125rem; letter-spacing: 0.06em; color: var(--text-secondary); pointer-events: none; transition: opacity var(--dur-slow) var(--ease-out); }
+  .globe-hint.is-done { opacity: 0; }
+  .globe-tools { position: absolute; right: var(--space-3); bottom: var(--space-3); display: grid; gap: 6px; }
+  .globe-tool { width: 44px; height: 44px; font-size: 1.25rem; color: var(--text-primary); background: var(--bg-surface); border: 1px solid var(--border-color); cursor: pointer; transition: background var(--dur-fast) var(--ease-out); }
+  .globe-tool:hover { background: var(--accent); }
+
+  .quiz { display: flex; flex-direction: column; background: var(--bg-surface); border-top: 1px solid var(--border-color); min-height: 430px; }
+  @media (min-width: 900px) {
+    :global(html.js) .map:not(.no-globe) .globe { grid-template-columns: minmax(0, 1fr) minmax(340px, 420px); }
+    .globe-stage { height: 620px; }
+    .quiz { border-top: 0; border-left: 1px solid var(--border-color); }
+  }
+  .quiz-pass { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4) var(--space-6); border-bottom: 1px solid var(--border-color); font-size: 0.8125rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .quiz-meter { flex: 1; height: 4px; background: var(--border-color); overflow: hidden; }
+  .quiz-meter span { display: block; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform var(--dur-slow) var(--ease-out); }
+  .quiz-body { position: relative; flex: 1; display: flex; flex-direction: column; align-items: flex-start; padding: var(--space-6); }
+  /* The rest is built by globe.ts, so these need :global(). */
+  .quiz :global(.quiz-kicker) { font-size: 0.8125rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-secondary); margin-bottom: var(--space-2); }
+  .quiz :global(.quiz-title) { font-size: clamp(1.75rem, 3vw, 2.5rem); line-height: 1.02; letter-spacing: -0.02em; margin-bottom: var(--space-4); outline: none; }
+  .quiz :global(.quiz-text) { color: var(--text-secondary); line-height: 1.6; margin-bottom: var(--space-4); }
+  .quiz :global(.quiz-q) { font-size: 1.125rem; line-height: 1.45; margin-bottom: var(--space-4); }
+  .quiz :global(.quiz-opts) { display: grid; gap: 8px; width: 100%; margin-bottom: var(--space-4); }
+  .quiz :global(.quiz-opt) {
+    min-height: 48px; padding: 10px 14px; text-align: left; font: inherit; line-height: 1.35; color: var(--text-primary);
+    background: var(--bg-base); border: 1px solid var(--border-color); cursor: pointer;
+    transition: border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+  }
+  .quiz :global(.quiz-opt:not([aria-disabled]):hover) { border-color: var(--accent); transform: translateX(6px); }
+  .quiz :global(.quiz-opt[aria-disabled]) { cursor: default; color: var(--text-secondary); }
+  .quiz :global(.quiz-opt.is-right) { background: #fff; border-color: #fff; color: #0a0a0a; }
+  .quiz :global(.quiz-opt.is-wrong) { border-color: var(--accent); text-decoration: line-through; }
+  .quiz :global(.quiz-next) { margin-top: auto; min-height: 48px; padding: 0 var(--space-6); font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #fff; background: var(--accent); border: 0; cursor: pointer; transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
+  .quiz :global(.quiz-next:hover) { background: #fff; color: #0a0a0a; }
+  .quiz :global(.stamp) {
+    position: absolute; right: 22px; bottom: 18px; width: 76px; height: 76px; display: grid; place-content: center; border: 4px double currentColor; border-radius: 50%; color: var(--accent-text);
+    font-size: 1.5rem; font-weight: 700; pointer-events: none;
+    transform: rotate(-9deg); animation: stamp 420ms var(--ease-out) both;
+  }
+  @keyframes -global-stamp { from { transform: rotate(6deg) scale(2.6); opacity: 0; } 60% { transform: rotate(-11deg) scale(0.94); opacity: 1; } }
+
+  .ledger-btn {
+    display: flex; align-items: baseline; gap: var(--space-3); width: 100%; min-height: 40px;
+    padding: 7px 0; border: 0; border-bottom: 1px solid var(--border-color); background: none; cursor: pointer; text-align: left;
+    font: inherit; color: var(--text-primary); font-size: 1rem; line-height: 1.35;
+    transition: color var(--dur-fast) var(--ease-out), padding var(--dur-base) var(--ease-out);
+  }
+  .ledger li { break-inside: avoid; }
+  .ledger-btn:hover, .ledger-btn[aria-current] { color: var(--accent-text); padding-left: 8px; }
+  .ledger-iso { font-size: 0.8125rem; letter-spacing: 0.08em; color: var(--text-tertiary); min-width: 2.2em; }
+  .ledger-btn:hover .ledger-iso, .ledger-btn[aria-current] .ledger-iso { color: var(--accent-text); }
+  .ledger-note { margin-left: auto; font-size: 0.8125rem; color: var(--text-tertiary); }
+  .ledger-stamp { margin-left: auto; font-size: 0.8125rem; color: var(--accent-text); }
+  .ledger-note + .ledger-stamp { margin-left: 0; }
+  @media (max-width: 699px) { .ledger-stamp { width: 10px; height: 10px; overflow: hidden; text-indent: 20px; white-space: nowrap; background: var(--accent); align-self: center; } }
+
+  @media print {
+    .map { background: #fff !important; }
+    :global(html.js) .map .globe { display: none !important; }
+    :global(html.js) .map .map-svg { display: block !important; }
+    .map-land { fill: #ddd; stroke: #fff; }
+  }
+</style>
