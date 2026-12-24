@@ -120,7 +120,7 @@ const skills = [...PUBLIC_SKILLS.primary, ...PUBLIC_SKILLS.secondary].filter((g)
                 return (
                   <div class="result" id={`result-${i + 1}`} data-index={i} aria-labelledby={`result-title-${i + 1}`}>
                     <div class="result-body">
-                      <h4 class="result-title" id={`result-title-${i + 1}`}>{c.label}</h4>
+                      <h3 class="result-title" id={`result-title-${i + 1}`}>{c.label}</h3>
                       <p class="result-metric">
                         <span class="result-num" data-final={c.metric}>{c.metric}</span>
                         <span class="result-unit font-mono">{c.unit}</span>
