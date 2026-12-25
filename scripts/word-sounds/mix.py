@@ -211,11 +211,173 @@ def cinema():
     for i in range(5): m.add('page_%d' % (i % 3 + 1), at=end + .02 + i * .1, db=-9 - i, semis=5, pan=.3)
     m.save('cinema', room=1.8)
 
+def pluck(hz, dur=1.2, bright=1.0): return tone(hz, dur, lambda t: np.exp(-t * 5.5), tuple((k, .5 * bright ** k / k) for k in range(1, 7)))
+def fall(m, t, n, db=-6, gap=.09):
+    for i in range(n): m.add(('book', 'rock')[i % 2], at=t + i * gap, db=db - i * .6, semis=-2 + i % 3, pan=(i - (n - 1) / 2) * .28)
+
+def elma():
+    m = Mix(7.9)
+    for i in range(4): m.add('bdeep', at=.57 + i * .26, db=-9 + i, lp=700).add('page_%d' % (i % 3 + 1), at=.55 + i * .26, db=-20)
+    for i in range(10): m.add('key_%d' % (i % 4 + 1), at=.32 + i * .062, db=-15)
+    m.add('ktick_1', at=.05, db=-12).add(air(.6, 120, 700, .3), start=0, db=-12)
+    # One bite a letter: the jaw drops, the head comes down, the apple crunches.
+    for j in range(4):
+        t = 1.45 + (j + .62) * .46
+        m.add('cloth_%d' % (j % 3 + 1), at=t - .16, db=-13, semis=-2 + j).add('bite_%d' % (j + 1), at=t, db=2, semis=-3 + j * .6, pan=(j - 1.5) * .25).add('book', at=t, db=-6, semis=4)
+    for i in range(5): m.add('bite_%d' % (i % 4 + 1), at=3.62 + i * .17, db=-9 - i * .6, semis=-7 + i % 2, lp=1900)
+    m.add('plunge_1', at=4.52, db=-2, semis=-9, lp=1400).add(hum(.32, (240, 130, 85), .02, 9), start=4.42, db=-11)
+    m.add('burp', at=4.9, db=3, wet=.3)
+    m.add(hum(.7, (420, 260, 90), .02, 6), start=5.24, db=-17).add('bdeep', at=5.86, db=0)
+    m.add('throll', start=5.75, cut=(1.2, 2.2), db=-9, lp=420, fin=.1, fout=.4)
+    for i in range(4): m.add('cork', at=6.3 + i * .13, db=-3, semis=-5 + i * 3, pan=(i - 1.5) * .3).add('drop_%d' % (i + 1), at=6.31 + i * .13, db=-9, semis=i * 2)
+    fall(m, 7.0, 4, -8, .13)
+    m.save('elma', room=.9, lufs=-16)
+
+def anime():
+    m = Mix(9.2); rush, end, last, stop, go = 1.95, 4.8, 5.6, 6.0, 7.75
+    # Menace: a low cluster that beats against itself, and a thud under every sign.
+    for hz in (46.2, 49, 69.3, 73.4): m.add(tone(hz, 2.1, lambda t: np.clip(t / .8, 0, 1) * np.clip((2.1 - t) * 4, 0, 1), ((1, .5), (2, .3), (3, .16), (5, .07))), start=.05, db=-25, wet=.4)
+    for i in range(9): m.add('bdeep', at=.42 + i * .16, db=-11 + i * .7, semis=-3, wet=.3)
+    m.add('suck', at=rush + .03, db=-3, wet=.2)
+    t, i = rush, 0
+    while t < end:
+        k = (t - rush) / (end - rush); at = t + .035
+        m.add('hpunch_%d' % (i % 4 + 1), at=at, db=1 + rng.uniform(-1.5, .5), semis=rng.uniform(-2, 1) + 3 * k, pan=rng.uniform(-.5, .5)).add('pbody_%d' % (i % 3 + 1), at=at, db=-3, semis=rng.uniform(-3, 0), pan=rng.uniform(-.4, .4), cut=(0, .22))
+        if i % 3 == 0: m.add('cloth_%d' % (i % 3 + 1), at=at - .03, db=-14, semis=5)
+        if i % 5 == 0: m.add('bdeep', at=at, db=-5)
+        t += .15 + (.062 - .15) * min(1, k * 1.6); i += 1
+    m.curve([[0, 0], [4.86, 0], [4.98, -20], [5.2, -60], [5.21, 0]])
+    m.add('breath', at=5.45, db=-9).add('crit', at=last, db=6, wet=.35).add('boom', at=last, db=-1, wet=.25).add('bdeep', at=last, db=3).add('slam', at=last, db=2, semis=-4)
+    # Time stops: everything drops in pitch, then only a clock.
+    m.curve([[0, 0], [5.98, 0], [6.1, -26], [6.3, -70], [6.31, 0]])
+    m.add('tstop', at=stop + .02, db=-3, semis=-3, wet=.4).add(hum(.9, (900, 200, 40), .01, 4), start=stop, db=-14, wet=.5)
+    for i in range(3): m.add('ktick_%d' % (i + 1), at=6.75 + i * .36, db=-5, semis=-4, wet=.6)
+    m.add('suck', at=go, db=1, wet=.2).add('boom', at=go + .02, db=-5)
+    fall(m, 8.35, 5, -5, .08)
+    m.save('anime', room=1.7, lufs=-13.5)
+
+def milyar():
+    m = Mix(7.6); t, i = .35, 0
+    # The counter, faster and higher, with the coins getting thick under it.
+    while t < 3.08:
+        k = (t - .35) / 2.75; m.add('ktick_%d' % (i % 3 + 1), at=t, db=-15 + 5 * k, semis=-3 + 10 * k)
+        if i % 3 == 0 and k > .12: m.add('coin_%d' % (i // 3 % 3 + 1), at=t, db=-17 + 7 * k, semis=rng.uniform(-3, 4), pan=rng.uniform(-.8, .8), cut=(0, .5), fout=.2)
+        if i % 9 == 4 and k > .3: m.add('coinh_%d' % (i % 3 + 1), at=t, db=-15 + 6 * k, pan=rng.uniform(-.7, .7))
+        t += .085 - .045 * k; i += 1
+    for i, s in enumerate((0, 4, 7, 12, 16, 19, 24)): m.add(pluck(523.25 * 2 ** (s / 12), .9, .8), start=3.1 + i * .075, db=-13, wet=.3, pan=(i - 3) * .15)
+    m.add('cash', at=3.14, db=0, cut=(1.9, 2.89)).add('bdeep', at=3.12, db=-2)
+    for i in range(11): m.add(('coinh_%d', 'coinf_%d')[i % 2] % (i % 3 + 1), at=3.15 + i * .1, db=-4 - (i % 3), semis=rng.uniform(-3, 2), pan=rng.uniform(-.8, .8))
+    m.curve([[0, 0], [4.28, 0], [4.36, -60], [4.37, 0]])
+    # 2005. Six zeros come off, each one lower, and the money goes down the drain.
+    m.add('stamp', at=4.36, db=5)
+    for i in range(6): m.add('cork', at=4.42 + i * .065, db=-7, semis=5 - i * 2, pan=.5 - i * .15).add('book', at=4.95 + i * .075, db=-8, semis=2 - i)
+    for i in range(5): m.add('coinf_%d' % (i % 3 + 1), at=4.7 + i * .17, db=-4 - i * 2, semis=-2 - i, lp=6000 - i * 900)
+    m.add(hum(.85, (620, 380, 110), .02, 5), start=4.5, db=-17, wet=.2)
+    m.add('coin_1', at=5.5, db=-6, wet=.3)
+    fall(m, 6.95, 6, -7, .07)
+    m.save('milyar', room=1.2, lufs=-16)
+
+def ace():
+    m = Mix(8.7)
+    m.add(air(.7, 120, 600, .35), start=0, db=-12)
+    for i in range(3): m.add('flick', at=.42 + i * .13, db=-12, cut=(.2, .55), semis=2).add('card_%d' % (i + 1), at=.7 + i * .13, db=1, pan=(i - 1) * .4)
+    for i in range(3): m.add('page_%d' % (i + 1), at=1.33 + i * .2, db=-8, semis=5, pan=(i - 1) * .4).add('card_%d' % (i + 1), at=1.55 + i * .2, db=2, semis=1 + i * 2, pan=(i - 1) * .4).add(pluck(440 * 2 ** (i * 4 / 12), .7, .7), start=1.55 + i * .2, db=-20, wet=.3)
+    m.add('flick', at=2.2, db=-10, cut=(.2, .55), pan=.6).add('card_2', at=2.52, db=2)
+    for i in range(4): m.add('card_%d' % (i % 3 + 1), at=2.45 + i * .05, db=-9, semis=3)
+    # The fifth one: on tiptoe.
+    for i in range(4): m.add(pluck((196, 185, 174.6, 164.8)[i], .3, .5), start=3.05 + i * .17, db=-12)
+    m.add('card_3', at=3.78, db=-3, semis=-3).add('ktick_1', at=3.95, db=-8)
+    t0 = 4.35
+    for i, s in enumerate((0, 4, 7, 12)): m.add(pluck(587.33 * 2 ** (s / 12), 1.0, .8), start=t0 - .2 + i * .07, db=-13, wet=.3)
+    for i in range(15):
+        t = t0 + i * .17; m.add('flick', at=t + .02, db=-14, cut=(.2, .5), semis=i % 5, pan=(-.4, .4)[i % 2])
+        for b in range(3): m.add('card_%d' % ((i + b) % 3 + 1), at=t + .42 + b * .36 * (1 - .12 * b), db=-6 - b * 3, semis=(i * 5) % 7 - b, pan=(-1, 1)[i % 2] * -.25 * (b + 1))
+        m.add(pluck(587.33 * 2 ** ((0, 4, 7, 12, 7, 4)[i % 6] / 12), .4, .6), start=t, db=-21, wet=.3)
+    m.add(air(.8, 200, 2400, .3), start=7.3, db=-4, pan=-.3).add('chips', at=7.62, db=-9)
+    fall(m, 8.05, 3, -5, .1)
+    m.save('ace', room=.9, lufs=-16)
+
+def cin():
+    m = Mix(8.3); out, up, ask, watch, over, back, pop = .75, 2.0, 2.25, 4.35, 5.15, 6.15, 6.95
+    for i in range(11): m.add('cubes_%d' % (i % 3 + 1), at=.2 + i * .05, db=-19 + i, semis=4 + i * .5, pan=.1 * (-1) ** i)
+    m.add('cork', at=out, db=3, wet=.3).add(air(1.6, 180, 2200, .5), start=out - .1, db=-2, wet=.2).add('match', at=out + .02, db=-8)
+    m.add('magic', at=up, db=-8, wet=.4).add('bdeep', at=up + .05, db=-3, wet=.3).add('spark', start=1.4, cut=(0, 5.3), db=-2, fin=.8, fout=.5)
+    m.add('windw', start=.6, cut=(3, 9), db=-9, lp=700, fin=.6, fout=.4)
+    # A phrase on a plucked string: D, E flat, F sharp, G, A.
+    for t, s in ((1.62, 0), (1.76, 1), (1.9, 4), (2.04, 5), (3.35, 7), (3.5, 5), (3.65, 4), (3.8, 1), (3.95, 0)): m.add(pluck(146.83 * 2 ** (s / 12), 1.1, .92), start=t, db=-15, wet=.3)
+    m.add(tone(73.42, 4.4, lambda t: np.clip(t, 0, 1) * np.clip(4.4 - t, 0, 1), ((1, .5), (2, .25), (3, .2))), start=1.8, db=-33, wet=.3)
+    # He speaks in a big voice without words.
+    for i in range(9): f = (104, 118, 98, 124, 110)[i % 5]; m.add(tone(f, .085, lambda t: np.sin(np.pi * t / .085), ((1, .3), (2, .4), (3, .5), (5, .3), (7, .15), (8, .1))), start=ask + .1 + i * .092, db=-17, wet=.45)
+    for i in range(7): m.add('ktick_%d' % (i % 2 + 1), at=watch - .2 + i * .25, db=-6, semis=(3, 0)[i % 2], wet=.15)
+    for i in range(4): m.add(tone((98, 92, 82, 74)[i], .1, lambda t: np.sin(np.pi * t / .1), ((1, .3), (2, .4), (3, .5), (5, .3), (7, .15))), start=over + .1 + i * .11, db=-16, wet=.45)
+    m.add(pluck(1174.7, .9, .4), start=over, db=-20, wet=.4)
+    m.add('magic', at=back + .3, db=-9, rev=True).add(hum(.8, (160, 500, 1900), .03, 11), start=back, db=-13, wet=.3).add(air(.85, 200, 3000, .7), start=back, db=-3)
+    m.add('cork', at=pop - .05, db=5, semis=4, wet=.3).add('gem', at=pop + .05, db=-14, semis=-5, wet=.4)
+    fall(m, 7.55, 3, -4, .1)
+    m.save('cin', room=2.2, lufs=-16.5)
+
+def crane():
+    m = Mix(11); hit, start, T = 1.25, 2.15, .53; done = start + T * 10
+    m.add('windw', start=0, cut=(2, 12), db=-10, lp=1200, fin=.8, fout=1)
+    motor = lambda d, f: tone(lambda t: f * (1 + .16 * np.sin(np.pi * np.clip(t / d, 0, 1))), d, lambda t: np.sin(np.pi * np.clip(t / d, 0, 1)) ** .5, ((1, .3), (2, .3), (3, .2), (4, .14), (6, .1), (9, .05)))
+    m.add(motor(.9, 70), start=.05, db=-14).add('chain_1', start=.3, cut=(0, .8), db=-13, pan=-.4).add('bar_1', at=.8, db=-10, semis=-7, pan=-.7, wet=.3)
+    m.add(motor(.8, 88), start=.7, db=-15).add(air(.7, 150, 1300, .5), start=.75, db=-6, pan=-.2)
+    m.add('clang', at=hit, db=1, semis=-6, wet=.35).add('bar_2', at=hit + .01, db=0, semis=-5, wet=.3).add('slam', at=hit, db=-3)
+    for i in range(9): m.add(('bar_1', 'rock', 'book')[i % 3], at=hit + .42 + i * .07 + rng.random() * .03, db=-9 - i * .4, semis=rng.uniform(-6, -1), pan=rng.uniform(-.7, .9), wet=.15)
+    # Ten letters: down, hook, up, across, set. The bolt that lands goes up a scale.
+    for j in range(10):
+        t = start + j * T; p = -.75 + j * .16
+        m.add(motor(.24, 104 + j * 3), start=t, db=-19, pan=.4).add('latch', at=t + .43 * T, db=-10, semis=4, pan=.3).add(motor(.26, 138 + j * 4), start=t + .45 * T, db=-17, pan=p)
+        m.add('book', at=t + .9 * T, db=2, semis=-3, pan=p).add('clang', at=t + .9 * T, db=-11, semis=(-12, -10, -8, -7, -5, -3, -1, 0, 2, 4)[j], pan=p, cut=(0, .5), fout=.3, wet=.25)
+    m.add('bdeep', at=done - .05, db=-2, wet=.3)
+    # Then something that weighs nothing.
+    B = done + .35
+    for i in range(6): m.add('page_%d' % (i % 3 + 1), at=B + .06 + i * .145, db=-9 + i * .5, semis=4, pan=-.8 + i * .16)
+    for i, s in enumerate((0, 7, 12)): m.add(pluck(587.33 * 2 ** (s / 12), 1.6, .5), start=B + .85 + i * .09, db=-16, wet=.6)
+    for i in range(6): m.add('page_%d' % (i % 3 + 1), at=B + 1.76 + i * .13, db=-9 - i * 1.4, semis=4 + i * .5, pan=.1 + i * .16)
+    m.add(motor(.7, 80), start=done + 2.05, db=-19)
+    m.save('crane', room=1.9, lufs=-16)
+
+def ai():
+    m = Mix(10.1); ask, noise, done, complain, sorry, end = 3.0, 4.0, 6.0, 6.75, 7.65, 8.9
+    m.add(hum(1.4, (300, 700, 1500), .01, 9), start=.25, db=-22, wet=.2).add(air(1.45, 300, 3800, 1.1), start=.2, db=-9)
+    for i, t in enumerate((.85, 1.05, 1.2, 1.42, 1.55, 1.64, 1.86, 2.08)): m.add(tone((1175, 1568, 1319, 1760)[i % 4], .07, lambda t: np.exp(-t * 30), ((1, .5), (2, .2))), start=t, db=-15, pan=(-.7, .7, -.3, .2)[i % 4], wet=.15).add('ktick_1', at=t, db=-14)
+    m.add(tone(1568, .16, lambda t: np.exp(-t * 14), ((1, .5), (2, .15))), start=2.3, db=-12, wet=.3).add(tone(2093, .3, lambda t: np.exp(-t * 11), ((1, .5), (2, .15))), start=2.4, db=-12, wet=.3)
+    def typing(t, n, gap):
+        for i in range(n): m.add('key_%d' % (i % 4 + 1), at=t + i * gap + rng.uniform(0, .008), db=-9, lp=7000)
+    m.add('pass', at=ask - .15, db=-19, semis=6); typing(ask + .06, 14, .042)
+    # Noise that slowly finds a chord: one step of the picture is one step of the sound.
+    n = int(2 * SR); t = np.arange(n) / SR; k = np.floor(t * 15) / 30; x = np.repeat(rng.standard_normal((n // 9 + 1, 2)), 9, axis=0)[:n]
+    m.add(x * (.16 * (1 - k * .97) ** 1.6 * np.clip(t * 20, 0, 1))[:, None], start=noise, db=-7, lp=7000)
+    for i, hz in enumerate((220, 277.2, 329.6, 440, 554.4)): m.add(tone(lambda t, hz=hz, i=i: hz * (1 + (1 - np.clip(t / 1.9, 0, 1)) ** 2 * .3 * np.sin(np.floor(t * 15) * (i + 2.3))), 2.3, lambda t: np.clip(t / 2, 0, 1) ** 2 * np.clip((2.3 - t) * 5, 0, 1), ((1, .5), (2, .2))), start=noise, db=-22, pan=(i - 2) * .3, wet=.3)
+    for i, hz in enumerate((880, 1108.7, 1318.5)): m.add(pluck(hz, 1.2, .5), start=done + i * .06, db=-12, wet=.35)
+    m.add('ktick_2', at=complain, db=-12); typing(complain + .06, 9, .05)
+    for i, hz in enumerate((440, 349.2)): m.add(tone(lambda t, hz=hz: hz * (1 - .05 * t), .28, lambda t: np.exp(-t * 7), ((1, .5), (2, .3), (3, .15))), start=sorry + .04 + i * .17, db=-12, wet=.2)
+    m.add('pass', at=sorry + .55, db=-9, semis=4).add('card_1', at=sorry + .76, db=-1).add(pluck(1318.5, .8, .5), start=sorry + .76, db=-15, wet=.3)
+    fall(m, 9.45, 2, -3, .11)
+    m.save('ai', room=1.1, lufs=-17)
+
+def realm():
+    m = Mix(9.3); push, inn, turn, fire, burn = 1.7, 3.0, 5.5, 6.15, 6.45
+    m.add('magic', at=.75, db=-11, semis=-5, wet=.5).add('wmtn', start=.3, cut=(0, 7), db=10, fin=1.4, fout=1.2)
+    for i, hz in enumerate((73.4, 110, 146.8, 174.6, 220, 261.6)): m.add(tone(hz, 5.9, lambda t: np.clip(t / 2.4, 0, 1) ** 1.5 * np.clip((5.9 - t) * 1.5, 0, 1) * (.85 + .15 * np.sin(t * (3 + i * .4))), ((1, .5), (2, .22), (3, .1))), start=.5, db=-28, pan=(i - 2.5) * .3, wet=.7)
+    m.add(air(1.5, 120, 2600, 1.25), start=push, db=1).add('braam', at=inn + .1, db=-8, semis=4, lp=2200, wet=.5).add('bdeep', at=inn, db=-1, wet=.4)
+    for i in range(3): m.add('cloth_%d' % (i + 1), at=3.1 + i * .5, db=-18, semis=-5, pan=.6 - i * .5, wet=.6)
+    m.add('lion', at=3.75, db=-19, semis=1, lp=1500, wet=.9)
+    # Wings: one stroke every 1.21 s, as they beat on screen.
+    for i, t in enumerate((4.23, 5.44, 6.64, 7.85)): m.add('cloth_%d' % (i % 3 + 1), at=t, db=(-7, -1, -4, -6)[i], semis=-11, pan=(-.8, -.3, -.3, .7)[i], wet=.3).add(air(.7, 60, 420, .3), start=t - .3, db=2, pan=(-.8, -.3, -.3, .7)[i])
+    m.add('lion', at=turn + .1, db=5, semis=-6, wet=.45, cut=(0, 1.1), fout=.4).add('lion', at=turn + .13, db=0, semis=-12, wet=.4, cut=(0, 1.1), fout=.4)
+    m.add('breath', at=fire - .05, db=-10, semis=-8).add('fire', at=fire + .25, db=4, wet=.2).add(air(1.5, 90, 1900, .4), start=fire, db=6).add('match', at=fire, db=-5, semis=-7)
+    m.add('firel', start=burn - .1, cut=(0, 1.9), db=16, fin=.3, fout=.9).add('bdeep', at=burn, db=0)
+    for i in range(12): m.add('sizzle', start=burn + .1 + i * .11, cut=(0, .16), db=-13, semis=rng.uniform(-4, 6), pan=rng.uniform(-.8, .8))
+    fall(m, 7.95, 5, -5, .1)
+    m.save('realm', room=3.0, lufs=-15.5)
+
 def small():
     Mix(.4).add('key_2', at=.03, db=0, cut=(0, .4), lp=6500).add('bdeep', at=.035, db=-12).save('set', room=.2, lufs=-20, kbps=64)
     Mix(.12).add('ktick_2', at=.02, db=0).save('tick', room=.1, lufs=-26, kbps=64)
 
 if __name__ == '__main__':
-    todo = [w.lower() for w in sys.argv[2:]] or ['small', 'aim', 'ice', 'email', 'clear', 'alien', 'mine', 'rain', 'cinema']
+    todo = [w.lower() for w in sys.argv[2:]] or ['small', 'aim', 'ice', 'email', 'clear', 'alien', 'mine', 'rain', 'cinema', 'elma', 'anime', 'milyar', 'ace', 'cin', 'crane', 'ai', 'realm']
     for w in todo:
         if w in globals(): globals()[w]()

@@ -68,7 +68,7 @@ export default (): Scene => {
     frame(s, t, dt) {
       const g = s.g, em = s.name.em, o = s.name.hero.getBoundingClientRect(), b = s.box(); s.wipe();
       const on = ease.io(seg(t, 0, 0.6)) * (1 - ease.io(seg(t, this.length - 0.75, this.length - 0.05))), w = clamp(s.W * 0.026, 15, 34);
-      if (t > HIT && !hit) { hit = true; s.name.word.forEach((l, i) => s.name.drop(l, 520 + i * 150, -330 - rnd() * 260, 160 + i * 60)); for (const l of s.name.letters) if (l.mode === 'home' && l.row >= 0 && Math.abs(l.tx) > 2) s.name.drop(l, 260, -260); }
+      if (t > HIT && !hit) { hit = true; s.name.word.forEach((l, i) => s.name.drop(l, 520 + i * 150, -330 - rnd() * 260, 160 + i * 60)); for (const l of s.name.letters) if (l.mode === 'home' && !s.name.word.includes(l)) s.name.drop(l, 200 + rnd() * 160, -260); } // all of it comes down, so the job always takes as long as its sound
       if (t > START && !jobs.length) {
         // Everything that is not where it belongs, in the order it is read.
         jobs = s.name.letters.filter((l) => l.mode !== 'home').map((l) => { l.mode = 'scene'; const c = s.at(l); return { l, x: c.x, y: c.y, r: (((l.r % 360) + 540) % 360) - 180, hx: o.left + l.hx, hy: o.top + l.hy }; });
