@@ -1,6 +1,6 @@
 // ACE: three letters are dealt as cards and turn out to be aces. A fourth joins them. So does a
 // fifth, which is one more than there are. Then the ending everyone who owned an old PC remembers.
-import { GROTESK, MONO, PX, clamp, dice, ease, lerp, seg, type Program, type Scene, type Stage } from '../stage';
+import { GROTESK, MONO, PX, clamp, dice, ease, lerp, seg, type Program, type Scene } from '../stage';
 
 const DEAL = 0.35, FLIP = 1.25, FAN = 2.15, FIFTH = 3.05, WIN = 4.35, SWEEP = 7.35;
 type Suit = 'spade' | 'heart' | 'club' | 'diamond';

@@ -1,7 +1,7 @@
 // ANIME: something is standing behind the word. The page turns to coloured ink, the air starts to
 // rumble, and a purple arm that belongs to nobody hits every letter a hundred times. Everything is
 // drawn here, the katakana too: the site's fonts have none.
-import { GROTESK, PX, clamp, dice, ease, lerp, seg, type Program, type Scene, type Stage } from '../stage';
+import { GROTESK, PX, clamp, dice, ease, lerp, seg, type Program, type Scene } from '../stage';
 
 const RUSH = 1.95, HUSH = 4.85, LAST = 5.55, STOP = 6.0, GO = 7.75;
 

@@ -1,6 +1,6 @@
 // ELMA ("apple"): a keynote. The speaker is an apple in a black turtleneck, cut from paper, whose
 // head comes apart at the mouth when he talks. He came for the word. He eats it.
-import { GROTESK, PX, clamp, dice, ease, lerp, seg, type Program, type Scene, type Stage } from '../stage';
+import { GROTESK, PX, clamp, dice, ease, lerp, seg, type Program, type Scene } from '../stage';
 
 const IN = 1.15, BITE = 0.46, HOP = 0.34;
 

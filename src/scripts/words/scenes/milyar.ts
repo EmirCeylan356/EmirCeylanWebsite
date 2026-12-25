@@ -1,6 +1,6 @@
 // MİLYAR ("billion"): the counter runs to a billion lira and it rains coins. Then it is 2005, six
 // zeros are struck off the currency, and what is left is a thousand.
-import { GROTESK, MONO, PX, clamp, dice, ease, lerp, seg, type Program, type Scene, type Stage } from '../stage';
+import { GROTESK, MONO, PX, clamp, dice, ease, lerp, seg, type Program, type Scene } from '../stage';
 
 const TOP = 3.1, CUT = 4.35, GONE = 5.75;
 const FULL = '1.000.000.000';

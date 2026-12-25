@@ -1,3 +1,37 @@
+# Eight more words - 2026-12-25
+
+Branch `c-/upbeat-bhaskara-09672b`, **not merged**; emirceylan.com is unchanged.
+Preview: PREVIEW_URL (needs your Vercel login)
+
+| Word | What happens | Length | File in `src/scripts/words/scenes/` |
+|---|---|---|---|
+| **ELMA** | A keynote man with an apple for a head hops in ("Bir şey daha…"), his head splits at the jaw, he eats the word letter by letter, burps, sinks, and the letters pop back up. | 8 s | `elma.ts` |
+| **ANIME** | Purple arms and a gold cuff punch the word crooked, "TA! TA!", menacing katakana, time stops, "To be continued". | 9 s | `anime.ts` |
+| **MİLYAR** | A counter runs to 1.000.000.000 TL in a rain of coins. Then it is 2005, six zeros fall off, and 1.000 is left. | 7 s | `milyar.ts` |
+| **CİN** | A genie comes out of the dot of the İ, offers one wish, looks at his watch: "Süre doldu." | 8 s | `cin.ts` |
+| **ACE** | The letters are dealt as aces. A fifth ace sneaks in, then the old solitaire ending. | 8 s | `ace.ts` |
+| **CRANE** | A tower crane knocks the word over and has to put the whole name back. Then the other kind of crane lands on it. | 11 s | `crane.ts` |
+| **AI** | A model labels the page with great confidence ("toaster 0.98"), is asked to improve the word, and returns "IA". | 10 s | `ai.ts` |
+| **REALM** | The letters become windows, the camera flies through into a valley, and a dragon burns the way back. | 9 s | `realm.ts` |
+
+**Decisions I made for you**
+- ELMA is a drawn character, not a photo of Steve Jobs: I do not cut up a real person's face. The gag is the one you described.
+- ANIME uses my own drawings and sounds, nothing taken from JoJo. There is no voice: "ta ta ta" is punches and lettering.
+- No word or ending is built from your name. CRANE does put the name back up, as "Put it back" does.
+- The list now says 0/16, with the Turkish words on their own line. On phones "Sound on" moved under "Put it back".
+- AI and CİN are the start of longer words, so when dragged they wait 2.4 s instead of 1 s. Change `LONG_MS` in `src/scripts/hero-letters.ts`.
+- MİLYAR, ACE and ANIME first blinked too much, so I slowed them. To drop a word: delete its file and its name in `src/scripts/words/shelf.ts`.
+
+**Checked on the production build:** each new word spelled by real dragging at 1440 (mouse) and 390 (touch), and typed; five of
+the old words again; types, links, privacy, CSP; axe on / at 390 and 1280; all 11 ways of leaving a scene. About 60 frames a second on the
+Intel graphics chip (seven of the eight; ELMA to CİN also at 2560 x 1440 on the NVIDIA one). Flashes: at most three a second, the
+safety limit, for every new word at 1440 and phone size; the busiest ones also at 768 and 1100 (`scripts/words-flash.mjs`).
+**Not checked:** a real phone, Safari and Firefox with the new words. **I cannot hear:** timing and loudness are measured, so please listen.
+**Seen once, not explained:** early in testing, two phone runs logged a graphics warning from the background field. Both words still
+played to the end, and it did not come back in later runs.
+
+---
+
 # Spell a word with the name - 2026-12-25
 
 Branch `c-/upbeat-bhaskara-09672b`, **not merged**; emirceylan.com is unchanged.
@@ -21,7 +55,7 @@ On a computer you can also just type the word.
 - EMAIL does not open the visitor's mail program by itself; it lands on the button, lights it and selects it. To change
   that, add `cta!.click();` after `cta!.focus(...)` in `email.ts`.
 - Sound is on, but only plays once a word is made. "Sound on/off" is under the word list and is remembered.
-- Top left, once a letter is loose: "Spell something 0/8" with blanks, so visitors know how many words exist and how
+- Top left, once a letter is loose: "Spell something 0/8" (now 0/16) with blanks, so visitors know how many words exist and how
   long they are. Found words are kept in the visitor's own browser.
 - Typing a word on the keyboard spells it too. To remove that, delete the `keydown` listener in `src/scripts/hero-letters.ts`.
 - Esc, scrolling away or changing tab ends a scene early. Visitors who ask their device for less motion get none of this.

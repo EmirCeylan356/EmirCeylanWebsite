@@ -4,6 +4,8 @@
 - `words/stage.ts` paints the live page into a texture so scenes can bend or break it; each scene is one file in `words/scenes/`, loaded only when its word is made.
 - Sounds: `python scripts/word-sounds/mix.py <stems folder> [word]`; `stems.json` lists the source sounds (earshot).
 - Tests: `scripts/words-drag.mjs` (real dragging), `words-exits.mjs`, `words-speed.mjs`; `film-word.mjs` makes a contact sheet of a scene.
+- Eight more words (ELMA, ANIME, MILYAR, CIN, ACE, CRANE, AI, REALM). Keys are ASCII; `TURKISH` in shelf.ts holds the spelling shown. `partial()` and `LONG_MS` handle words inside words (AI in RAIN, CIN in CINEMA).
+- `scripts/words-flash.mjs WORD 1440x810` counts flashes; run it after touching anything bright and fast. CRANE always drops all ten letters, so its sound stays in step.
 - If the graphics card restarts, the background and the scenes wait and recover; `words-exits.mjs` forces this during and after a scene.
 
 # WORKLOG — ASCII fluid overnight, 2026-12-12 (branch redesign/ascii-fluid)

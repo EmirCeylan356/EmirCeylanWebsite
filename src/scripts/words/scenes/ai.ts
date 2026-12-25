@@ -1,5 +1,5 @@
 // AI: a model looks at the page and is very sure of itself. Then somebody asks it to improve the word.
-import { MONO, PX, clamp, dice, ease, lerp, seg, type Program, type Scene, type Stage } from '../stage';
+import { MONO, PX, clamp, dice, ease, lerp, seg, type Program, type Scene } from '../stage';
 import type { Letter } from '../../hero-letters';
 
 const SCAN = 0.25, BOXES = 0.75, ASK = 3.0, NOISE = 4.0, DONE = 6.0, COMPLAIN = 6.75, SORRY = 7.65, END = 8.9;
