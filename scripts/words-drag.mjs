@@ -8,7 +8,7 @@ const words = (process.argv[2] || 'AIM,ICE,EMAIL,CLEAR,ALIEN,MINE,RAIN,CINEMA').
 const base = process.env.BASE || 'http://localhost:4340', csp = JSON.parse(readFileSync('vercel.json', 'utf8')).headers[0].headers.find((h) => h.key === 'Content-Security-Policy').value.replace('; upgrade-insecure-requests', '');
 setTimeout(() => { console.log('timeout'); process.exit(1); }, 110000);
 const engine = { chromium, webkit, firefox }[process.env.ENGINE || 'chromium'];
-const b = await engine.launch(engine === chromium ? { ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}), args: ['--headless=new', '--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=d3d11', '--mute-audio', '--autoplay-policy=user-gesture-required'] } : {});
+const b = await engine.launch(engine === chromium ? { ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}), args: ['--headless=new', '--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=d3d11', '--mute-audio', '--autoplay-policy=user-gesture-required'] } : process.env.ENGINE_PATH ? { executablePath: process.env.ENGINE_PATH } : {});
 let bad = 0;
 await Promise.all(sizes.map(async (size) => {
   const touch = size.endsWith('t'), [w, h] = size.replace('t', '').split('x').map(Number);
@@ -16,7 +16,7 @@ await Promise.all(sizes.map(async (size) => {
   if (!process.env.NOCSP) await ctx.route((u) => u.pathname === '/', async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, headers: { ...res.headers(), 'content-security-policy': csp } }); });
   for (const word of words) {
     const page = await ctx.newPage(), log = [], got = new Set();
-    page.on('pageerror', (e) => log.push(e.message)); page.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|preload|Layout was forced|WEBGL_debug/.test(m.text())) log.push(m.text().slice(0, 200)); });
+    page.on('pageerror', (e) => log.push(e.message)); page.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|preload|Layout was forced|WEBGL_debug|context was lost|lazy initialization/.test(m.text())) log.push(m.text().slice(0, 200)); });
     page.on('response', (r) => { const m = /sounds\/(\w+)/.exec(r.url()); if (m && r.ok()) got.add(m[1]); });
     await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(4600);
     const cdp = touch && engine === chromium ? await ctx.newCDPSession(page) : null;

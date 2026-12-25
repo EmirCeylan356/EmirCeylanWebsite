@@ -17,6 +17,13 @@ def load(name):
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(STEMS / f'{name}.wav'), '-ac', '2', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
     return np.frombuffer(raw, np.float32).reshape(-1, 2).astype(np.float64)
 
+def limit(x, top, size=64):
+    # Turn the level down just before a peak and let it come back over about 60 ms.
+    n = -(-len(x) // size); pk = np.abs(np.pad(x, ((0, n * size - len(x)), (0, 0)))).reshape(n, -1).max(1)
+    want = np.minimum(1, top / np.maximum(pk, 1e-9)); want = np.min([np.roll(want, k) for k in range(-3, 3)], 0); g = np.empty(n); now = 1.0
+    for i, w in enumerate(want): now = min(w, now + (1 - now) * .022); g[i] = now
+    return np.clip(x * np.interp(np.arange(len(x)), (np.arange(n) + .5) * size, g)[:, None], -top, top)
+
 def shift(x, semis):
     if not semis: return x
     r = 2 ** (semis / 12); n = int(len(x) / r); at = np.arange(n) * r
@@ -56,7 +63,7 @@ class Mix:
         # Loudest 0.4 s decides the level, so a quiet build-up stays quiet. Then a soft ceiling.
         p = band(x, None, 60); c = np.cumsum((p ** 2).mean(1)); k = min(int(.4 * SR), len(c) - 1); e = ((c[k:] - c[:-k]) / k).max()
         x *= 10 ** ((lufs + 6 - 10 * np.log10(e + 1e-12)) / 20)
-        c = .82; a = np.abs(x); x = np.where(a > c * .6, np.sign(x) * (c * .6 + c * .4 * np.tanh((a - c * .6) / (c * .4))), x)
+        x = limit(x, .68)  # leaves room for what mp3 adds back
         OUT.mkdir(parents=True, exist_ok=True)
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-c:a', 'libmp3lame', '-b:a', f'{kbps}k', '-ar', '44100', str(OUT / f'{name}.mp3')], input=x.astype(np.float32).tobytes(), check=True)
         print(name, f'{len(x) / SR:.2f} s', f'{(OUT / f"{name}.mp3").stat().st_size // 1024} KB')
@@ -77,7 +84,7 @@ def aim():
     for i, t in enumerate((3.4, 3.72, 3.88)): m.add('cubes_%d' % (i + 1), at=t, db=-19, pan=(-.4, .5, -.1)[i], wet=.2)
     m.add('glass2', at=4.12, db=0, wet=.15).add('glass3', at=4.24, db=-3, pan=-.4, wet=.2).add('glass1', at=4.42, db=-5, semis=-3, pan=.45, wet=.2)
     for i in range(9): m.add('cubes_%d' % (i % 3 + 1), at=4.65 + i * .11 + rng.random() * .07, db=-15 - i * 1.3, semis=rng.uniform(-3, 5), pan=rng.uniform(-.8, .8), wet=.35)
-    m.save('aim')
+    m.save('aim', lufs=-14)
 
 def ice():
     m = Mix(7.0)
@@ -93,7 +100,7 @@ def ice():
     m.add('icecrack_2', at=4.2, db=3, semis=-3, pan=.3, wet=.35).add('icecrack_1', at=4.32, db=-3, semis=4, pan=-.5, wet=.3)
     m.add('icecrack_3', at=4.75, db=4, semis=-5, wet=.3).add('glass1', at=4.77, db=0, semis=-6, wet=.25).add('bdeep', at=4.78, db=1).add('glass3', at=4.95, db=-3, semis=-4, pan=-.4, wet=.3)
     for i in range(16): m.add('cubes_%d' % (i % 3 + 1), at=5.05 + i * .085 + rng.random() * .06, db=-10 - i * .9, semis=rng.uniform(-6, 1), pan=rng.uniform(-.8, .8), wet=.35)
-    m.save('ice', room=2.4)
+    m.save('ice', room=2.4, lufs=-18.5)
 
 def air(dur, lo, hi, peak, q=1.0):
     # A rush of air: noise through a band that opens towards `peak` and closes again.
@@ -171,7 +178,7 @@ def mine():
     m.add('bfar', at=boom + .35, db=-3, wet=.4).add('fire', start=boom + .1, cut=(0, 3.6), db=-7, fin=.1, fout=1.6)
     for i in range(16): m.add(('rock', 'glass%d' % (i % 3 + 1), 'cubes_%d' % (i % 3 + 1), 'tin')[i % 4], at=boom + .55 + i * .11 + rng.random() * .1, db=-15 - i * .5, semis=rng.uniform(-6, 2), pan=rng.uniform(-.9, .9), wet=.3)
     ring = tone(3520, 2.6, lambda t: np.clip(t * 3, 0, 1) * np.exp(-t * 1.6), ((1, .5),)); m.add(ring, start=boom + .4, db=-34)
-    m.save('mine', room=2.6)
+    m.save('mine', room=2.6, lufs=-13)
 
 def rain():
     m = Mix(10.3); flash, thunder = 3.1, 3.95
