@@ -1,7 +1,7 @@
 # Spell a word with the name - 2026-12-25
 
 Branch `c-/upbeat-bhaskara-09672b`, **not merged**; emirceylan.com is unchanged.
-Preview: PREVIEW_URL (needs your Vercel login)
+Preview: https://emir-ceylan-website-3mu147hdc-emirceylan356s-projects.vercel.app (needs your Vercel login)
 
 Knock the letters down, put some back on the shelf so they spell a word, let go. After one second it plays.
 On a computer you can also just type the word.
