@@ -7,9 +7,22 @@ const b = await chromium.launch({ ...(process.env.CHROME_PATH ? { executablePath
 const open = async (opt = {}) => { const p = await (await b.newContext({ viewport: { width: 1440, height: 810 }, ...opt })).newPage(); p.errs = []; p.on('pageerror', (e) => p.errs.push(e.message)); await p.goto(base, { waitUntil: 'load' }); await p.waitForTimeout(1200); return p; };
 const stage = (p, state, timeout = 9000) => p.waitForSelector('.word-stage', { state, timeout });
 const clean = (p) => p.evaluate(() => ({ stages: document.querySelectorAll('.word-stage').length, playing: document.querySelector('.hero-section').classList.contains('is-playing') }));
+const back = async (p, word, ms, leave) => {
+  const at = () => p.evaluate(() => [...document.querySelectorAll('.hero-name .ch')].map((e) => { const q = e.getBoundingClientRect(); return { x: Math.round(q.x), y: Math.round(q.y + scrollY), o: +getComputedStyle(e).opacity, v: getComputedStyle(e).visibility }; }));
+  const before = await at(); assert.equal(before.length, 10); await p.keyboard.type(word); await stage(p, 'attached'); await p.waitForTimeout(ms); assert(await p.locator('.word-stage').count() > 0, 'the scene is still running'); await leave(p); await stage(p, 'detached', 3000);
+  await p.waitForTimeout(1500); assert.deepEqual(await clean(p), { stages: 0, playing: false }); assert((await at()).every((l) => l.o === 1 && l.v === 'visible'), 'a letter stayed hidden');
+  const put = p.getByText('Put it back'); if (await put.isVisible()) await put.click(); const off = async () => (await at()).flatMap((l, i) => (Math.abs(l.x - before[i].x) < 3 && Math.abs(l.y - before[i].y) < 3 ? [] : [i]));
+  for (let k = 0; k < 24 && (await off()).length; k++) await p.waitForTimeout(250);
+  assert.deepEqual(await off(), [], 'letters not home'); assert.equal(await p.locator('.ch.is-loose').count(), 0); return p;
+};
 const cases = {
   async escape() { const p = await open(); await p.keyboard.type('RAIN'); await stage(p, 'attached'); await p.waitForTimeout(700); const t = Date.now(); await p.keyboard.press('Escape'); await stage(p, 'detached', 3000); assert(Date.now() - t < 1200); assert.deepEqual(await clean(p), { stages: 0, playing: false }); return p; },
   async scrolling() { const p = await open(); await p.keyboard.type('MINE'); await stage(p, 'attached'); await p.waitForTimeout(500); await p.mouse.wheel(0, 500); await stage(p, 'detached', 3000); assert.deepEqual(await clean(p), { stages: 0, playing: false }); return p; },
+  // Leave while a letter hangs from the hook, or is inside the apple: all ten must come back, visible, and go home.
+  async 'escape CRANE'() { return back(await open(), 'CRANE', 4000, (p) => p.keyboard.press('Escape')); },
+  async 'scrolling CRANE'() { return back(await open(), 'CRANE', 5200, async (p) => { await p.mouse.wheel(0, 500); await p.waitForTimeout(900); await p.mouse.wheel(0, -900); }); },
+  async 'escape ELMA'() { return back(await open(), 'ELMA', 3300, (p) => p.keyboard.press('Escape')); },
+  async 'escape AI'() { return back(await open(), 'AI', 6000, (p) => p.keyboard.press('Escape')); },
   async resize() { const p = await open(); await p.keyboard.type('ICE'); await p.waitForTimeout(300); await p.setViewportSize({ width: 1000, height: 700 }); await p.waitForTimeout(9500); assert.deepEqual(await clean(p), { stages: 0, playing: false }); return p; },
   async navigate() { const p = await open(); await p.keyboard.type('AIM'); await stage(p, 'attached'); await p.goto(`${base}/hobbies/`); await p.waitForTimeout(800); assert.equal(await p.locator('.word-stage').count(), 0); return p; },
   async mute() { const p = await open(); await p.keyboard.type('AIM'); await stage(p, 'attached'); await stage(p, 'detached'); const m = p.locator('.word-bar button').first(); await m.click(); const txt = await m.innerText(); await p.reload(); await p.waitForTimeout(1200); assert.match(txt, /off/i); assert.match(await p.locator('.word-bar button').first().textContent(), /off/i); assert.match(await p.locator('.word-bar').textContent(), /1\/16/); return p; },
@@ -39,5 +52,6 @@ const cases = {
   async 'no script'() { const p = await open({ javaScriptEnabled: false }); assert.equal(await p.locator('.word-bar').isVisible(), false); assert.match(await p.locator('h1').innerText(), /EM/); return p; },
 };
 let bad = 0;
-await Promise.all(Object.entries(cases).map(async ([n, f]) => { try { const p = await f(); assert.deepEqual(p.errs, []); console.log('ok  ', n); } catch (e) { bad++; console.log('FAIL', n, e.message.slice(0, 300)); } }));
+const all = Object.entries(cases), long = all.filter(([n]) => /[A-Z]{2}/.test(n)), run = (list) => Promise.all(list.map(async ([n, f]) => { try { const p = await f(); assert.deepEqual(p.errs, []); console.log('ok  ', n); } catch (e) { bad++; console.log('FAIL', n, e.message.slice(0, 300)); } }));
+await run(all.filter((c) => !long.includes(c))); await run(long); // too many pages at once slows them all down
 process.exit(bad ? 1 : 0);

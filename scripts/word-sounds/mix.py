@@ -217,7 +217,7 @@ def fall(m, t, n, db=-6, gap=.09):
 
 def elma():
     m = Mix(7.9)
-    for i in range(4): m.add('bdeep', at=.57 + i * .26, db=-9 + i, lp=700).add('page_%d' % (i % 3 + 1), at=.55 + i * .26, db=-20)
+    for i in range(3): m.add('bdeep', at=.55 + i * .34, db=-9 + i, lp=700).add('page_%d' % (i % 3 + 1), at=.55 + i * .34, db=-20)
     for i in range(10): m.add('key_%d' % (i % 4 + 1), at=.32 + i * .062, db=-15)
     m.add('ktick_1', at=.05, db=-12).add(air(.6, 120, 700, .3), start=0, db=-12)
     # One bite a letter: the jaw drops, the head comes down, the apple crunches.
@@ -356,7 +356,7 @@ def ai():
     for i, hz in enumerate((440, 349.2)): m.add(tone(lambda t, hz=hz: hz * (1 - .05 * t), .28, lambda t: np.exp(-t * 7), ((1, .5), (2, .3), (3, .15))), start=sorry + .04 + i * .17, db=-12, wet=.2)
     m.add('pass', at=sorry + .55, db=-9, semis=4).add('card_1', at=sorry + .76, db=-1).add(pluck(1318.5, .8, .5), start=sorry + .76, db=-15, wet=.3)
     fall(m, 9.45, 2, -3, .11)
-    m.save('ai', room=1.1, lufs=-17)
+    m.save('ai', room=1.1, lufs=-20)
 
 def realm():
     m = Mix(9.3); push, inn, turn, fire, burn = 1.7, 3.0, 5.5, 6.15, 6.45

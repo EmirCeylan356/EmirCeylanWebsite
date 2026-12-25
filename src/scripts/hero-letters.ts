@@ -176,6 +176,7 @@ export function initHeroLetters() {
         l.vx += ((tx - l.dx) * k - l.vx * c) * dt; l.vy += ((ty - l.dy) * k - l.vy * c) * dt; l.vr += ((tr - l.r) * k - l.vr * c) * dt;
         l.dx += l.vx * dt; l.dy += l.vy * dt; l.r += l.vr * dt;
         if (Math.abs(l.dx - tx) + Math.abs(l.dy - ty) + Math.abs(l.r - tr) < 0.1 && Math.abs(l.vx) + Math.abs(l.vy) < 1) { l.dx = tx; l.dy = ty; l.r = tr; l.vx = l.vy = l.vr = 0; continue; }
+        moving = true; // slow is not enough: at the turn of a swing a letter is slow and still off its place
       } else { moving = true; continue; }
       if (Math.abs(l.vx) + Math.abs(l.vy) + Math.abs(l.vr) > 4) moving = true;
     }

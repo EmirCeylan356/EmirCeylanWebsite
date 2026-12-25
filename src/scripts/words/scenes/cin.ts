@@ -4,7 +4,7 @@ import { GROTESK, PX, clamp, dice, ease, lerp, seg, type Program, type Scene, ty
 
 const OUT = 0.75, UP = 2.0, ASK = 2.25, WATCH = 4.35, OVER = 5.15, BACK = 6.15, POP = 6.95;
 
-const SMOKE = `uniform vec2 from, to; uniform float on, rise, wide, suck;
+const SMOKE = `uniform vec2 from, to; uniform float on, rise, wide, suck, band;
 float col(vec2 q,float k,float w){ float x=(q.x-mix(from.x,to.x,k*k*(3.-2.*k))-sin(k*7.-T*2.6)*w*.55*k*(1.-k*.45))/w; return x; }
 void main(){ ${PX}
   float k=clamp((from.y-p.y)/(from.y-to.y),-.2,1.5), kk=clamp(k,0.,1.); float w=mix(5.,wide,pow(kk,.8))*(1.-.75*suck);
@@ -17,6 +17,8 @@ void main(){ ${PX}
   vec2 g=vec2(p.x,p.y+T*70.)/26.; vec2 id=floor(g); float mote=smoothstep(.10,.02,length(fract(g)-.2-.6*h22(id)))*step(.80,h2(id))*body*(.5+.5*sin(T*7.+h2(id)*40.));
   float d=length(p-from); vec3 lamp=vec3(1.,.72,.24)*(exp(-d/60.)*.55+exp(-d/230.)*.20)*on;
   float vig=length((p-mix(from,to,.6))/R.yy); float night=on*(.86-.18*exp(-vig*vig*5.));
+  // The word has sunk onto the tagline and the buttons: black them out behind it.
+  vec2 b=abs(p-from-vec2(0.,band*.42)); night=mix(night,.985*on,step(1.,band)*smoothstep(band*1.25,band,b.x)*smoothstep(band*.95,band*.75,b.y));
   vec3 bg=vec3(.018,.022,.060)*night; o=vec4(mix(bg,c,a)+lamp+vec3(1.,.82,.4)*mote, max(night,a));
 }`;
 
@@ -94,7 +96,7 @@ export default (): Scene => {
       const g = s.g, em = s.name.em, o = s.name.hero.getBoundingClientRect(), low = sink * ease.io(seg(t, 0, 0.7)), from = { x: dot.x, y: dot.y + o.top + low }; s.wipe(); s.clear();
       const on = ease.io(seg(t, 0, 0.55)) * (1 - ease.io(seg(t, POP - 0.1, POP + 0.35))), rise = 1.75 * ease.out(seg(t, OUT, UP)) * (1 - ease.in(seg(t, BACK, POP - 0.1))), suck = ease.in(seg(t, BACK, POP - 0.1));
       const born = ease.back(seg(t, UP - 0.62, UP + 0.1)), back = seg(t, BACK, POP - 0.12), size = born * (1 - ease.in(back)), hover = Math.sin(t * 1.9) * U * 0.05, x = lerp(at.x, from.x, ease.in(back)) + Math.sin(t * 1.2) * U * 0.06, y = lerp(at.y + hover, from.y, ease.in(back) * 0.98);
-      s.fill(smoke, t, { from: [from.x, from.y], to: [at.x, at.y - U * 1.1], on, rise, wide: U * 1.25, suck });
+      s.fill(smoke, t, { from: [from.x, from.y], to: [at.x, at.y - U * 1.1], on, rise, wide: U * 1.25, suck, band: sink > 0 ? em : 0 });
       // The word below. The İ shivers when somebody is moving about inside it.
       const busy = seg(t, 0.25, OUT) * (1 - seg(t, OUT + 0.3, OUT + 0.7)) + seg(t, BACK, BACK + 0.1) * (1 - seg(t, POP, POP + 0.1));
       if (!freed) s.name.word.forEach((l, i) => { l.o = 0; const c = s.at(l), me = i === iAt ? 1 : 0.18; s.letter(l, c.x + Math.sin(t * 73 + i) * 3 * busy * me, c.y + low + Math.cos(t * 61) * 2 * busy * me, 1, Math.sin(t * 57) * 0.03 * busy * me); });

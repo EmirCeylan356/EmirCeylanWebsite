@@ -102,7 +102,8 @@ export default (): Scene => {
       const B = DONE + 0.35; if (jobs.length && t > B) {
         const first = Math.min(...s.name.letters.map((l) => l.hy)), last_ = Math.max(...s.name.letters.map((l) => l.hy)), Y = s.name.letters.find((l) => l.ch === (last_ - first > em * 0.4 ? 'M' : 'Y'))!, c = s.at(Y), k = clamp(em * 0.34, 32, 74), fly = ease.io(seg(t, B, B + 0.85)), off = ease.in(seg(t, B + 1.75, B + 2.5)), land = { x: c.x, y: c.y - em * 0.38 - k * 0.36 }, sit = fly >= 1 && off <= 0;
         const x = lerp(lerp(-k * 2, land.x, fly), s.W + k * 3, off), y = lerp(lerp(s.H * 0.2, land.y, fly) - Math.sin(fly * Math.PI) * em * 0.5, s.H * 0.08, off); bird(g, x, y, k, sit ? 0.55 + Math.exp(-(t - B - 0.85) * 6) * Math.sin((t - B) * 26) * 0.5 : Math.sin(t * 17), sit ? 0 : -0.16 + 0.1 * Math.sin(t * 8));
-        const fs = clamp(s.W * 0.014, 14, 19), a = seg(t, B + 0.95, B + 1.15) * (1 - seg(t, B + 1.8, B + 2.0)); g.globalAlpha = a; g.fillStyle = '#fff'; g.font = `500 ${fs}px ${MONO}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('(the other kind)', clamp(c.x, 90, s.W - 90), land.y - k * 1.75); g.globalAlpha = 1;
+        const fs = clamp(s.W * 0.014, 14, 19), a = seg(t, B + 0.95, B + 1.15) * (1 - seg(t, B + 1.8, B + 2.0)); g.globalAlpha = a; g.fillStyle = '#fff'; g.font = `500 ${fs}px ${MONO}`; g.textBaseline = 'middle'; // Phones have the status line above the bird, so there it goes beside it.
+        if (s.W < 760) { g.textAlign = 'left'; g.fillText('(the other kind)', land.x + k * 1.35, land.y - k * 0.75); } else { g.textAlign = 'center'; g.fillText('(the other kind)', land.x, Math.max(land.y - k * 1.75, jib + 26 + fs)); } g.globalAlpha = 1;
       }
     },
     end(s) { s.cv.style.transform = ''; },
