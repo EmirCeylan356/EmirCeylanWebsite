@@ -4,7 +4,7 @@
 // Checks that each word plays its scene, loads its sound, ends cleanly and leaves the letters movable.
 import { chromium, webkit, firefox } from 'playwright';
 import { readFileSync } from 'node:fs';
-const words = (process.argv[2] || 'AIM,ICE,EMAIL,CLEAR,ALIEN,MINE,RAIN,CINEMA,ANIME,CRANE,REALM,ACE,AI,ELMA,MILYAR,CIN,ML,YAN,YEL').split(','), sizes = (process.argv[3] || '390x844t,1440x810').split(',');
+const words = (process.argv[2] || 'AIM,ICE,EMAIL,CLEAR,ALIEN,MINE,RAIN,CINEMA,ANIME,CRANE,REALM,ACE,AI,ELMA,MILYAR,CIN,ML,YAN').split(','), sizes = (process.argv[3] || '390x844t,1440x810').split(',');
 const base = process.env.BASE || 'http://localhost:4340', csp = JSON.parse(readFileSync('vercel.json', 'utf8')).headers[0].headers.find((h) => h.key === 'Content-Security-Policy').value.replace('; upgrade-insecure-requests', '');
 setTimeout(() => { console.log('timeout'); process.exit(1); }, 110000);
 const engine = { chromium, webkit, firefox }[process.env.ENGINE || 'chromium'];

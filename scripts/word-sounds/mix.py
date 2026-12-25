@@ -406,26 +406,11 @@ def ml():
     for i in range(12): m.add(pluck(1900 * 2 ** (-i / 9), .25, .3), at=nan + .2 + i * .06, db=-20, pan=rng.uniform(-.8, .8), wet=.3)
     fall(m, nan + .72, 2, -5, .13); m.save('ml', room=1.6)
 
-def yel():
-    m = Mix(9.1); gust, tear, calm = 1.35, 2.15, 5.1
-    m.add('windw', start=0, cut=(0, 6.6), db=-1, fin=1.2, fout=2.2)
-    m.add(air(1.7, 180, 700, .8), start=.1, db=-13, pan=-.3).add(air(2.6, 200, 1500, .9), start=gust - .35, db=2, pan=-.2).add(air(2.2, 260, 1900, .8), start=2.75, db=0, pan=.2).add(air(2.4, 220, 1300, .8), start=3.95, db=0)
-    # A thin whistle over the top, the way it sounds at a window.
-    m.add(tone(lambda t: 620 + 130 * np.sin(t * 1.9) + 45 * np.sin(t * 5.3), 4.1, lambda t: np.sin(np.clip(t / 4.1, 0, 1) * np.pi) ** 1.5 * (.6 + .4 * np.sin(t * 3.1)), ((1, .3), (2, .05))), start=gust, db=-20, wet=.6)
-    # The cloth cracks.
-    t, i = gust + .15, 0
-    while t < calm + .3: m.add('cloth_%d' % (i % 3 + 1), at=t, db=-4 - max(0, t - 4.6) * 9 + rng.uniform(-3, 1), semis=-7 + rng.uniform(-2, 2), pan=.45, wet=.1); t += rng.uniform(.22, .36); i += 1
-    for i in range(10): at = tear + (i * .3 if i < 3 else .55 + (i - 3) * .13); m.add('cloth_%d' % (i % 3 + 1), at=at, db=-5, semis=4, pan=0).add(air(.8, 400, 2600, .3), start=at - .1, db=-11, pan=.2 + i * .06)
-    for i in range(16): m.add('page_%d' % (i % 3 + 1), at=1.5 + i * .23 + rng.random() * .1, db=-17, semis=rng.uniform(4, 10), pan=rng.uniform(-.9, .9))
-    # Still. Then they land, softly.
-    for i in range(10): m.add('book', at=7.2 + i * .1, db=-13 - i % 3, semis=-1 + i % 4, pan=(i - 4.5) * .16, lp=1600, wet=.2).add('cloth_%d' % (i % 3 + 1), at=7.2 + i * .1, db=-17)
-    m.add('page_2', at=8.55, db=-15, semis=5, pan=.3); m.save('yel', room=2.2, lufs=-18)
-
 def small():
     Mix(.4).add('key_2', at=.03, db=0, cut=(0, .4), lp=6500).add('bdeep', at=.035, db=-12).save('set', room=.2, lufs=-20, kbps=64)
     Mix(.12).add('ktick_2', at=.02, db=0).save('tick', room=.1, lufs=-26, kbps=64)
 
 if __name__ == '__main__':
-    todo = [w.lower() for w in sys.argv[2:]] or ['small', 'aim', 'ice', 'email', 'clear', 'alien', 'mine', 'rain', 'cinema', 'elma', 'anime', 'milyar', 'ace', 'cin', 'crane', 'ai', 'realm', 'yan', 'ml', 'yel']
+    todo = [w.lower() for w in sys.argv[2:]] or ['small', 'aim', 'ice', 'email', 'clear', 'alien', 'mine', 'rain', 'cinema', 'elma', 'anime', 'milyar', 'ace', 'cin', 'crane', 'ai', 'realm', 'yan', 'ml']
     for w in todo:
         if w in globals(): globals()[w]()

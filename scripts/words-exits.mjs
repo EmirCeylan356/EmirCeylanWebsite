@@ -21,20 +21,19 @@ const cases = {
   // Leave while a letter hangs from the hook, or is inside the apple: all ten must come back, visible, and go home.
   async 'escape CRANE'() { return back(await open(), 'CRANE', 4000, (p) => p.keyboard.press('Escape')); },
   async 'escape YAN'() { return back(await open(), 'YAN', 3000, (p) => p.keyboard.press('Escape')); },
-  async 'escape YEL'() { return back(await open(), 'YEL', 3600, (p) => p.keyboard.press('Escape')); },
   async 'escape ML'() { return back(await open(), 'ML', 6000, (p) => p.keyboard.press('Escape')); },
   async 'scrolling CRANE'() { return back(await open(), 'CRANE', 5200, async (p) => { await p.mouse.wheel(0, 500); await p.waitForTimeout(900); await p.mouse.wheel(0, -900); }); },
   async 'escape ELMA'() { return back(await open(), 'ELMA', 3300, (p) => p.keyboard.press('Escape')); },
   async 'escape AI'() { return back(await open(), 'AI', 6000, (p) => p.keyboard.press('Escape')); },
   async resize() { const p = await open(); await p.keyboard.type('ICE'); await p.waitForTimeout(300); await p.setViewportSize({ width: 1000, height: 700 }); await p.waitForTimeout(9500); assert.deepEqual(await clean(p), { stages: 0, playing: false }); return p; },
   async navigate() { const p = await open(); await p.keyboard.type('AIM'); await stage(p, 'attached'); await p.goto(`${base}/hobbies/`); await p.waitForTimeout(800); assert.equal(await p.locator('.word-stage').count(), 0); return p; },
-  async mute() { const p = await open(); await p.keyboard.type('AIM'); await stage(p, 'attached'); await stage(p, 'detached'); const m = p.locator('.word-bar button').first(); await m.click(); const txt = await m.innerText(); await p.reload(); await p.waitForTimeout(1200); assert.match(txt, /off/i); assert.match(await p.locator('.word-bar button').first().textContent(), /off/i); assert.match(await p.locator('.word-bar').textContent(), /1\/19/); return p; },
+  async mute() { const p = await open(); await p.keyboard.type('AIM'); await stage(p, 'attached'); await stage(p, 'detached'); const m = p.locator('.word-bar button').first(); await m.click(); const txt = await m.innerText(); await p.reload(); await p.waitForTimeout(1200); assert.match(txt, /off/i); assert.match(await p.locator('.word-bar button').first().textContent(), /off/i); assert.match(await p.locator('.word-bar').textContent(), /1\/18/); return p; },
   async 'put it back'() { const p = await open(); await p.keyboard.type('AIM'); await stage(p, 'attached'); await stage(p, 'detached'); await p.getByText('Put it back').click(); await p.waitForTimeout(1800); assert.equal(await p.locator('.ch.is-loose').count(), 0); if (out) await p.screenshot({ path: `${out}/home.png` }); return p; },
   async 'reduced motion'() { const p = await open({ reducedMotion: 'reduce' }); await p.keyboard.type('MINE'); await p.waitForTimeout(2500); assert.equal(await p.locator('.word-stage').count(), 0); assert.equal(await p.locator('.word-bar').isVisible(), false); return p; },
   async 'graphics restart'() {
     const p = await open(), warn = []; p.on('console', (m) => { if (/INVALID_OPERATION/.test(m.text())) warn.push(m.text()); });
     const cut = (ms) => p.evaluate(async (ms) => { const c = document.getElementById('ascii-fluid'); const x = (window.__x ??= c.getContext('webgl').getExtension('WEBGL_lose_context')); x.loseContext(); await new Promise((r) => setTimeout(r, ms)); x.restoreContext(); }, ms);
-    const alive = () => p.evaluate(async () => { const c = document.getElementById('ascii-fluid'), shot = () => new Promise((r) => requestAnimationFrame(() => { const k = document.createElement('canvas'); k.width = 300; k.height = 160; const g = k.getContext('2d'); g.drawImage(c, 0, 0, 300, 160); r([...g.getImageData(0, 0, 300, 160).data].reduce((a, b, i) => (a * 31 + b * (i % 7 + 1)) % 1e9, 0)); })); const a = await shot(); await new Promise((r) => setTimeout(r, 500)); return a !== await shot(); });
+    const alive = () => p.evaluate(async () => { const c = document.getElementById('ascii-fluid'), shot = () => new Promise((r) => requestAnimationFrame(() => { const k = document.createElement('canvas'); k.width = 300; k.height = 160; const g = k.getContext('2d'); c.dispatchEvent(new CustomEvent('field', { detail: { step: 0 } })); g.drawImage(c, 0, 0, 300, 160); r([...g.getImageData(0, 0, 300, 160).data].reduce((a, b, i) => (a * 31 + b * (i % 7 + 1)) % 1e9, 0)); })); const a = await shot(); await new Promise((r) => setTimeout(r, 500)); return a !== await shot(); });
     await p.keyboard.type('AIM'); await stage(p, 'attached'); await p.waitForTimeout(900); await cut(300); await stage(p, 'detached'); await p.waitForTimeout(400); assert(await alive(), 'field moves after a restart during a scene');
     await cut(300); await p.waitForTimeout(500); assert(await alive(), 'field moves after a restart'); assert.deepEqual(warn, []); return p;
   },
@@ -55,6 +54,7 @@ const cases = {
   async 'no script'() { const p = await open({ javaScriptEnabled: false }); assert.equal(await p.locator('.word-bar').isVisible(), false); assert.match(await p.locator('h1').innerText(), /EM/); return p; },
 };
 let bad = 0;
-const all = Object.entries(cases), long = all.filter(([n]) => /[A-Z]{2}/.test(n)), run = (list) => Promise.all(list.map(async ([n, f]) => { try { const p = await f(); assert.deepEqual(p.errs, []); console.log('ok  ', n); } catch (e) { bad++; console.log('FAIL', n, e.message.slice(0, 300)); } }));
-await run(all.filter((c) => !long.includes(c))); await run(long); // too many pages at once slows them all down
+const all = Object.entries(cases).filter(([n]) => n.includes(process.env.ONLY || '')), long = all.filter(([n]) => /[A-Z]{2}/.test(n)), run = (list) => Promise.all(list.map(async ([n, f]) => { try { const p = await f(); assert.deepEqual(p.errs, []); console.log('ok  ', n); await p.context().close(); } catch (e) { bad++; console.log('FAIL', n, e.message.slice(0, 300)); } }));
+const queue = [...long, ...all.filter((c) => !long.includes(c))];
+await Promise.all([1, 2, 3, 4].map(async () => { while (queue.length) await run([queue.shift()]); })); // more pages at once slow each other down
 process.exit(bad ? 1 : 0);

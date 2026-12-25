@@ -303,8 +303,9 @@ Running log, one entry per phase. Times are local (TST, UTC+3).
 - Verified: `/admin/` renders the "Login with GitHub" screen from the production build;
   build/check/privacy/links/CSP pass; hobbies page unchanged.
 
-## Three more words: YAN, ML, YEL (2026-12-25)
-- New scenes `yan.ts`, `ml.ts`, `yel.ts` with sounds in `scripts/word-sounds/mix.py`. `stage.ts` gained `repaint()` and
+## Two more words: YAN, ML (2026-12-25)
+- New scenes `yan.ts`, `ml.ts` (YEL was removed again) with sounds in `scripts/word-sounds/mix.py`. `stage.ts` gained `repaint()` and
   `picture()`: the page picture without some of its parts, so YAN can move the buttons and text one by one.
 - Letters: `.hero-name .ln` no longer takes the pointer (it covered loose letters); `read()` in `shelf.ts` holds back a word
   that is the start of a longer one; `scripts/letters-stuck.mjs` tests both.
+- Background: never stops for being slow, draws fewer frames instead; 2D canvas when WebGL is missing or lost.

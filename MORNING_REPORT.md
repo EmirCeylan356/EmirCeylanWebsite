@@ -1,4 +1,4 @@
-# Three more words and the letter fixes - 2026-12-25 (evening)
+# Two more words, the letter fixes and the background - 2026-12-25 (evening)
 
 **On the branch only, nothing of this is live yet.** Preview: https://emir-ceylan-website-hrnkhhxxw-emirceylan356s-projects.vercel.app (needs your Vercel login)
 
@@ -6,19 +6,25 @@
 |---|---|---|---|
 | **YAN** | The page is a picture that hangs badly: it slips, tips on its side, letters, buttons and text slide down into a pile, the edge gives way, the page swings back, and it all falls in again from above. | 8 s | `yan.ts` |
 | **ML** | A model fits a curve to points on the word. A straight line: "Too simple." A hill: "Just right." One more epoch: it goes through every point, right through the letters, "100% accurate!", loss: NaN. | 9 s | `ml.ts` |
-| **YEL** | The page is a cloth in the wind with an evening sky behind it. A gust tears the letters off, they fly away with the leaves, then float back down. | 9 s | `yel.ts` |
 
 **Letter fixes** (commit 735c99b, can go live without the words)
 - White letters and M could not be grabbed when they lay over CEYLAN: the box of that line covered them. Fixed.
 - A letter could freeze in the air at the top of a bounce. Fixed.
 - MAIL played AI because M-A-I was already on the shelf. AI now waits while a longer word is under way, and MAIL plays the EMAIL scene.
 
+**Background**
+- It timed itself once, in the first 1.5 seconds, and switched off for the whole visit if a frame took over 9 ms. This laptop measured 9.0.
+  Stopped that early it is almost empty, so it looked missing. It now draws fewer frames when the computer is busy and never stops.
+- When the browser blocks 3D graphics, or takes them away, the site used to delete it. It now draws it another way.
+- Test: `scripts/background-alive.mjs` (failed 3 of 4 on the old live site, passes 4 of 4 now).
+
 **Decisions I made for you**
 - ML is about overfitting, not a transformer. The transformer idea stays parked.
-- The list says 0/19. On small phones it ran into the "Istanbul" badge, so there the badge hides while letters are loose.
+- YEL (wind) was built and removed again at your request; it is in git at commit 3e89354.
+- The list says 0/18. On small phones it ran into the "Istanbul" badge, so there the badge hides while letters are loose.
 - To drop a word: delete its file and its name in `src/scripts/words/shelf.ts`.
 
-**Checked on the production build:** the three words dragged at 1440 (mouse) and 390 (touch), the sixteen others at 1440; 18 ways of leaving
+**Checked on the production build:** the two words dragged at 1440 (mouse) and 390 (touch), the sixteen others at 1440; 18 ways of leaving
 a scene; small phones (320 to 430 wide) and a tablet looked at; flashes at four screen sizes (at most three a second, YAN is the closest to the limit); 60 frames a second on the Intel graphics chip at 1440; types, links,
 privacy, CSP, axe. Sounds were measured, not heard. Not tried on a real phone.
 
