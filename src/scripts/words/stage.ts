@@ -197,6 +197,18 @@ export class Stage {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.disable(gl.SCISSOR_TEST); gl.disable(gl.BLEND);
   }
+  /** Run a shader once into a texture of its own, for patterns that never change. Read it at p/R, y down. */
+  bake(p: Program, scale = 1, u: Record<string, Uni> = {}) {
+    const gl = this.gl, w = Math.round(this.cv.width * scale), h = Math.round(this.cv.height * scale), t = this.texture(), f = gl.createFramebuffer();
+    gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+    this.common(p, 0, { D: this.dpr * scale, ...u });
+    gl.viewport(0, 0, w, h); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.quadBuf); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(f);
+    return t;
+  }
   wipe() { this.g.clearRect(0, 0, this.W, this.H); }
   close() {
     if (this.held) this.stir({ lend: false });

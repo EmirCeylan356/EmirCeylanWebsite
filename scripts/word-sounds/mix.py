@@ -79,6 +79,22 @@ def aim():
     for i in range(9): m.add('cubes_%d' % (i % 3 + 1), at=4.65 + i * .11 + rng.random() * .07, db=-15 - i * 1.3, semis=rng.uniform(-3, 5), pan=rng.uniform(-.8, .8), wet=.35)
     m.save('aim')
 
+def ice():
+    m = Mix(7.0)
+    m.add('windw', start=0, cut=(2, 7), db=1, hp=250, fin=1.2, fout=.4)
+    # Freezing: slow groans under many tiny ticks that crowd in as the frost meets.
+    m.add('creak', start=.5, db=-14, semis=-9, lp=1500, wet=.3).add('creak', start=1.7, db=-11, semis=-14, lp=1100, wet=.35)
+    t = .15
+    while t < 2.95:
+        m.add('cubes_%d' % rng.integers(1, 4), at=t, db=-29 + 5 * t / 3 + rng.uniform(-4, 3), semis=rng.uniform(2, 11), pan=rng.uniform(-.9, .9), wet=.3, hp=1500)
+        t += rng.uniform(.03, .2) * (1.25 - t / 3.4)
+    m.add('icecrack_1', at=3.1, db=1, wet=.3).add('bdeep', at=3.12, db=-4, wet=.2)
+    m.add('icecrack_3', at=3.7, db=2, semis=-2, pan=-.3, wet=.3).add('rock', at=3.72, db=-6)
+    m.add('icecrack_2', at=4.2, db=3, semis=-3, pan=.3, wet=.35).add('icecrack_1', at=4.32, db=-3, semis=4, pan=-.5, wet=.3)
+    m.add('icecrack_3', at=4.75, db=4, semis=-5, wet=.3).add('glass1', at=4.77, db=0, semis=-6, wet=.25).add('bdeep', at=4.78, db=1).add('glass3', at=4.95, db=-3, semis=-4, pan=-.4, wet=.3)
+    for i in range(16): m.add('cubes_%d' % (i % 3 + 1), at=5.05 + i * .085 + rng.random() * .06, db=-10 - i * .9, semis=rng.uniform(-6, 1), pan=rng.uniform(-.8, .8), wet=.35)
+    m.save('ice', room=2.4)
+
 def small():
     Mix(.4).add('key_2', at=.03, db=0, cut=(0, .4), lp=6500).add('bdeep', at=.035, db=-12).save('set', room=.2, lufs=-20, kbps=64)
     Mix(.12).add('ktick_2', at=.02, db=0).save('tick', room=.1, lufs=-26, kbps=64)

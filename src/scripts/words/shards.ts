@@ -1,14 +1,14 @@
 // ── Breaking the page ──────────────────────────────────────────────────────
 // The page texture cut into pieces that share every edge, so nothing shows until they move. Two
-// cuts: `star` is a bullet through glass (straight spokes, broken rings), `chunks` is ice (Voronoi
-// cells). A crack runs outward first; then each piece tips, turns in depth and falls.
+// cuts: `star` is a bullet through glass (straight spokes, broken rings), `chunks` is ice (long
+// cracks, then shorter ones between them). A crack runs outward first; then each piece tips, turns in depth and falls.
 import { dice, type Program, type Stage, type Uni } from './stage';
 
 type P = [number, number];
 const VERT = `#version 300 es
-in vec2 a; in vec2 c; in vec4 s; in float e;
+in vec2 a; in vec2 c; in vec4 s; in vec2 e;
 uniform vec2 R, hit; uniform float T, D, go, spread, pull, burst;
-out vec2 q, mid; out float edge, life; flat out vec3 nrm; flat out vec4 sd;
+out vec2 q, mid; out float edge, life; flat out float blow; flat out vec3 nrm; flat out vec4 sd;
 void main(){
   float d=distance(c,hit), wait=s.x*.34+d*spread;
   life=max(0., T-go-wait);
@@ -25,7 +25,7 @@ void main(){
   w.y+=.5*pull*life*life-life*burst*.25*s.y;
   w.z+=life*burst*(s.z*1.3+near);
   float f=1100., k=max(.08, 1.-w.z/f);
-  q=a; mid=c; edge=e; sd=s;
+  q=a; mid=c; edge=e.x; blow=e.y; sd=s;
   vec2 ndc=((w.xy-R*.5)/k)/R*2.;
   gl_Position=vec4(ndc.x*k, -ndc.y*k, clamp(-w.z/4000.,-.98,.98)*k, k);
 }`;
@@ -39,9 +39,21 @@ function clip(poly: P[], nx: number, ny: number, c: number) { // keep n·p <= c
   }
   return out;
 }
+/** A piece whose edge i (corner i to i+1) opened with blow at[i]; 9 is the rim of the screen. */
+interface Cut { poly: P[]; at: number[] }
+function cut(q: Cut, nx: number, ny: number, c: number, level: number): Cut {
+  const poly: P[] = [], at: number[] = [];
+  q.poly.forEach((a, i) => {
+    const b = q.poly[(i + 1) % q.poly.length], da = a[0] * nx + a[1] * ny - c, db = b[0] * nx + b[1] * ny - c;
+    const cross = (): P => { const t = da / (da - db); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; };
+    if (da <= 0) { poly.push(a); at.push(q.at[i]); if (db > 0) { poly.push(cross()); at.push(level); } }
+    else if (db <= 0) { poly.push(cross()); at.push(q.at[i]); }
+  });
+  return { poly, at };
+}
 const inScreen = (poly: P[], W: number, H: number) => clip(clip(clip(clip(poly, -1, 0, 0), 1, 0, W), 0, -1, 0), 0, 1, H);
 
-export function star(W: number, H: number, hit: P, seed = 3): P[][] {
+export function star(W: number, H: number, hit: P, seed = 3): Cut[] {
   const r = dice(seed), n = W < 600 ? 19 : 27, far = Math.hypot(Math.max(hit[0], W - hit[0]), Math.max(hit[1], H - hit[1])) * 1.08, unit = Math.min(W, H);
   const ang = Array.from({ length: n }, (_, i) => ((i + (r() - 0.5) * 0.75) / n) * Math.PI * 2);
   const at = (i: number, d: number): P => [hit[0] + Math.cos(ang[i % n]) * d, hit[1] + Math.sin(ang[i % n]) * d];
@@ -57,43 +69,49 @@ export function star(W: number, H: number, hit: P, seed = 3): P[][] {
       a = na; b = nb; d = Math.max(a, b) * (1.35 + r() * 0.55);
     }
   }
-  return polys.map((p) => inScreen(p, W, H)).filter((p) => p.length > 2);
+  return polys.map((p) => inScreen(p, W, H)).filter((p) => p.length > 2).map((poly) => ({ poly, at: poly.map(() => 0) }));
 }
 
-export function chunks(W: number, H: number, hit: P, seed = 5): P[][] {
-  const r = dice(seed), cell = Math.sqrt((W * H) / (W < 600 ? 70 : 130)), sites: P[] = [];
-  for (let y = -cell / 2; y < H + cell; y += cell) for (let x = -cell / 2; x < W + cell; x += cell) sites.push([x + (r() - 0.5) * cell * 1.15 + cell / 2, y + (r() - 0.5) * cell * 1.15 + cell / 2]);
-  // Smaller pieces around the blow.
-  for (let i = 0; i < 26; i++) { const a = r() * 6.283, d = cell * (0.1 + r() * 1.7); sites.push([hit[0] + Math.cos(a) * d, hit[1] + Math.sin(a) * d]); }
-  return sites.map((s, i) => {
-    let poly: P[] = [[0, 0], [W, 0], [W, H], [0, H]];
-    for (let j = 0; j < sites.length && poly.length; j++) {
-      if (j === i) continue;
-      const t = sites[j], nx = t[0] - s[0], ny = t[1] - s[1];
-      poly = clip(poly, nx, ny, (t[0] ** 2 - s[0] ** 2 + t[1] ** 2 - s[1] ** 2) / 2);
-    }
-    return poly;
-  }).filter((p) => p.length > 2);
+/** Ice: long cracks first, then shorter ones between them. Each edge remembers which blow opened it (0, 1, 2). */
+export function chunks(W: number, H: number, hit: P, seed = 5): Cut[] {
+  const r = dice(seed), small = (W * H) / (W < 600 ? 120 : 190), out: Cut[] = [];
+  const area = (p: P[]) => Math.abs(p.reduce((a, q, i) => { const n = p[(i + 1) % p.length]; return a + q[0] * n[1] - n[0] * q[1]; }, 0)) / 2;
+  const split = (c: Cut, depth: number) => {
+    const size = area(c.poly), mid: P = [c.poly.reduce((a, q) => a + q[0], 0) / c.poly.length, c.poly.reduce((a, q) => a + q[1], 0) / c.poly.length];
+    const near = Math.exp(-Math.hypot(mid[0] - hit[0], mid[1] - hit[1]) / (0.3 * Math.min(W, H)));
+    if (size < small * (1.9 - 1.45 * near) * (0.6 + r() * 0.9) || depth > 11) { out.push(c); return; }
+    // The first cracks run through the blow; later ones cross the long side of their piece.
+    let long: P = [1, 0], best = 0;
+    c.poly.forEach((q, i) => { const n = c.poly[(i + 1) % c.poly.length], l = Math.hypot(n[0] - q[0], n[1] - q[1]); if (l > best) { best = l; long = [(n[0] - q[0]) / l, (n[1] - q[1]) / l]; } });
+    const t = depth < 3 ? depth * 1.05 + 0.5 + (r() - 0.5) * 0.5 : Math.atan2(long[1], long[0]) + (r() - 0.5) * 1.15;
+    const nx = Math.cos(t), ny = Math.sin(t), through: P = depth < 3 ? hit : [mid[0] + (r() - 0.5) * best * 0.3, mid[1] + (r() - 0.5) * best * 0.3];
+    const k = nx * through[0] + ny * through[1], level = depth < 3 ? 0 : depth < 6 ? 1 : 2;
+    const parts = [cut(c, nx, ny, k, level), cut(c, -nx, -ny, -k, level)].filter((q) => q.poly.length > 2 && area(q.poly) > 20);
+    if (parts.length < 2) { if (depth < 3) split(c, depth + 1); else out.push(c); return; }
+    for (const q of parts) split(q, depth + 1);
+  };
+  split({ poly: [[0, 0], [W, 0], [W, H], [0, H]], at: [9, 9, 9, 9] }, 0);
+  return out;
 }
 
 export class Shards {
   private vao: WebGLVertexArrayObject; private n: number; private p: Program;
-  constructor(private s: Stage, polys: P[][], frag: string, seed = 11) {
+  constructor(private s: Stage, polys: Cut[], frag: string, seed = 11) {
     const gl = s.gl, r = dice(seed), data: number[] = [];
-    this.p = s.program(`in vec2 q, mid; in float edge, life; flat in vec3 nrm; flat in vec4 sd;\n${frag}`, VERT);
-    for (const poly of polys) {
+    this.p = s.program(`in vec2 q, mid; in float edge, life; flat in float blow; flat in vec3 nrm; flat in vec4 sd;\n${frag}`, VERT);
+    for (const { poly, at } of polys) {
       const cx = poly.reduce((a, p) => a + p[0], 0) / poly.length, cy = poly.reduce((a, p) => a + p[1], 0) / poly.length;
       const seedv = [r(), r(), r(), r()];
       poly.forEach((a, i) => {
         const b = poly[(i + 1) % poly.length], len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
         const d = Math.abs((b[0] - a[0]) * (cy - a[1]) - (b[1] - a[1]) * (cx - a[0])) / len; // centre to this edge, px
-        for (const [x, y, e] of [[a[0], a[1], 0], [b[0], b[1], 0], [cx, cy, d]]) data.push(x, y, cx, cy, ...seedv, e);
+        for (const [x, y, e] of [[a[0], a[1], 0], [b[0], b[1], 0], [cx, cy, d]]) data.push(x, y, cx, cy, ...seedv, e, at[i]);
       });
     }
-    this.n = data.length / 9;
+    this.n = data.length / 10;
     this.vao = gl.createVertexArray()!; gl.bindVertexArray(this.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
-    [[2, 0], [2, 8], [4, 16], [1, 32]].forEach(([size, at], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, size, gl.FLOAT, false, 36, at); });
+    [[2, 0], [2, 8], [4, 16], [2, 32]].forEach(([size, off], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, size, gl.FLOAT, false, 40, off); });
     gl.bindVertexArray(null);
   }
   /** `go` is when the first piece lets go, `spread` seconds per px outward, `pull` gravity, `burst` push from the blow. */

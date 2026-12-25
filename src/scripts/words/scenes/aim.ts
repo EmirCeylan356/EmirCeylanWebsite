@@ -34,7 +34,7 @@ void main(){
   float near=exp(-d/38.)*seen; c=mix(c, vec3(.93,.96,1.), near*.85); // crushed white around the hole
   c=mix(c, vec3(0.), smoothstep(9.,6.,d)*seen);
   c+=vec3(1.,.86,.72)*flash*exp(-d/520.);
-  if(!gl_FrontFacing) c*=.8;
+  if(nrm.z<0.) c*=.8;
   o=vec4(c,1.);
 }`;
 
