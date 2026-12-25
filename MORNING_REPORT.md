@@ -15,11 +15,11 @@
 
 **Decisions I made for you**
 - ML is about overfitting, not a transformer. The transformer idea stays parked.
-- The list says 0/19 and is one line longer on phones.
+- The list says 0/19. On small phones it ran into the "Istanbul" badge, so there the badge hides while letters are loose.
 - To drop a word: delete its file and its name in `src/scripts/words/shelf.ts`.
 
 **Checked on the production build:** the three words dragged at 1440 (mouse) and 390 (touch), the sixteen others at 1440; 18 ways of leaving
-a scene; flashes at four screen sizes (at most three a second); 60 frames a second on the Intel graphics chip at 1440; types, links,
+a scene; small phones (320 to 430 wide) and a tablet looked at; flashes at four screen sizes (at most three a second, YAN is the closest to the limit); 60 frames a second on the Intel graphics chip at 1440; types, links,
 privacy, CSP, axe. Sounds were measured, not heard. Not tried on a real phone.
 
 # Eight more words - 2026-12-25
