@@ -1,7 +1,7 @@
 # Eight more words - 2026-12-25
 
 Branch `c-/upbeat-bhaskara-09672b`, **not merged**; emirceylan.com is unchanged.
-Preview: https://emir-ceylan-website-8y2tkocg8-emirceylan356s-projects.vercel.app (needs your Vercel login)
+Preview: https://emir-ceylan-website-mg0nudemy-emirceylan356s-projects.vercel.app (needs your Vercel login)
 
 | Word | What happens | Length | File in `src/scripts/words/scenes/` |
 |---|---|---|---|
@@ -22,11 +22,14 @@ Preview: https://emir-ceylan-website-8y2tkocg8-emirceylan356s-projects.vercel.ap
 - AI and CİN are the start of longer words, so when dragged they wait 2.4 s instead of 1 s. Change `LONG_MS` in `src/scripts/hero-letters.ts`.
 - MİLYAR, ACE and ANIME first blinked too much, so I slowed them. To drop a word: delete its file and its name in `src/scripts/words/shelf.ts`.
 
-**Checked on the production build:** each new word spelled by real dragging at 1440 (mouse) and 390 (touch), and typed; five of
-the old words again; types, links, privacy, CSP; axe on / at 390 and 1280; all 11 ways of leaving a scene. About 60 frames a second on the
-Intel graphics chip at 1440 for all eight; at 2560 x 1440 only on the NVIDIA one, without AI. Flashes: at most three a second, the
-safety limit, for every new word at 1440 and phone size; the busiest ones also at 768 and 1100 (`scripts/words-flash.mjs`).
-**Not checked:** a real phone, Safari and Firefox with the new words. **I cannot hear:** timing and loudness are measured, so please listen.
+**Also fixed:** letters could come to rest up to 4 px off their place after "Put it back"; now they always land exactly.
+
+**Checked on the production build:** all sixteen words spelled by real dragging at 1440 (mouse) and 390 (touch); types, links,
+privacy, CSP; axe on / at 390 and 1280; 15 ways of leaving a scene, including mid-lift in CRANE and mid-bite in ELMA. About 60 frames a
+second on the Intel graphics chip at 1440 for all eight new words; at 2560 x 1440 on that chip REALM drops to 44. Flashes: at most
+three a second, the safety limit, for every new word at 1440 and phone size; the busiest ones also at 768 and 1100 (`scripts/words-flash.mjs`).
+**Not checked:** a real phone, Safari and Firefox with the new words. **I cannot hear:** loudness is measured, and the
+sounds are placed at the times the scenes use, but nobody has listened yet. Please do.
 **Seen once, not explained:** early in testing, two phone runs logged a graphics warning from the background field. Both words still
 played to the end, and it did not come back in later runs.
 
