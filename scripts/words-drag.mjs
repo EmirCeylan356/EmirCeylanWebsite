@@ -4,7 +4,7 @@
 // Checks that each word plays its scene, loads its sound, ends cleanly and leaves the letters movable.
 import { chromium, webkit, firefox } from 'playwright';
 import { readFileSync } from 'node:fs';
-const words = (process.argv[2] || 'AIM,ICE,EMAIL,CLEAR,ALIEN,MINE,RAIN,CINEMA').split(','), sizes = (process.argv[3] || '390x844t,1440x810').split(',');
+const words = (process.argv[2] || 'AIM,ICE,EMAIL,CLEAR,ALIEN,MINE,RAIN,CINEMA,ANIME,CRANE,REALM,ACE,AI,ELMA,MILYAR,CIN').split(','), sizes = (process.argv[3] || '390x844t,1440x810').split(',');
 const base = process.env.BASE || 'http://localhost:4340', csp = JSON.parse(readFileSync('vercel.json', 'utf8')).headers[0].headers.find((h) => h.key === 'Content-Security-Policy').value.replace('; upgrade-insecure-requests', '');
 setTimeout(() => { console.log('timeout'); process.exit(1); }, 110000);
 const engine = { chromium, webkit, firefox }[process.env.ENGINE || 'chromium'];
@@ -40,8 +40,8 @@ await Promise.all(sizes.map(async (size) => {
     const played = await page.locator('.word-stage').first().waitFor({ state: 'attached', timeout: 6000 }).then(() => true, () => false);
     await page.locator('.word-stage').first().waitFor({ state: 'detached', timeout: 20000 }).catch(() => log.push('scene never ended'));
     await page.waitForTimeout(300);
-    const after = await page.evaluate((v) => ({ got: document.querySelector(`[data-w="${v}"]`).textContent, y: Math.round(scrollY), stuck: document.querySelector('.hero-section').classList.contains('is-playing'), side: (scrollTo({ left: 99, top: scrollY, behavior: 'instant' }), scrollX), focus: document.activeElement?.className }), word);
-    const ok = played && after.got === word && !after.stuck && after.side <= 0 && [...got].some((f) => f.startsWith(word.toLowerCase())) && !log.length;
+    const after = await page.evaluate((v) => ({ got: document.querySelector(`[data-w="${v}"]`).classList.contains('got'), y: Math.round(scrollY), stuck: document.querySelector('.hero-section').classList.contains('is-playing'), side: (scrollTo({ left: 99, top: scrollY, behavior: 'instant' }), scrollX), focus: document.activeElement?.className }), word);
+    const ok = played && after.got && !after.stuck && after.side <= 0 && got.has(word === 'CLEAR' && w < 700 ? 'clear3' : word.toLowerCase()) && !log.length;
     if (!ok) bad++;
     console.log(ok ? 'ok  ' : 'FAIL', size, word, ok ? (after.y ? `scrolled to ${after.y}` : '') : JSON.stringify({ played, ...after, sounds: [...got], log, letters: (await box()).map((l) => l.ch + Math.round(l.x) + ',' + Math.round(l.y)).join(' ') }));
     await page.close();

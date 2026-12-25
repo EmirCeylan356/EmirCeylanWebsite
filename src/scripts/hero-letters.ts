@@ -8,7 +8,7 @@
 // make room and it closes up (words/shelf.ts). When the letters spell one of WORDS, a line runs
 // under it; if nobody touches it before the line is full, that word's scene plays (words/scenes/).
 // Typing a word on a keyboard does the same without dragging.
-import { WORDS, insert, read, settle, type Type, type Word } from './words/shelf';
+import { TURKISH, WORDS, insert, partial, read, settle, typedWord, type Type, type Word } from './words/shelf';
 import { sound } from './words/sound';
 
 export interface Letter extends Type {
@@ -26,7 +26,7 @@ export interface Name {
   goHome(l: Letter): void;
 }
 
-const ARM_MS = 1000;
+const ARM_MS = 1000, LONG_MS = 2400; // the long one leaves time to go on from AI to RAIN
 /** The same angle between -180 and 180, so a letter turns upright the short way. */
 const upright = (r: number) => ((((r + 180) % 360) + 360) % 360) - 180;
 
@@ -105,9 +105,9 @@ export function initHeroLetters() {
   }
 
   // ── Words ──
-  let timer = 0;
-  function disarm() { clearTimeout(timer); run.classList.remove('on'); }
-  function check() {
+  let timer = 0, load = 0;
+  function disarm() { clearTimeout(timer); clearTimeout(load); run.classList.remove('on'); }
+  function check(sure = false) {
     if (playing || held) return;
     let hit: { word: Word; type: Letter[] } | null = null;
     rows.forEach((r) => { const w = read(r.type, em); if (w) hit = { word: w.word, type: r.type.slice(w.from, w.from + w.word.length) }; });
@@ -116,13 +116,15 @@ export function initHeroLetters() {
     const h = hit as { word: Word; type: Letter[] }, a = h.type[0], z = h.type[h.type.length - 1];
     run.style.width = `${(z.x + z.w / 2 - a.x + a.w / 2).toFixed(1)}px`;
     run.style.setProperty('--at', `translate(${(a.x - a.w / 2).toFixed(1)}px, ${(rows[a.row].y + em * 0.42).toFixed(1)}px)`);
+    const wait = !sure && partial(h.word) ? LONG_MS : ARM_MS;
+    run.style.animationDuration = `${wait}ms`;
     void run.offsetWidth; run.classList.add('on');
-    void import('./words/play').then((m) => m.ready(h.word));
-    timer = window.setTimeout(() => play(h.word, h.type), ARM_MS);
+    load = window.setTimeout(() => void import('./words/play').then((m) => m.ready(h.word)), wait - ARM_MS);
+    timer = window.setTimeout(() => play(h.word, h.type), wait);
   }
   async function play(word: Word, type: Letter[]) {
     disarm(); playing = true; hero!.classList.add('is-playing');
-    say!.textContent = `${word}.`;
+    say!.textContent = `${TURKISH[word] ?? word}.`;
     for (const l of type) l.mode = 'scene';
     const name: Name = { hero: hero!, letters, word: type, em, drop: fall, goHome: home };
     try { await (await import('./words/play')).play(word, name); } catch (e) { console.warn('scene', e); }
@@ -139,7 +141,7 @@ export function initHeroLetters() {
     if (word) { have.add(word); store.set('hero-words', [...have].filter(Boolean).join()); }
     for (const w of WORDS) {
       const el = bar!.querySelector<HTMLElement>(`[data-w="${w}"]`);
-      if (el && have.has(w) && !el.classList.contains('got')) { el.classList.add('got'); el.textContent = w; }
+      if (el && have.has(w) && !el.classList.contains('got')) { el.classList.add('got'); el.textContent = TURKISH[w] ?? w; }
     }
     const n = WORDS.filter((w) => have.has(w)).length;
     document.getElementById('word-count')!.textContent = `${n}/${WORDS.length}`;
@@ -262,7 +264,7 @@ export function initHeroLetters() {
   });
 
   // Typed instead of dragged: the letters fly up by themselves.
-  let typed = '';
+  let typed = '', pause = 0;
   function spell(word: Word) {
     measure();
     const i = rows.length - 1, pick: Letter[] = [];
@@ -272,14 +274,17 @@ export function initHeroLetters() {
     const total = pick.reduce((s, l) => s + l.w, 0);
     let x = (W - total) / 2;
     for (const l of pick) { l.at = x + l.w / 2; x += l.w; l.row = i; l.mode = 'shelf'; l.vx = l.vy = l.vr = 0; l.r = upright(l.r); }
-    rows[i].type = pick; solve(i); loosen(); sound.play('set', 0.8); check(); kick();
+    rows[i].type = pick; solve(i); loosen(); sound.play('set', 0.8); check(true); kick();
   }
   document.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1 || playing || held || (e.target as Element).closest?.('input, textarea, select, [contenteditable], dialog')) return;
     typed = (typed + e.key.toLocaleUpperCase('en').replace('İ', 'I').replace('ı', 'I')).slice(-8);
-    const word = WORDS.find((w) => typed.endsWith(w));
-    if (!word || hero.getBoundingClientRect().bottom < innerHeight * 0.5) return;
-    typed = ''; sound.wake(); spell(word);
+    clearTimeout(pause);
+    const hit = typedWord(typed);
+    if (!hit || hero.getBoundingClientRect().bottom < innerHeight * 0.5) return;
+    const go = () => { typed = ''; if (!playing && !held) spell(hit.word); };
+    sound.wake();
+    if (hit.more) pause = window.setTimeout(go, 650); else go();
   });
 
   let t = 0, wide = innerWidth;

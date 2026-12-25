@@ -4,7 +4,7 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { SITE } from '../lib/site';
 import { CONTENT, PUBLIC_CAPABILITIES, PUBLIC_SKILLS, contactMailto } from '../data/profile';
-import { WORDS } from '../scripts/words/shelf';
+import { TURKISH, WORDS } from '../scripts/words/shelf';
 
 // PRIVACY: this page is public. Everything below is anonymised capability
 // language — no employer, dataset, project, course, or professor names. The
@@ -64,8 +64,9 @@ const skills = [...PUBLIC_SKILLS.primary, ...PUBLIC_SKILLS.secondary].filter((g)
       <button type="button" class="hero-reset font-mono" id="hero-reset" hidden>Put it back</button>
       <!-- Words that can be spelled with the letters (src/scripts/words/). Only their lengths show until they are made. -->
       <div class="word-bar font-mono" id="word-bar" hidden>
-        <p class="word-hint">Spell something <span id="word-count">0/8</span></p>
-        <p class="word-list" aria-hidden="true">{WORDS.map((w) => <span data-w={w}>{'_'.repeat(w.length)}</span>)}</p>
+        <p class="word-hint">Spell something <span id="word-count">0/{WORDS.length}</span></p>
+        <p class="word-list" aria-hidden="true">{WORDS.filter((w) => !TURKISH[w]).map((w) => <span data-w={w}>{'_'.repeat(w.length)}</span>)}</p>
+        <p class="word-list" aria-hidden="true"><span>Türkçe</span>{WORDS.filter((w) => TURKISH[w]).map((w) => <span data-w={w}>{'_'.repeat(w.length)}</span>)}</p>
         <button type="button" class="word-mute" id="word-mute" aria-pressed="false">Sound on</button>
         <span class="sr-only" id="word-say" aria-live="polite"></span>
       </div>
@@ -332,6 +333,12 @@ const skills = [...PUBLIC_SKILLS.primary, ...PUBLIC_SKILLS.secondary].filter((g)
   .word-list { display: flex; flex-wrap: wrap; gap: 0 1.5ch; color: var(--text-secondary); line-height: inherit; max-width: 28ch; }
   .word-list :global(.got) { color: var(--text-primary); }
   .word-mute { min-height: 44px; margin-left: -0.75rem; padding: 0 0.75rem; background: none; border: 0; color: var(--text-secondary); cursor: pointer; font-size: inherit; }
+  /* On phones the switch sits under "Put it back", so the list stays clear of the badge below it. */
+  @media (max-width: 767px) {
+    .word-bar { right: var(--gutter); max-width: none; pointer-events: none; }
+    .word-list { max-width: calc(100% - 9.5rem); gap: 0 1ch; }
+    .word-mute { position: absolute; right: 0; top: 50px; margin: 0; pointer-events: auto; }
+  }
   .word-mute:hover { color: var(--text-primary); }
   .hero-reset {
     position: absolute; right: var(--gutter); top: 84px; z-index: 4; min-height: 44px; padding: 0 var(--space-4);

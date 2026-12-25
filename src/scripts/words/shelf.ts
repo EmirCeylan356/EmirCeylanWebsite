@@ -1,8 +1,20 @@
 // ── The shelf: pure functions, no DOM ──────────────────────────────────────
 // Letters on a row behave like movable type: each keeps its own width, neighbours make room
 // with the least movement, and letters that touch read as a word. Test: scripts/shelf-test.mjs
-export const WORDS = ['AIM', 'ICE', 'EMAIL', 'CLEAR', 'ALIEN', 'MINE', 'RAIN', 'CINEMA'] as const;
+// Plain A to Z: they are also the names of the scene and sound files.
+export const WORDS = ['AIM', 'ICE', 'EMAIL', 'CLEAR', 'ALIEN', 'MINE', 'RAIN', 'CINEMA', 'ANIME', 'CRANE', 'REALM', 'ACE', 'AI', 'ELMA', 'MILYAR', 'CIN'] as const;
 export type Word = (typeof WORDS)[number];
+/** The Turkish words, as they are written. */
+export const TURKISH: Partial<Record<Word, string>> = { ELMA: 'ELMA', MILYAR: 'MİLYAR', CIN: 'CİN' };
+/** Part of a longer word (AI in RAIN, CIN in CINEMA): someone who has it may not be finished. */
+export const partial = (word: Word) => WORDS.some((w) => w !== word && w.includes(word));
+/** The word just typed, and whether the next key could make it a longer one. */
+export function typedWord(typed: string): { word: Word; more: boolean } | null {
+  const word = WORDS.filter((w) => typed.endsWith(w)).sort((a, b) => b.length - a.length)[0];
+  if (!word) return null;
+  const more = WORDS.some((w) => { for (let n = word.length; n < w.length; n++) if (typed.endsWith(w.slice(0, n))) return true; return false; });
+  return { word, more };
+}
 
 /** A letter standing on a row. `at` is where its centre wants to be, `x` where it ends up. */
 export interface Type { ch: string; w: number; at: number; x: number; home: boolean }
@@ -44,6 +56,9 @@ export function read(row: Type[], em: number): { word: Word; from: number } | nu
   let best: { word: Word; from: number } | null = null;
   for (const word of WORDS) for (let i = 0; i + word.length <= row.length; i++) {
     if (text.slice(i, i + word.length).join('').trimStart() !== word || (best && best.word.length >= word.length)) continue;
+    // "RAI" is RAIN with a letter to go, not AI.
+    const upTo = text.slice(0, i + word.length).join('').split(' ').pop()!;
+    if (WORDS.some((w) => { for (let n = word.length + 1; n < w.length; n++) if (upTo.endsWith(w.slice(0, n)) && w.slice(0, n).endsWith(word)) return true; return false; })) continue;
     if (row.slice(i, i + word.length).some((t) => !t.home)) best = { word, from: i };
   }
   return best;

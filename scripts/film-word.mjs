@@ -19,7 +19,7 @@ const before = process.env.BEFORE ? await page.screenshot() : null;
 await page.clock.install(); await page.clock.pauseAt(new Date(Date.now() + 1000));
 await page.keyboard.type(word);
 await page.clock.runFor(900); await page.waitForTimeout(1500); // the word is armed: let the scene load
-for (let i = 0; i < 40 && !(await page.locator('.word-stage').count()); i++) { await page.clock.runFor(16); await page.waitForTimeout(40); }
+for (let i = 0; i < 160 && !(await page.locator('.word-stage').count()); i++) { await page.clock.runFor(16); await page.waitForTimeout(40); }
 let t = 0; const shots = before ? [before] : [];
 for (const s of at) {
   await page.clock.runFor(Math.max(1, Math.round((s - t) * 1000))); t = s;

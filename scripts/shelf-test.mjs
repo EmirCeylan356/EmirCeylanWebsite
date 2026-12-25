@@ -1,6 +1,6 @@
 // node scripts/shelf-test.mjs (Node 22.18+ reads the TypeScript directly)
 import assert from 'node:assert/strict';
-import { WORDS, settle, insert, read } from '../src/scripts/words/shelf.ts';
+import { WORDS, settle, insert, read, typedWord } from '../src/scripts/words/shelf.ts';
 const W = { E: 58, M: 86, İ: 26, R: 62, C: 66, Y: 62, L: 54, A: 66, N: 70 }, em = 100;
 const type = (ch, at, home = false) => ({ ch, w: W[ch], at, x: at, home });
 const place = (row, t, x, right = 1000) => { insert(row, t, x, em); settle(row, 0, right); };
@@ -29,6 +29,10 @@ for (let m = 0; m < 1 << all.length; m++) { const row = all.filter((_, i) => m &
 const mail = name('EM'); place(mail, type('A', 0), 180); place(mail, type('İ', 0), 235); place(mail, type('L', 0), 270);
 assert.equal(read(mail, em)?.word, 'EMAIL');
 // A gap means no word.
-const gap = []; for (const [c, x] of [['A', 50], ['İ', 100], ['M', 400]]) place(gap, type(c, 0), x);
+const gap = []; for (const [c, x] of [['A', 50], ['İ', 250], ['M', 450]]) place(gap, type(c, 0), x);
 assert.equal(read(gap, em), null);
+// Words inside words: a half-made RAIN, EMAIL or CINEMA never plays AI by itself, and typing waits for the longer one.
+const half = (s) => { const row = []; let x = 40; for (const c of s) { row.push(type(c, x + W[c] / 2)); x += W[c]; } return read(row, em)?.word; };
+assert.equal(half('RAİ'), undefined); assert.equal(half('EMAİ'), undefined); assert.equal(half('Aİ'), 'AI'); assert.equal(half('CİN'), 'CIN'); assert.equal(half('CİNEMA'), 'CINEMA');
+for (const w of WORDS) { let last = null; for (let n = 1; n <= w.length; n++) { const hit = typedWord(w.slice(0, n)); if (hit && !hit.more) { last = hit.word; assert.equal(n, w.length, `${w} cut short`); } else if (hit) last = hit.word; } assert.equal(last, w); }
 console.log('shelf: ok');
