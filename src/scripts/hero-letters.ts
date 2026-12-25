@@ -64,6 +64,7 @@ export function initHeroLetters() {
       if (b.mode === 'free') { b.x += k; b.y += m; b.vx += k * 8; }
       moving = true;
     }
+    for (const l of letters) l.el.classList.toggle('is-loose', l.mode !== 'home'); // the background stops dimming under it
     for (const l of letters) l.el.style.transform = l.x || l.y || l.r ? `translate(${l.x.toFixed(1)}px, ${l.y.toFixed(1)}px) rotate(${l.r.toFixed(1)}deg)` : '';
     if (moving) kick();
   }

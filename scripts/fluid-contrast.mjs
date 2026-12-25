@@ -25,6 +25,11 @@ const paths = args.length ? args : ['/', '/hobbies/', '/uses/', '/404'];
 const b = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
 const ctx = await b.newContext({ viewport: { width, height: 800 }, reducedMotion: reduce ? 'reduce' : 'no-preference' });
 const page = await ctx.newPage();
+// The fluid is WebGL: keep its last frame readable, so the check can copy it out.
+await page.addInitScript(() => {
+  const get = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (type, o) { return get.call(this, type, type === 'webgl' ? { ...o, preserveDrawingBuffer: true } : o); };
+});
 const cdp = throttle ? await ctx.newCDPSession(page) : null;
 let worstAll = Infinity;
 for (const p of paths) {
@@ -65,7 +70,10 @@ for (const p of paths) {
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       const cv = document.getElementById('ascii-fluid');
       if (!cv) return [];
-      const ctx = cv.getContext('2d');
+      const copy = document.createElement('canvas');
+      copy.width = cv.width; copy.height = cv.height;
+      const ctx = copy.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(cv, 0, 0);
       const sx = cv.width / cv.clientWidth;
       const lin = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
       const L = (r, g, b) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);

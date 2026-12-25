@@ -175,7 +175,7 @@ pre,
 }
 .rise.is-up > span { transform: none; }
 @media (hover: hover) {
-  .rise.is-up > span:hover { color: var(--accent); transform: translateY(-10%) skewX(-8deg); transition-delay: 0ms; transition-duration: 140ms; }
+  .rise.is-up > span:hover { color: var(--accent-text); transform: translateY(-10%) skewX(-8deg); transition-delay: 0ms; transition-duration: 140ms; }
 }
 
 /* ── Work Cards (Brutalist Panel Style) ─────────────────────────── */
