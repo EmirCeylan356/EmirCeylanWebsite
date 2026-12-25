@@ -19,6 +19,7 @@ export function ready(word: Word) {
     if (!load) return null;
     const scene = (await load()).default(), stage = new Stage();
     scene.build(stage);
+    stage.warm();
     void sound.load(scene.sound ?? word.toLowerCase());
     return { stage, scene };
   })().catch((e) => { console.warn('scene', word, e); return null; });

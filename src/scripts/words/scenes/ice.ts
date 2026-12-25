@@ -1,6 +1,6 @@
 // ICE: frost grows in from the edges until the page is a block of ice. It cracks three times and
 // comes down in pieces, and the page behind it is as it was.
-import { PX, ease, seg, type Program, type Scene } from '../stage';
+import { PX, ease, seg, type Scene } from '../stage';
 import { Shards, chunks } from '../shards';
 
 const BLOWS = [3.1, 3.7, 4.2], FALL = 4.75;
@@ -61,11 +61,11 @@ void main(){
 }`;
 
 export default (): Scene => {
-  let ice: Shards, pattern: Program, ferns: WebGLTexture, hit: [number, number] = [0, 0], word = { x: 0, y: 0, w: 0 }, let_go = false;
+  let ice: Shards, ferns: WebGLTexture, hit: [number, number] = [0, 0], word = { x: 0, y: 0, w: 0 }, let_go = false;
   return {
     length: 6.7,
-    build(s) { hit = [s.W * 0.56, s.H * 0.47]; ice = new Shards(s, chunks(s.W, s.H, hit), ICE); pattern = s.program(FERNS); },
-    start(s) { word = s.box(); ferns = s.bake(pattern); },
+    build(s) { hit = [s.W * 0.56, s.H * 0.47]; ice = new Shards(s, chunks(s.W, s.H, hit), ICE); ferns = s.bake(s.program(FERNS)); },
+    start(s) { word = s.box(); },
     frame(s, t, dt) {
       // The field slows down as it freezes, then stops.
       if (t < FALL) s.compose(dt * (1 - seg(t, 0, 2.2)), { blur: true, field: t < 2.2 });

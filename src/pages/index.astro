@@ -226,6 +226,7 @@ const skills = [...PUBLIC_SKILLS.primary, ...PUBLIC_SKILLS.secondary].filter((g)
 
   /* ─── HERO — Crimson neural variant ────────────────────────────────────── */
   .hero-section {
+    overflow-x: clip; /* a letter lying on its side may overhang */
     position: relative;
     z-index: 10;
     min-height: 100vh;

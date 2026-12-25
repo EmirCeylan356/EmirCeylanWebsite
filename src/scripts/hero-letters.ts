@@ -157,7 +157,8 @@ export function initHeroLetters() {
     for (const l of letters) {
       if (l.mode === 'free') {
         l.vy += 2600 * dt; l.dx += l.vx * dt; l.dy += l.vy * dt; l.r += l.vr * dt;
-        const floor = H - l.h / 2 - l.hy, left = l.w / 2 - l.hx, right = W - l.w / 2 - l.hx;
+        const a = (l.r * Math.PI) / 180, half = (l.w * Math.abs(Math.cos(a)) + l.h * 0.7 * Math.abs(Math.sin(a))) / 2;
+        const floor = H - l.h / 2 - l.hy, left = half - l.hx, right = W - half - l.hx;
         if (l.dy > floor) {
           l.dy = floor; l.vy *= -0.42; l.vx *= 0.8;
           // Roll towards the nearest flat side, so letters come to rest lying or standing.

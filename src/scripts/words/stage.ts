@@ -141,6 +141,13 @@ export class Stage {
     for (const [p, v, f] of this.programs) if (!gl.getProgramParameter(p.id, gl.LINK_STATUS)) throw new Error(gl.getShaderInfoLog(v) || gl.getShaderInfoLog(f) || gl.getProgramInfoLog(p.id) || 'shader');
   }
 
+  /** Drivers finish a shader at its first draw. Draw each one once, one pixel, before anyone is watching. */
+  warm() {
+    const gl = this.gl;
+    gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 1, 1); gl.bindBuffer(gl.ARRAY_BUFFER, this.quadBuf); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    for (const [p] of this.programs) { gl.useProgram(p.id); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+    gl.disable(gl.SCISSOR_TEST); gl.flush();
+  }
   open(name: Name) {
     this.name = name;
     this.checkPrograms();
