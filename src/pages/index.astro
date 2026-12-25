@@ -3,7 +3,7 @@ import Layout from '../layouts/Layout.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { SITE } from '../lib/site';
-import { CONTENT, PUBLIC_CAPABILITIES, PUBLIC_DOMAINS, PUBLIC_SKILLS, roleCount, contactMailto } from '../data/profile';
+import { CONTENT, PUBLIC_CAPABILITIES, PUBLIC_SKILLS, contactMailto } from '../data/profile';
 
 // PRIVACY: this page is public. Everything below is anonymised capability
 // language — no employer, dataset, project, course, or professor names. The
@@ -18,15 +18,9 @@ const marqueeAccent = marquee[marquee.length - 1];
 // replaced with SITE.gradYear.
 const [ledeBefore, ledeAfter = ''] = about.lede.replace('{gradYear}', String(SITE.gradYear)).split('{university}');
 
-// The roles stat is computed from code (roleCount) and slotted in as the 2nd stat.
-const roleStat = { value: `${String(roleCount).padStart(2, '0')}+`, label: 'ROLES & RESEARCH PROJECTS', counter: roleCount, pad: '2', suffix: '+' };
-const stats = [about.stats[0], roleStat, ...about.stats.slice(1)];
-
-const pad = (n: number) => String(n).padStart(2, '0');
 const caps = PUBLIC_CAPABILITIES;
-// Method steps link to results by 1-based number; drop any that point nowhere.
-const method = (work.method ?? []).map((m) => ({ ...m, results: (m.results ?? []).filter((n) => Number.isInteger(n) && n >= 1 && n <= caps.length) }));
-const skillGroupCount = PUBLIC_SKILLS.primary.length + PUBLIC_SKILLS.secondary.length;
+// "Concepts" repeats the tools above it in the abstract; it stays on the CV only.
+const skills = [...PUBLIC_SKILLS.primary, ...PUBLIC_SKILLS.secondary].filter((g) => g.title !== 'Concepts');
 ---
 
 <Layout
@@ -56,9 +50,7 @@ const skillGroupCount = PUBLIC_SKILLS.primary.length + PUBLIC_SKILLS.secondary.l
         </div>
 
         <p class="hero-subtitle" id="hero-subtitle">
-          <span class="bullet" aria-hidden="true"></span>
-          <span>{hero.subtitle}</span>
-          <span class="bullet" aria-hidden="true"></span>
+          {hero.subtitle}
         </p>
 
         <div class="hero-ctas" id="hero-ctas">
@@ -68,13 +60,14 @@ const skillGroupCount = PUBLIC_SKILLS.primary.length + PUBLIC_SKILLS.secondary.l
       </div>
 
       <div class="scroll-cue" id="scroll-cue" aria-hidden="true">SCROLL</div>
+      <button type="button" class="hero-reset font-mono" id="hero-reset" hidden>Put it back</button>
     </section>
 
     <!-- ═══ MARQUEE BAR ═══════════════════════════════════════════════════════ -->
     <section class="marquee-bar" aria-label="Areas of work">
       <div class="marquee-container">
         <ul class="marquee-content font-mono" aria-hidden="true">
-          {[...marquee, ...marquee].map((item) => (
+          {[...Array(6)].flatMap(() => marquee).map((item) => (
             <li class={item === marqueeAccent ? 'is-accent' : ''}><span aria-hidden="true">◆</span> {item}</li>
           ))}
         </ul>
@@ -82,127 +75,32 @@ const skillGroupCount = PUBLIC_SKILLS.primary.length + PUBLIC_SKILLS.secondary.l
       </div>
     </section>
 
-    <!-- ═══ ABOUT ══════════════════════════════════════════════════════════════
-         Redesign 2026-12-08 (emir-frontend kit, Sprint tier), same system as Work:
-         VOICE   Emir, first person, unchanged copy from content.json
-         IDEA    who builds this: one sentence, then the record behind it
-         PICTURE the numbers themselves (grad year, roles, hackathon builds)
-         COLOUR  site theme; crimson only on the university and the readout numbers
-         TYPE    Space Grotesk lede and numbers, JetBrains Mono labels
-         LAYOUT  section head → lede (kit "split": claim left, profile right) →
-                 readout strip (kit "readout") → paragraphs as ruled, numbered rows -->
-    <section id="about" class="about-section section" aria-labelledby="about-heading">
-      <div class="container">
-        <div class="section-head">
-          <p class="eyebrow">01 /</p>
-          <h2 id="about-heading" class="section-title kinetic-text" data-reveal="left">ABOUT</h2>
-          <div class="section-line" data-reveal="line"></div>
+    <!-- Sections share one grid (.sec in global.css): title left, one text line right. -->
+    <section id="about" class="sec" aria-labelledby="about-heading">
+      <div class="sec-grid">
+        <h2 id="about-heading" class="section-title kinetic-text">About</h2>
+        <div class="sec-body" data-reveal>
+          <p class="sec-lede">{ledeBefore}<span class="accent-text">{SITE.university}</span>{ledeAfter}</p>
+          <div class="about-cols">{about.paragraphs.map((text) => <p class="sec-text">{text}</p>)}</div>
         </div>
-
-        <div class="about-intro" data-reveal>
-          <p class="about-lede">
-            {ledeBefore}<span class="accent-text">{SITE.university}</span>{ledeAfter}
-          </p>
-          <dl class="about-profile font-mono">
-            <div><dt>CLASS</dt><dd>{SITE.gradYear}</dd></div>
-            <div><dt>NODE</dt><dd>ISTANBUL, TR</dd></div>
-          </dl>
-        </div>
-
-        <dl class="readout" style={`--cells:${stats.length}`} data-reveal-stagger>
-          {stats.map((s) => (
-            <div class="readout-cell">
-              <dt class="stat-label">{s.label}</dt>
-              <dd class="stat-num" data-counter={s.counter} data-pad={'pad' in s ? s.pad : undefined} data-suffix={'suffix' in s ? s.suffix : undefined}>{s.value}</dd>
-            </div>
-          ))}
-        </dl>
-
-        <ol class="about-rows" data-reveal-stagger>
-          {about.paragraphs.map((text, i) => (
-            <li class="about-row">
-              <span class="about-row-num font-mono" aria-hidden="true">{pad(i + 1)}</span>
-              <p>{text}</p>
-            </li>
-          ))}
-        </ol>
       </div>
     </section>
 
-    <!-- ═══ WORK — recruiter teaser (full history is on an unlisted page) ═════
-         Redesign 2026-12-08 (emir-frontend kit, Sprint tier):
-         VOICE   Emir, first person, to a recruiter or supervisor skimming
-         IDEA    applied AI that shows its work, and the numbers that prove it
-         PICTURE the results themselves: metric readouts and before/after bars of real numbers
-         COLOUR  site theme (crimson #C41E3A on near-black); one accent ground, the close
-         TYPE    Space Grotesk for claims and big numbers, JetBrains Mono for labels
-         LAYOUT  claim + body → method steps (kit "steps") → result console (kit "instrument
-                 console": rail + panel) → accent close (kit "accent close") -->
-    <section id="work" class="section work-section" aria-labelledby="work-heading">
-      <div class="container">
-        <div class="section-head">
-          <p class="eyebrow">02 /</p>
-          <h2 id="work-heading" class="section-title kinetic-text" data-reveal="left">WORK</h2>
-          <div class="section-line" data-reveal="line"></div>
-          <span class="section-count font-mono" data-counter={caps.length} data-prefix="/" data-pad="2">/{pad(caps.length)}</span>
-        </div>
-
-        <!-- Claim left, the plain paragraph right -->
-        <div class="work-intro" data-reveal>
-          <div class="work-intro-claim">
-            <p class="eyebrow">{work.eyebrow}</p>
-            <p class="work-lede">{work.lede}</p>
-          </div>
-          <div class="work-intro-body">
-            <p>{work.body}</p>
-            <ul class="domain-tags" aria-label="Domains">
-              {PUBLIC_DOMAINS.map((d) => <li>{d}</li>)}
-            </ul>
-          </div>
-        </div>
-
-        <!-- Method: four ruled columns, each pointing at the results that show it -->
-        {method.length > 0 && (
-          <div class="method">
-            <h3 class="eyebrow method-eyebrow">{work.methodEyebrow}</h3>
-            <ol class="method-steps" data-reveal-stagger>
-              {method.map((m, i) => (
-                <li class="method-step">
-                  <span class="method-num" aria-hidden="true">{pad(i + 1)}</span>
-                  <p class="method-title">{m.title}</p>
-                  <p class="method-proof">{m.proof}</p>
-                  {m.results.length > 0 && (
-                    <p class="method-refs font-mono">
-                      <span class="method-refs-lbl">Seen in</span>
-                      {m.results.map((n) => (
-                        <a href={`#result-${n}`} data-result-link={n - 1}>
-                          R{pad(n)}<span class="sr-only">: {caps[n - 1].label}</span>
-                        </a>
-                      ))}
-                    </p>
-                  )}
-                </li>
-              ))}
-            </ol>
-          </div>
-        )}
+    <section id="work" class="sec work-section" aria-labelledby="work-heading">
+      <div class="sec-grid">
+        <h2 id="work-heading" class="section-title kinetic-text">Work</h2>
+        <p class="sec-body sec-text work-lede" data-reveal>{work.lede}</p>
 
         <!-- Results console. Without JS every result is shown in order and the
              rail is a list of anchors; with JS it becomes a tablist (one result
              at a time, arrow keys move between them). -->
         <div class="results" id="results">
-          <div class="results-head">
-            <h3 class="eyebrow results-eyebrow">Selected results</h3>
-            <p class="results-hint font-mono" aria-hidden="true">{pad(caps.length)} results · pick one</p>
-          </div>
-
           <div class="console" data-console>
             <nav class="console-rail rail-scroll" aria-label="Selected results">
               <ul class="rail-list">
                 {caps.map((c, i) => (
                   <li>
                     <a class="rail-item" href={`#result-${i + 1}`} id={`result-tab-${i + 1}`} data-index={i}>
-                      <span class="rail-num font-mono" aria-hidden="true">R{pad(i + 1)}</span>
                       <span class="rail-label">{c.label}</span>
                       <span class="rail-metric font-mono" aria-hidden="true">{c.metric}</span>
                     </a>
@@ -219,12 +117,8 @@ const skillGroupCount = PUBLIC_SKILLS.primary.length + PUBLIC_SKILLS.secondary.l
                 const max = cmp ? Math.max(cmp.before, cmp.after) : 1;
                 return (
                   <div class="result" id={`result-${i + 1}`} data-index={i} aria-labelledby={`result-title-${i + 1}`}>
-                    <div class="result-bar font-mono">
-                      <span><span class="result-dot" aria-hidden="true"></span>Result {pad(i + 1)} / {pad(caps.length)}</span>
-                      <span class="result-bar-keys" aria-hidden="true">↑ ↓ to browse</span>
-                    </div>
                     <div class="result-body">
-                      <h4 class="result-title" id={`result-title-${i + 1}`}>{c.label}</h4>
+                      <h3 class="result-title" id={`result-title-${i + 1}`}>{c.label}</h3>
                       <p class="result-metric">
                         <span class="result-num" data-final={c.metric}>{c.metric}</span>
                         <span class="result-unit font-mono">{c.unit}</span>
@@ -241,13 +135,11 @@ const skillGroupCount = PUBLIC_SKILLS.primary.length + PUBLIC_SKILLS.secondary.l
                             <span class="cmp-track" aria-hidden="true"><span class="cmp-bar" style={`--w:${(cmp.after / max).toFixed(4)}`}></span></span>
                             <span class="cmp-val font-mono">{cmp.after} {cmp.unit}</span>
                           </div>
-                          <figcaption class="cmp-cap font-mono">{cmp.better === 'lower' ? 'Lower' : 'Higher'} is better · bars start at zero</figcaption>
+                          <figcaption class="cmp-cap font-mono">{cmp.better === 'lower' ? 'Lower' : 'Higher'} is better</figcaption>
                         </figure>
                       )}
                       <p class="result-desc">{c.description}</p>
-                      <ul class="result-stack font-mono" aria-label="Stack">
-                        {c.stack.split('·').map((s) => s.trim()).filter(Boolean).map((s) => <li>{s}</li>)}
-                      </ul>
+                      <p class="result-stack">{c.stack.split('·').map((t) => t.trim()).filter(Boolean).join(', ')}</p>
                     </div>
                   </div>
                 );
@@ -255,64 +147,40 @@ const skillGroupCount = PUBLIC_SKILLS.primary.length + PUBLIC_SKILLS.secondary.l
             </div>
           </div>
         </div>
+
       </div>
 
-      <!-- Accent close: the one crimson ground on the page -->
-      <div class="work-close" data-reveal>
-        <div class="container work-close-inner">
-          <div>
-            <p class="work-close-title">{work.ctaEyebrow}</p>
-            <p class="work-close-text">{work.ctaText}</p>
-          </div>
-          <div class="work-close-actions">
-            <a href={contactMailto(work.ctaSubject)} class="close-btn is-primary font-mono">
-              {work.ctaPrimary} <span aria-hidden="true">→</span>
-            </a>
-            <a href="#contact" class="close-btn font-mono">{work.ctaSecondary}</a>
+      <!-- The one crimson ground on the page -->
+      <div class="work-close">
+        <div class="sec-grid">
+          <div class="close-body" data-reveal>
+            <div>
+              <h3 class="work-close-title">{work.ctaEyebrow}</h3>
+              <p class="work-close-text">{work.ctaText}</p>
+            </div>
+            <a href={contactMailto(work.ctaSubject)} class="close-btn font-mono">{work.ctaPrimary}</a>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ═══ SKILLS — one ruled table, group label left, items right ══════════ -->
-    <section id="skills" class="section skills-section" aria-labelledby="skills-heading">
-      <div class="container">
-        <div class="section-head">
-          <p class="eyebrow">03 /</p>
-          <h2 id="skills-heading" class="section-title kinetic-text" data-reveal="left">SKILLS</h2>
-          <div class="section-line" data-reveal="line"></div>
-          <span class="section-count font-mono" data-counter={skillGroupCount} data-prefix="/" data-pad="2">/{pad(skillGroupCount)}</span>
+    <!-- Skills: tidy by default; the button throws them around the section and back. -->
+    <section id="skills" class="sec skills-section" aria-labelledby="skills-heading">
+      <div class="sec-grid">
+        <div class="skills-side">
+          <h2 id="skills-heading" class="section-title kinetic-text">Skills</h2>
+          <button type="button" class="mess-btn font-mono" id="skills-mess" aria-pressed="false">Make a mess</button>
         </div>
-
-        <div class="skills-table" data-reveal-stagger>
-          {PUBLIC_SKILLS.primary.map((category) => (
-            <div class="skills-row">
-              <div class="skills-row-head">
-                <h3 class="skills-row-title font-mono">{category.title}</h3>
-                <span class="skills-row-count font-mono" aria-hidden="true">{pad(category.items.length)}</span>
-              </div>
-              <div class="skills-row-body">
-                {category.note && <p class="skills-row-note">{category.note}</p>}
-                <ul class="skills-items">
-                  {category.items.map((item) => <li class="skill-chip">{item}</li>)}
-                </ul>
-              </div>
-            </div>
+        <ul class="sec-body sec-rows" id="skills-list">
+          {skills.map((g) => (
+            <li>
+              <h3>{g.title}</h3>
+              <ul class="skills-items">
+                {g.items.map((item) => <li class="skill-chip">{item}</li>)}
+              </ul>
+            </li>
           ))}
-          {PUBLIC_SKILLS.secondary.map((category, i) => (
-            <div class={`skills-row is-secondary${i === 0 ? ' is-first-secondary' : ''}`}>
-              <div class="skills-row-head">
-                <h3 class="skills-row-title font-mono">{category.title}</h3>
-                <span class="skills-row-count font-mono" aria-hidden="true">{i === 0 ? 'ALSO' : ''}</span>
-              </div>
-              <div class="skills-row-body">
-                <ul class="skills-items">
-                  {category.items.map((item) => <li class="skill-chip">{item}</li>)}
-                </ul>
-              </div>
-            </div>
-          ))}
-        </div>
+        </ul>
       </div>
     </section>
   </main>
@@ -321,29 +189,6 @@ const skillGroupCount = PUBLIC_SKILLS.primary.length + PUBLIC_SKILLS.secondary.l
 </Layout>
 
 <style>
-  /* ── Layout primitives (page-local; tokens come from global.css) ─────────── */
-  .container { max-width: 80rem; margin-inline: auto; padding-inline: var(--gutter); }
-  .section { padding-block: var(--section-y); }
-  .section-head {
-    display: flex; align-items: flex-end; gap: var(--space-4);
-    margin-bottom: clamp(var(--space-8), 5vw, var(--space-16));
-  }
-  .section-head .eyebrow { align-self: center; margin: 0; }
-  .section-title {
-    font-size: clamp(2.75rem, 7vw, 4.5rem);
-    font-weight: 900;
-    color: var(--text-primary);
-  }
-  .section-line { flex: 1; height: 1px; background: var(--border-color); align-self: center; }
-  .section-count { font-size: 1.25rem; font-weight: 900; color: var(--text-secondary); }
-
-  .eyebrow {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.8125rem; letter-spacing: 0.15em; text-transform: uppercase;
-    color: var(--text-secondary);
-    margin-bottom: var(--space-4);
-  }
-
   /* ── Marquee ─────────────────────────────────────────────────────────────── */
   .marquee-bar {
     padding-block: var(--space-3);
@@ -355,7 +200,7 @@ const skillGroupCount = PUBLIC_SKILLS.primary.length + PUBLIC_SKILLS.secondary.l
   .marquee-container { overflow: hidden; white-space: nowrap; }
   .marquee-content {
     display: inline-flex; list-style: none; margin: 0; padding: 0;
-    animation: marquee 36s linear infinite;
+    animation: marquee 108s linear infinite;
   }
   .marquee-content li {
     font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.1em;
@@ -385,7 +230,7 @@ const skillGroupCount = PUBLIC_SKILLS.primary.length + PUBLIC_SKILLS.secondary.l
   }
   .hero-inner {
     width: 100%;
-    max-width: 1200px;
+    max-width: var(--page);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -401,7 +246,7 @@ const skillGroupCount = PUBLIC_SKILLS.primary.length + PUBLIC_SKILLS.secondary.l
     background: rgba(10, 10, 10, 0.55);
     backdrop-filter: blur(8px);
     font-family: 'JetBrains Mono', monospace;
-    font-size: 13px;
+    font-size: 0.8125rem;
     color: var(--text-secondary);
     letter-spacing: 0.12em;
     margin-bottom: 36px;
@@ -434,7 +279,9 @@ const skillGroupCount = PUBLIC_SKILLS.primary.length + PUBLIC_SKILLS.secondary.l
     text-transform: uppercase;
     margin: 0;
   }
-  .hero-name .ln { display: block; position: relative; }
+  /* Wide screens: the name is one line across the page. */
+  @media (min-width: 1100px) { .hero-name { display: flex; justify-content: center; gap: 0.24em; font-size: min(15.4vw, 24rem); } }
+  .hero-name .ln { display: block; position: relative; white-space: nowrap; }
   .hero-name .ln-1 { color: var(--text-primary); }
   .hero-name .ln-2 {
     color: var(--accent);
@@ -442,6 +289,16 @@ const skillGroupCount = PUBLIC_SKILLS.primary.length + PUBLIC_SKILLS.secondary.l
   }
   .hero-name .ch { display: inline-block; position: relative; vertical-align: top; line-height: inherit; text-align: left; }
   .hero-name .ch.sp { width: 0.28em; }
+  /* Throwable letters (src/scripts/hero-letters.ts). pan-y: a swipe still scrolls. */
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-name .ch { cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; will-change: transform; }
+    .hero-name .ch.is-held { cursor: grabbing; z-index: 3; }
+  }
+  .hero-reset {
+    position: absolute; right: var(--gutter); top: 84px; z-index: 4; min-height: 44px; padding: 0 var(--space-4);
+    font-size: 0.8125rem; font-weight: 700; color: #0a0a0a; background: #fff; border: 0; cursor: pointer;
+  }
+  .hero-reset:hover { background: var(--accent); color: #fff; }
 
   /* Chromatic aberration on CEYLAN */
   .ln-2.aberrate {
@@ -477,29 +334,10 @@ const skillGroupCount = PUBLIC_SKILLS.primary.length + PUBLIC_SKILLS.secondary.l
 
   /* Subtitle */
   .hero-subtitle {
-    margin-top: 36px;
-    display: inline-flex; align-items: center; gap: 10px;
-    padding: 11px 20px;
-    border: 1px solid rgba(170, 170, 170, 0.16);
-    background: rgba(10, 10, 10, 0.45);
-    backdrop-filter: blur(6px);
-    font-family: 'JetBrains Mono', monospace;
-    font-weight: 500;
-    font-size: 13px;
-    letter-spacing: 0.16em;
-    color: var(--text-primary);
-    text-transform: uppercase;
-    opacity: 0;
-    transform: translateY(12px);
-    transition: opacity .5s ease, transform .5s ease;
+    margin-top: clamp(32px, 3vw, 64px); font-size: clamp(1.125rem, 0.85rem + 1.1vw, 2.25rem); font-weight: 500; color: var(--text-primary);
+    opacity: 0; transform: translateY(12px); transition: opacity .5s ease, transform .5s ease;
   }
   .hero-subtitle.in { opacity: 1; transform: translateY(0); }
-  .hero-subtitle .bullet {
-    width: 5px; height: 5px; border-radius: 50%;
-    background: var(--accent);
-    flex-shrink: 0;
-  }
-
   /* CTAs */
   .hero-ctas {
     margin-top: 28px;
@@ -513,7 +351,7 @@ const skillGroupCount = PUBLIC_SKILLS.primary.length + PUBLIC_SKILLS.secondary.l
 
   .btn {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 13px;
+    font-size: 0.8125rem;
     font-weight: 700;
     letter-spacing: 0.16em;
     text-transform: uppercase;
@@ -587,164 +425,24 @@ const skillGroupCount = PUBLIC_SKILLS.primary.length + PUBLIC_SKILLS.secondary.l
     .scroll-cue { display: none; }
   }
   @media (max-width: 480px) {
-    .hero-subtitle { letter-spacing: 0.08em; font-size: 13px; padding: 10px 14px; }
     .status { letter-spacing: 0.08em; text-wrap: balance; text-align: left; }
     .hero-ctas { flex-direction: column; gap: 6px; }
   }
 
-  /* ── About section (redesign 2026-12-08) ─────────────────────────────────── */
-  /* No fill: the ASCII fluid background shows through, as on every other section. */
-
-  /* Intro: kit "split" — the lede as the claim, a two-line profile beside it */
-  .about-intro {
-    display: grid; gap: var(--space-8);
-    margin-bottom: clamp(var(--space-8), 6vw, var(--space-16));
-  }
-  @media (min-width: 960px) {
-    .about-intro { grid-template-columns: minmax(0, 9fr) minmax(0, 3fr); gap: var(--space-12); align-items: end; }
-  }
-  .about-lede {
-    font-size: clamp(1.6rem, 1.05rem + 2.1vw, 2.75rem);
-    font-weight: 700; line-height: 1.15; letter-spacing: -0.015em;
-    color: var(--text-primary);
-    text-wrap: balance;
-    max-width: 30ch;
-  }
-  .about-profile { margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-8); }
-  @media (min-width: 960px) { .about-profile { flex-direction: column; border-left: 1px solid var(--border-color); padding-left: var(--space-6); } }
-  .about-profile div { display: flex; flex-direction: column; gap: 2px; }
-  .about-profile dt { font-size: 0.8125rem; letter-spacing: 0.15em; color: var(--text-tertiary); }
-  .about-profile dd { margin: 0; font-size: 0.9375rem; font-weight: 700; letter-spacing: 0.08em; color: var(--text-primary); }
-
-  /* Readout strip: kit "readout" — ruled cells, big crimson numbers */
-  .readout {
-    margin: 0;
-    display: grid; grid-template-columns: 1fr;
-    border-top: 2px solid var(--text-primary);
-    border-bottom: 1px solid var(--border-color);
-  }
-  @media (min-width: 640px) { .readout { grid-template-columns: repeat(var(--cells, 3), minmax(0, 1fr)); } }
-  .readout-cell {
-    display: flex; flex-direction: column; gap: var(--space-2);
-    padding: var(--space-6) var(--space-6) var(--space-6) 0;
-  }
-  .readout-cell + .readout-cell { border-top: 1px solid var(--border-color); }
-  @media (min-width: 640px) {
-    .readout-cell + .readout-cell { border-top: 0; border-left: 1px solid var(--border-color); padding-left: var(--space-6); }
-  }
-  .readout-cell dd { order: -1; margin: 0; }
-  .stat-num {
-    font-size: clamp(2.5rem, 4vw, 3.5rem); font-weight: 700; line-height: 1;
-    letter-spacing: -0.04em; color: var(--accent);
-    font-variant-numeric: tabular-nums;
-  }
-  .stat-label {
-    font-family: 'JetBrains Mono', monospace; font-size: 0.8125rem;
-    letter-spacing: 0.12em; color: var(--text-secondary);
-  }
-  @media (max-width: 639px) {
-    .readout-cell { flex-direction: row; align-items: baseline; gap: var(--space-4); padding: var(--space-4) 0; }
-    .readout-cell dd { min-width: 4.5ch; }
-    .stat-num { font-size: 2.25rem; }
-  }
-
-  /* Paragraphs as ruled, numbered rows */
-  .about-rows { list-style: none; margin: 0; padding: 0; }
-  .about-row {
-    display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: var(--space-4);
-    padding-block: var(--space-6);
-    border-bottom: 1px solid var(--border-color);
-  }
-  /* ≥1024: three equal columns like the readout, so each paragraph starts exactly
-     where the second readout cell's content starts */
-  @media (min-width: 1024px) {
-    .about-row { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 0; padding-block: var(--space-8); }
-    .about-row p { grid-column: 2 / span 2; padding-left: var(--space-6); }
-  }
-  .about-row-num {
-    font-size: 0.8125rem; letter-spacing: 0.15em; color: var(--accent-text);
-    padding-top: 0.35em;
-  }
-  .about-row p { color: var(--text-secondary); line-height: 1.75; font-size: 1.0625rem; max-width: 64ch; margin: 0; }
-
-  /* ── Work section (redesign 2026-12-08) ──────────────────────────────────── */
-  .work-section { border-top: 1px solid var(--border-color); padding-bottom: 0; }
-
-  /* Intro: claim | body */
-  .work-intro {
-    display: grid; gap: var(--space-8);
-    margin-bottom: clamp(var(--space-12), 7vw, var(--space-20));
-  }
-  @media (min-width: 960px) { .work-intro { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--space-12); align-items: end; } }
-  .work-lede {
-    font-size: clamp(1.6rem, 1.1rem + 1.9vw, 2.6rem);
-    font-weight: 700; line-height: 1.15; letter-spacing: -0.015em;
-    color: var(--text-primary);
-    text-wrap: balance;
-  }
-  .work-intro-body p { color: var(--text-secondary); line-height: 1.75; margin-bottom: var(--space-6); max-width: 60ch; }
-  .domain-tags { display: flex; flex-wrap: wrap; gap: var(--space-2); list-style: none; padding: 0; margin: 0; }
-  .domain-tags li {
-    font-family: 'JetBrains Mono', monospace; font-size: 0.8125rem; font-weight: 700;
-    letter-spacing: 0.1em; text-transform: uppercase;
-    color: var(--accent-text); border: 1px solid var(--accent-dim);
-    padding: 5px 10px;
-  }
-
-  /* Method: kit "steps" — four ruled columns under a heavy rule */
-  .method { margin-bottom: clamp(var(--space-12), 7vw, var(--space-20)); }
-  .method-eyebrow { font-weight: 500; }
-  .method-steps {
-    list-style: none; margin: 0; padding: 0;
-    display: grid; grid-template-columns: 1fr;
-    border-top: 2px solid var(--text-primary);
-  }
-  @media (min-width: 640px) { .method-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (min-width: 1100px) { .method-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-  .method-step {
-    position: relative;
-    display: flex; flex-direction: column; gap: var(--space-3);
-    padding: var(--space-6) var(--space-6) var(--space-8) 0;
-    border-bottom: 1px solid var(--border-color);
-  }
-  @media (min-width: 640px) {
-    .method-step:nth-child(even) { padding-left: var(--space-6); border-left: 1px solid var(--border-color); }
-  }
+  .work-section { padding-bottom: 0; }
   @media (min-width: 1100px) {
-    .method-step { border-bottom: 0; }
-    .method-step + .method-step { padding-left: var(--space-6); border-left: 1px solid var(--border-color); }
+    .about-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(var(--space-8), 4vw, var(--space-16)); }
+    .about-cols .sec-text { margin: 0; }
   }
-  .method-num {
-    font-size: clamp(2.5rem, 4vw, 3.25rem); font-weight: 700; line-height: 1;
-    letter-spacing: -0.04em; color: var(--accent);
-  }
-  @media (max-width: 639px) {
-    .method-step { display: grid; grid-template-columns: 3.25rem minmax(0, 1fr); column-gap: var(--space-3); row-gap: var(--space-2); padding: var(--space-6) 0; }
-    .method-num { grid-row: 1 / span 3; font-size: 2rem; }
-  }
-  .method-title { font-size: 1.125rem; font-weight: 700; line-height: 1.3; color: var(--text-primary); text-wrap: balance; }
-  .method-proof { font-size: 0.9375rem; line-height: 1.6; color: var(--text-secondary); flex: 1; }
-  .method-refs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: 0.8125rem; letter-spacing: 0.08em; text-transform: uppercase; margin-top: var(--space-2); }
-  .method-refs-lbl { color: var(--text-tertiary); margin-right: var(--space-1); }
-  .method-refs a {
-    color: var(--accent-text); text-decoration: none;
-    border: 1px solid var(--border-color); padding: 3px 8px; min-height: 28px;
-    display: inline-flex; align-items: center;
-    transition: border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
-  }
-  .method-refs a:hover { border-color: var(--accent); background: var(--accent); color: #fff; }
+  .work-lede { max-width: none; }
+  .results { grid-column: 1 / -1; min-width: 0; }
 
   /* Results console: kit "instrument console" — rail + panel */
-  .results-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; }
-  .results-eyebrow { font-weight: 500; }
-  .results-hint { font-size: 0.8125rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-tertiary); margin-bottom: var(--space-4); }
-  html:not(.js) .results-hint { display: none; }
-
   .console { border: 1px solid var(--border-color); background: var(--bg-surface); }
   .rail-list { list-style: none; margin: 0; padding: 0; }
   .rail-item {
     position: relative;
-    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; gap: var(--space-3);
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: var(--space-3);
     padding: 14px var(--space-4) 14px var(--space-6);
     color: var(--text-secondary); text-decoration: none;
     border-bottom: 1px solid var(--border-color);
@@ -759,26 +457,14 @@ const skillGroupCount = PUBLIC_SKILLS.primary.length + PUBLIC_SKILLS.secondary.l
   .rail-item[aria-selected="true"] { background: var(--bg-base); color: var(--text-primary); }
   .rail-item[aria-selected="true"]::before { transform: scaleY(1); }
   .rail-item:focus-visible { outline-offset: -3px; }
-  .rail-num { font-size: 0.8125rem; letter-spacing: 0.06em; color: var(--text-tertiary); }
-  .rail-item[aria-selected="true"] .rail-num { color: var(--accent-text); }
   .rail-label { font-size: 0.9375rem; font-weight: 700; line-height: 1.3; }
   .rail-metric { font-size: 0.875rem; color: var(--text-tertiary); white-space: nowrap; }
   .rail-item[aria-selected="true"] .rail-metric { color: var(--accent-text); }
 
   .result { background: var(--bg-base); border-bottom: 1px solid var(--border-color); }
   .result:last-child { border-bottom: 0; }
-  .result-bar {
-    display: flex; justify-content: space-between; gap: var(--space-4);
-    padding: 12px var(--space-6);
-    border-bottom: 1px solid var(--border-color);
-    font-size: 0.8125rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-tertiary);
-  }
-  .result-dot { display: inline-block; width: 7px; height: 7px; margin-right: 10px; background: var(--accent); vertical-align: 1px; }
-  .result-bar-keys { color: var(--text-tertiary); text-align: right; }
-  html:not(.js) .result-bar-keys { display: none; }
-  @media (max-width: 1023px) { .result-bar-keys { display: none; } }
   .result-body { padding: clamp(var(--space-6), 3vw, var(--space-12)); display: flex; flex-direction: column; gap: var(--space-6); }
-  .result-title { font-size: 0.9375rem; font-family: 'JetBrains Mono', monospace; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-secondary); }
+  .result-title { font-size: 1.25rem; line-height: 1.3; letter-spacing: 0; }
   .result-metric { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.2em 0.6em; line-height: 0.9; margin: 0; }
   .result-num {
     font-size: clamp(3.75rem, 2rem + 6vw, 7.5rem); font-weight: 700; letter-spacing: -0.045em;
@@ -789,8 +475,7 @@ const skillGroupCount = PUBLIC_SKILLS.primary.length + PUBLIC_SKILLS.secondary.l
   }
   .result-unit { font-size: 1rem; letter-spacing: 0.04em; color: var(--text-secondary); }
   .result-desc { font-size: 1.0625rem; line-height: 1.7; color: var(--text-primary); max-width: 62ch; }
-  .result-stack { list-style: none; margin: 0; padding: var(--space-4) 0 0; display: flex; flex-wrap: wrap; gap: 6px; border-top: 1px dashed var(--border-color); }
-  .result-stack li { font-size: 0.8125rem; letter-spacing: 0.04em; color: var(--text-secondary); border: 1px solid var(--border-color); padding: 4px 9px; }
+  .result-stack { font-size: 0.9375rem; color: var(--text-tertiary); }
 
   /* Before/after bars: real numbers, scale starts at zero */
   .compare { margin: 0; display: grid; gap: 10px; max-width: 40rem; }
@@ -824,72 +509,95 @@ const skillGroupCount = PUBLIC_SKILLS.primary.length + PUBLIC_SKILLS.secondary.l
     html.js .console { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
     html.js .console-rail { border-right: 1px solid var(--border-color); }
     html.js .rail-list li:last-child .rail-item { border-bottom: 0; }
+    /* The rail is as tall as the panel: its rows share the height. */
+    html.js .rail-list { display: grid; grid-auto-rows: 1fr; height: 100%; }
+    html.js .rail-item { height: 100%; align-content: center; }
+    .rail-label { font-size: 1.0625rem; }
   }
   @media (max-width: 1023px) {
     html.js .console-rail { overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--border-color); scroll-snap-type: x proximity; }
     html.js .console-rail::-webkit-scrollbar { display: none; }
     html.js .rail-list { display: flex; width: max-content; }
     html.js .rail-list li { scroll-snap-align: start; }
-    html.js .rail-item { grid-template-columns: auto auto; border-bottom: 0; border-right: 1px solid var(--border-color); padding: 12px var(--space-4) 12px var(--space-6); }
+    html.js .rail-item { grid-template-columns: auto; border-bottom: 0; border-right: 1px solid var(--border-color); padding: 12px var(--space-4) 12px var(--space-6); }
     html.js .rail-metric { display: none; }
     html.js .rail-item::before { top: auto; left: 0; right: 0; width: auto; height: 3px; transform: scaleX(0); transform-origin: left; }
     html.js .rail-item[aria-selected="true"]::before { transform: scaleX(1); }
   }
+  /* Wide panel: number and bars left, what it is right. */
+  @media (min-width: 1200px) {
+    .result-body { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); grid-template-rows: auto auto 1fr; column-gap: clamp(var(--space-8), 3.5vw, var(--space-16)); height: 100%; padding: clamp(var(--space-8), 3vw, var(--space-16)); }
+    .result-title { grid-column: 1 / -1; font-size: 1.75rem; }
+    .result-num { font-size: min(8.6vw, 12rem); }
+    .result-metric, .compare { grid-column: 1; }
+    .result-desc { grid-area: 2 / 2; font-size: clamp(1.125rem, 1rem + 0.4vw, 1.5rem); line-height: 1.55; }
+    .result-stack { grid-area: 3 / 2; }
+  }
   /* No JS: the rail is a plain index above the stacked results */
   html:not(.js) .rail-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
 
-  /* Accent close: full-bleed crimson ground */
-  .work-close { margin-top: clamp(var(--space-16), 9vw, var(--space-28)); background: var(--accent); color: #fff; position: relative; z-index: 2; }
-  .work-close-inner {
-    display: grid; gap: var(--space-8); align-items: end;
-    padding-block: clamp(var(--space-12), 7vw, var(--space-20));
-  }
-  @media (min-width: 900px) { .work-close-inner { grid-template-columns: minmax(0, 1fr) auto; } }
-  .work-close-title {
-    font-size: clamp(2.25rem, 1.2rem + 4.2vw, 4.75rem); font-weight: 700;
-    line-height: 0.92; letter-spacing: -0.03em; text-transform: uppercase;
-    color: #fff; max-width: 14ch; margin-bottom: var(--space-6);
-  }
-  .work-close-text { color: #fff; line-height: 1.7; max-width: 56ch; font-size: 1.0625rem; }
-  .work-close-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+  .work-close { margin-top: var(--section-y); padding-block: clamp(var(--space-12), 7vw, var(--space-20)); background: var(--accent); color: #fff; position: relative; z-index: 2; }
+  @media (min-width: 960px) { .close-body { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-12); } .work-close .work-close-text { margin-bottom: 0; } }
+  .work-close-title { font-size: clamp(2.1rem, 0.9rem + 4.6vw, 7rem); line-height: 1; letter-spacing: -0.03em; margin-bottom: var(--space-3); }
+  .work-close-text { color: #fff; font-size: clamp(1.125rem, 1rem + 0.4vw, 1.5rem); max-width: 52ch; margin-bottom: var(--space-6); }
   .close-btn {
-    display: inline-flex; align-items: center; gap: 8px;
-    min-height: 52px; padding: 0 var(--space-6);
-    border: 2px solid #fff; color: #fff; background: transparent;
-    font-size: 0.875rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; text-decoration: none;
+    display: inline-flex; align-items: center; min-height: 52px; padding: 0 var(--space-6); background: #fff; color: #8f1028;
+    font-size: 0.875rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; text-decoration: none;
     transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
   }
-  .close-btn.is-primary { background: #fff; color: #8f1028; }
-  .close-btn:hover { background: var(--bg-base); color: #fff; border-color: var(--bg-base); }
+  .close-btn:hover { background: var(--bg-base); color: #fff; }
   .work-close :focus-visible { outline-color: #fff; }
 
-  /* ── Skills: one ruled table (kit "instrument": dense lists stay plain) ─── */
-  .skills-table { border-top: 2px solid var(--text-primary); }
-  .skills-row {
-    display: grid; gap: var(--space-3) var(--space-8);
-    padding-block: var(--space-6);
-    border-bottom: 1px solid var(--border-color);
+  /* ── Skills ──────────────────────────────────────────────────────────────── */
+  .skills-section { overflow: clip; }
+  .skills-side { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-4); }
+  @media (min-width: 960px) { .skills-side { position: sticky; top: 96px; flex-direction: column; align-items: flex-start; gap: var(--space-6); z-index: 1; } }
+  @media (min-width: 1100px) {
+    #skills-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(var(--space-8), 4vw, var(--space-16)); }
+    #skills-list > li:first-child { grid-column: 1 / -1; }
+    #skills-list > li:first-child .skill-chip { font-size: clamp(1.25rem, 0.8rem + 1.4vw, 2.25rem); line-height: 1.4; color: var(--text-primary); }
   }
-  @media (min-width: 768px) { .skills-row { grid-template-columns: minmax(0, 3fr) minmax(0, 9fr); align-items: baseline; } }
-  .skills-row-head { display: flex; align-items: baseline; gap: var(--space-3); }
-  .skills-row-title { font-size: 0.875rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-primary); }
-  .skills-row-count { font-size: 0.8125rem; letter-spacing: 0.08em; color: var(--accent-text); }
-  .skills-row-note { font-size: 0.9375rem; color: var(--text-secondary); margin-bottom: var(--space-3); line-height: 1.6; }
-  .skills-items { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 0; }
-  .skill-chip {
-    font-size: 1.0625rem; line-height: 1.5; color: var(--text-primary);
-  }
-  .skill-chip:not(:last-child)::after { content: '/'; color: var(--border-color); margin: 0 0.65em; font-family: 'JetBrains Mono', monospace; }
-  .skills-row.is-secondary .skill-chip { color: var(--text-secondary); font-size: 1rem; }
-  .skills-row.is-secondary .skills-row-title { color: var(--text-secondary); }
-  .skills-row.is-first-secondary { border-top: 1px dashed var(--text-tertiary); margin-top: var(--space-8); }
-  .skills-row.is-secondary .skills-row-count { color: var(--text-tertiary); }
+  .mess-btn { display: none; min-height: 44px; padding: 0 var(--space-4); font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-primary); background: var(--bg-base); border: 1px solid var(--accent); cursor: pointer; transition: background var(--dur-fast) var(--ease-out); }
+  :global(html.js) .mess-btn { display: inline-block; }
+  .mess-btn:hover { background: var(--accent); }
+  .skills-items { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; }
+  .skill-chip { font-size: 1.125rem; line-height: 1.6; color: var(--text-secondary); transition: transform 700ms var(--ease-out), color var(--dur-base) var(--ease-out), background var(--dur-base) var(--ease-out); }
+  .skill-chip:not(:last-child)::after { content: ','; margin-right: 0.35em; }
+  .is-mess .skill-chip { position: relative; padding: 2px 10px; background: var(--bg-elevated); color: #fff; }
+  .is-mess .skill-chip:nth-child(3n + 1) { background: var(--accent); }
+  .is-mess .skill-chip:nth-child(4n + 2) { background: #fff; color: #0a0a0a; }
+  .is-mess .skill-chip::after { content: none; }
 </style>
 
 <script>
   import { scrambleTo } from '../scripts/scramble';
+  import { initHeroLetters } from '../scripts/hero-letters';
+  initHeroLetters();
+
+  // Skills: throw every word somewhere inside the section, and put them back.
+  (() => {
+    const btn = document.getElementById('skills-mess'), list = document.getElementById('skills-list');
+    if (!btn || !list) return;
+    const chips = [...list.querySelectorAll<HTMLElement>('.skill-chip')];
+    const set = (mess: boolean) => {
+      list.classList.toggle('is-mess', mess);
+      btn.setAttribute('aria-pressed', String(mess));
+      btn.textContent = mess ? 'Tidy up' : 'Make a mess';
+      chips.forEach((c) => { c.style.transform = ''; });
+      if (!mess) return;
+      const box = list.getBoundingClientRect();
+      // offsetLeft/Top ignore transforms, so a chip still in flight does not skew the maths.
+      const at = chips.map((c) => ({ c, x: c.offsetLeft - list.offsetLeft, y: c.offsetTop - list.offsetTop, w: c.offsetWidth, h: c.offsetHeight }));
+      for (const { c, x, y, w, h } of at) {
+        const tx = Math.random() * Math.max(0, box.width - w), ty = Math.random() * (box.height - h);
+        c.style.transform = `translate(${(tx - x).toFixed(0)}px, ${(ty - y).toFixed(0)}px) rotate(${(Math.random() * 50 - 25).toFixed(0)}deg)`;
+      }
+    };
+    btn.addEventListener('click', () => set(btn.getAttribute('aria-pressed') !== 'true'));
+    addEventListener('resize', () => { if (btn.getAttribute('aria-pressed') === 'true') set(false); });
+  })();
   /* Crimson hero name scramble + chromatic aberration */
-  (function nameReveal() {
+  (async function nameReveal() {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const SCRAMBLE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#@&%*+={}<>/';
 
@@ -931,11 +639,14 @@ const skillGroupCount = PUBLIC_SKILLS.primary.length + PUBLIC_SKILLS.secondary.l
     }
     const ln1Spans = splitInto(ln1);
     const ln2Spans = splitInto(ln2);
+    // The boxes must be measured in the real font; a slow one only gets 1.2 s.
+    await Promise.race([document.fonts.load("700 1em 'Space Grotesk'", 'EMİRCEYLAN'), new Promise((ok) => setTimeout(ok, 1200))]).catch(() => {});
     // Lock every glyph box to its final width (measured once, before any
     // scrambling) so the random characters cannot cause layout shift.
+    const size = parseFloat(getComputedStyle(ln1).fontSize);
     for (const s of [...ln1Spans, ...ln2Spans]) {
       if (s.final === ' ') continue;
-      s.el.style.width = s.el.getBoundingClientRect().width + 'px';
+      s.el.style.width = s.el.getBoundingClientRect().width / size + 'em'; // em, so it follows the type on resize
     }
 
     scramble(ln1Spans, 0);
@@ -1072,18 +783,6 @@ const skillGroupCount = PUBLIC_SKILLS.primary.length + PUBLIC_SKILLS.secondary.l
       if (!(e.key in keys)) return;
       e.preventDefault();
       select(keys[e.key], { focus: true });
-    });
-
-    // Method "seen in R03" links jump to the console and open that result.
-    document.querySelectorAll<HTMLAnchorElement>('[data-result-link]').forEach((a) => {
-      a.addEventListener('click', (e) => {
-        const n = Number(a.dataset.resultLink);
-        if (!Number.isInteger(n) || !tabs[n]) return;
-        e.preventDefault();
-        select(n);
-        document.getElementById('results')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-        tabs[n].focus({ preventScroll: true });
-      });
     });
 
     // A #result-N hash (shared link) opens that result.

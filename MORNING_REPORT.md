@@ -1,3 +1,115 @@
+# Hero lag and the boxes behind text - 2026-12-25
+
+**Live on emirceylan.com** (merged to main with everything below).
+
+| What | Where |
+|---|---|
+| **Lag fixed.** The red character field was the cause, not the letters: it stamped up to 22,000 characters one by one every frame. The graphics card now draws them in one pass. With every letter loose at your video's size on the Intel graphics chip: 23 frames a second before, 59 after. | all pages |
+| **No more black boxes.** The field runs on under the words. Behind big white titles it is at full strength; behind smaller, grey or red text it is dimmed just enough to keep the text readable, with a soft edge. | all pages |
+| Title letters turn a brighter red under the mouse, so they stay readable on the field. | all section titles |
+
+**Checked on the production build:** types, links, privacy, CSP; text contrast on /, /hobbies/ and /uses/; axe on / and
+/hobbies/ at 390 and 1280; throwing and resetting letters; losing and regaining the graphics card; reduced motion; no JavaScript.
+**Not checked:** a real phone, Safari, Firefox.
+
+---
+
+# Wide screens - 2026-12-25
+
+Branch `c-/determined-chaplygin-f98590`, **not merged**; emirceylan.com is unchanged.
+Preview: https://emir-ceylan-website-jgxfyoon4-emirceylan356s-projects.vercel.app (needs your Vercel login)
+
+| What | Where |
+|---|---|
+| **The pages now use the whole screen on a PC.** The old limit was 1280 px with phone-sized text. Text now grows with the window, and content runs from edge to edge up to about 2200 to 2700 px. | all pages |
+| Name on one line across the screen; About and Skills in two columns; the work results span the full width with a large number. | / |
+| Title across the screen, larger drawings, chess board with its buttons beside it, larger globe and quiz, Sport and Books in columns. | /hobbies/ |
+| Group names left, tools in two columns. | /uses/ |
+| Section titles left, content right, full width. Text unchanged. The CV page stays a sheet of paper on purpose. | recruiter page |
+| **Verifier removed.** The transformer or tokenizer idea is parked until you decide; nothing was built. | / |
+| Fixed on the way: the name could break onto two lines when its font loaded late. | / |
+
+**Checked on the production build:** types, links, privacy, CSP; no sideways scrolling on any page (main pages at
+390, 1000, 1280, 2000 and 2560 px, before the last small fixes); axe on /, /hobbies/, /uses/ and the recruiter page
+at 390 and 1280; the name at seven widths from 1100 to 3440; "Make a mess"; chess solves; all 22 questions of one
+country at 390 and 2000; reduced motion; no JavaScript; text contrast on /, /hobbies/ and /uses/ at 2000.
+**Good to know:** the globe draws at about 27 to 29 frames a second at every size. The larger layout did not change that.
+**Not checked:** a real phone, Safari, Firefox, Lighthouse.
+
+---
+
+# Text, layout and variety — 2026-12-25
+
+Branch `c-/determined-chaplygin-f98590`, **not merged**; emirceylan.com is unchanged.
+Preview: https://emir-ceylan-website-m23v8d6yn-emirceylan356s-projects.vercel.app (needs your Vercel login)
+
+| Commit | What | Where |
+|---|---|---|
+| `6b6daf2` | Archery game removed (archery stays as one line under Sport) | /hobbies/ |
+| `b8497ad` | **Text and layout.** Every section now has its title on the left and all text on one line on the right. Words cut: About 172 to 72, Work 654 to 351, Contact 64 to 49 (the commit message says "a third"; about half was cut). Numbers, eyebrows, stat tiles and the "How I build" columns are gone. The one chaotic spot is deliberate: "Make a mess" in Skills. | all public pages |
+| `b8497ad` | **Verifier rebuilt.** An AI summary has one wrong word; click it and it is corrected like a proof. Five rounds. | /#verifier |
+| `1a85b9e` | **Daily chess puzzle.** 366 positions (363 from the open Lichess set, your 3 classics), hint, streak, unlimited extra puzzles. | /hobbies/#chess |
+| `1a85b9e` | `scripts/import-games.mjs` turns your own games into puzzles from usernames. Tried on two public accounts: 27 games gave 9 puzzles. | run by hand |
+| `eb0e78c` | **141 puzzles from your own games** (566 rapid, blitz and daily games from your three accounts; 91 you found, 50 you missed). One of them every second day. No names are stored. | /hobbies/#chess |
+| `43e068d` | Heading order on the results | / |
+| `d1bdea5` | **22 questions per country, 726 in all.** None repeats until a country is finished. | /hobbies/#travel-map |
+
+**For you to check (I could not tell from the repo)**
+- Still true? The three books; archery "back in middle school"; oils "since I was a teenager".
+- "Open to work", and the role you want: alongside senior year, Istanbul or remote.
+- The recruiter and CV pages were not touched, so their text is still the longer version.
+- From before: 12 of the 48 gallery pieces are duplicates, and some labels look wrong (#1 is a pen sketch labelled "Oil on Canvas").
+
+**Trivia:** written by one set of agents, then checked by others who looked up the doubtful facts
+on the web. Well-known facts were not looked up one by one, so an odd mistake is possible.
+
+**Checked on the production build:** types, links, privacy, CSP, axe, overflow, text size and
+contrast on /, /hobbies/ and /uses/ at phone and desktop widths; the verifier and "Make a mess";
+reduced motion; no JavaScript; today's chess puzzle solved start to finish; all 22 questions of one country.
+**Checked on the dev server only:** castling, en passant, promotion, Black to move and alternative mates.
+**Not checked:** a real phone, Safari, Firefox, Lighthouse.
+
+---
+
+# Interactive pass — 2026-12-24
+
+Branch `c-/determined-chaplygin-f98590`, **not merged**; emirceylan.com is unchanged.
+Phone preview (needs your Vercel login): https://emir-ceylan-website-gbtp9pj2y-emirceylan356s-projects.vercel.app
+Each push makes a new URL; the newest is on the branch's latest commit in GitHub (Vercel check).
+
+| Commit(s) | What | Where |
+|---|---|---|
+| `508f434` | Globe you can spin, zoom and click. Each of the 33 countries asks a trivia question; right answers stamp a passport saved in the browser. | /hobbies/#travel-map |
+| `72a6f99` | Archery range: six arrows, wind, best score saved | /hobbies/#range |
+| `565aeaf` | Three chess mates to solve | /hobbies/#chess |
+| `c6fcff8` | Grab and throw the letters of the hero name | / |
+| `c641373`, `c9ca61a` | "Be the verifier": find the unsupported claim. All documents are made up. | /#verifier |
+| `c3760e7` | Titles rise letter by letter; marquee and painting wall lean with scroll speed | all pages |
+| `13181ae` | Command palette: Ctrl K, / or the `>_` button | all pages |
+| `11b2fec`, `ecd774e` | **Proposed second style, "Studio"**: colours come from one of five of your artworks, the page takes a brush, drawings lie on a table you can push around | /studio/ (unlinked, noindex) |
+
+Tested: chess, verifier, motion, palette and Studio each come off cleanly with `git revert <hash>`
+(where a row has two, revert the second first). The globe and archery conflict in `hobbies.astro`
+and the hero letters in `index.astro`, because later features edit the same lines; those need a
+small manual edit.
+Later features link to earlier ones: the palette and Studio list the globe, range and chess,
+so remove those entries too if you drop one of the games.
+
+**For you to check**
+- The trivia (`src/data/countries.ts`) was written from general knowledge and not checked against sources.
+- 12 of the 48 gallery pieces are duplicates: 14=44, 15=45, 16=47, 17=27, 18=28, 19=29, 20=30, 21=31, 22=33, 23=48, 24=26, 25=34. "48 pieces" is really 36. Not changed.
+- Some gallery labels look wrong, e.g. #1 is a pen sketch labelled "Oil on Canvas". Not changed.
+- The map data (Natural Earth) draws Crimea as part of Russia; the old map did too.
+
+**Checked on the production build:** types, links, privacy, CSP, axe, overflow and text size on
+/, /hobbies/, /uses/, /studio/ at phone and desktop widths; reduced motion; no JavaScript (the
+globe becomes the old map, the games are hidden); all three chess puzzles; touch shooting and
+painting (emulated). On a phone-width Studio one tilted drawing hangs 5 px off the table edge, on purpose. Text contrast over the background on / (desktop) and /hobbies/ (phone).
+Background work 3.0 ms per frame (budget 9) on / at normal CPU speed.
+**Not checked:** a real phone, Safari, Firefox, Lighthouse, a slowed-down CPU. No CI ran on this branch.
+
+---
+
 # Overnight 2 — 2026-12-12 (TST): red ASCII fluid, 404, /uses, hero, footer
 
 **Phone preview (not live):** https://emir-ceylan-website-a09gf2udv-emirceylan356s-projects.vercel.app

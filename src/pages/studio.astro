@@ -1,0 +1,252 @@
+---
+// ── Style B: "Studio" ───────────────────────────────────────────────────────
+// A proposal for a second look, next to the current site and not linked from it (noindex,
+// out of the sitemap). The idea: Emir paints, so the page is painted. One artwork sets
+// every colour; pick another and the whole page changes with it. The background takes a
+// brush. Same public copy as the home page (content.json), so the two can be compared.
+// To drop the proposal, delete this file, src/scripts/studio.ts, src/assets/studio and the
+// big-shoulders / host-grotesk files in public/fonts.
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import artworksData from '../data/artworks.json';
+import { CONTENT, PUBLIC_CAPABILITIES, contactMailto } from '../data/profile';
+import { COUNTRIES } from '../data/countries';
+import { SITE } from '../lib/site';
+import clown from '../assets/studio/clown.jpg';
+import skull from '../assets/studio/skull.jpg';
+import braids from '../assets/studio/braids.jpg';
+import wave from '../assets/studio/wave.jpg';
+import king from '../assets/studio/king.jpg';
+
+const { about, work, contact } = CONTENT;
+const lede = about.lede.replace('{gradYear}', String(SITE.gradYear)).replace('{university}', SITE.university);
+
+const altOf = (id: number) => artworksData.artworks.find((a) => a.id === id)!.alt;
+const worlds = [
+  { id: 'clown', img: clown, name: 'the clown', alt: altOf(46) },
+  { id: 'skull', img: skull, name: 'the skull', alt: altOf(24) },
+  { id: 'wave', img: wave, name: 'the wave', alt: altOf(21) },
+  { id: 'king', img: king, name: 'the crown', alt: altOf(35) },
+  { id: 'braids', img: braids, name: 'the braids', alt: altOf(20) },
+];
+
+// Originals for the table: [artwork id, left %, top %, turn, width in % of the table].
+const files = import.meta.glob<{ default: ImageMetadata }>('../assets/paintings/*.{jpg,jpeg,png}', { eager: true });
+const table = ([
+  [2, 2, 6, -7, 17], [15, 16, 34, 5, 15], [5, 29, 3, 3, 18], [17, 43, 38, -6, 18], [32, 55, 2, 8, 14], [12, 66, 30, -3, 18],
+  [40, 80, 5, 6, 17], [16, 4, 55, 8, 14], [8, 30, 62, -9, 17], [38, 58, 58, 6, 14], [3, 82, 50, -7, 16],
+] as [number, number, number, number, number][]).map(([id, x, y, r, w]) => {
+  const a = artworksData.artworks.find((k) => k.id === id)!;
+  return { img: files[`../assets/paintings/${a.file.split('/').pop()}`].default, alt: a.alt, x, y, r, w };
+});
+
+const games = [
+  { href: '/hobbies/#travel-map', t: 'Spin the globe', s: `${COUNTRIES.length} countries, a quiz for every one` },
+  { href: '/hobbies/#chess', t: 'Solve a chess puzzle', s: 'A new one every day' },
+];
+---
+
+<!doctype html>
+<html lang="en" data-world="clown">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Emir Ceylan, studio version</title>
+    <meta name="description" content="A second look for emirceylan.com, coloured by the paintings." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preload" href="/fonts/big-shoulders-display-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <script is:inline>document.documentElement.classList.add('js');</script>
+  </head>
+  <body>
+    <a class="skip" href="#work">Skip to work</a>
+
+    <header class="hero" id="hero">
+      <canvas id="paint" aria-hidden="true"></canvas>
+      <nav class="top" aria-label="Primary">
+        <a href="#work">Work</a><a href="#about">About</a><a href="#table">Drawings</a><a href="#play">Play</a><a href="#contact">Contact</a>
+      </nav>
+      <h1 class="name"><span class="n1" lang="tr">Emir</span> <span class="n2">Ceylan</span></h1>
+      <div class="art">
+        {worlds.map((w, i) => <Image src={w.img} alt={w.alt} data-art={w.id} widths={[420, 760, 1100]} sizes="(min-width: 900px) 34vw, 62vw" loading={i ? 'lazy' : 'eager'} quality={78} class={`art-${w.id}`} />)}
+      </div>
+      <p class="says">I paint, and I build AI systems that check their own work.</p>
+      <div class="tools">
+        <div class="pots" role="group" aria-label="Brush colour">
+          {[1, 2, 3].map((n) => <button type="button" class={`pot p${n}`} data-pot={n} aria-pressed={n === 1 ? 'true' : 'false'} aria-label={`Paint ${n}`}></button>)}
+          <button type="button" class="wipe" id="wipe">Wipe</button>
+        </div>
+        <div class="worlds" role="group" aria-label="Colour the page from an artwork">
+          {worlds.map((w, i) => <button type="button" data-world={w.id} aria-pressed={i ? 'false' : 'true'} aria-label={`Colours from ${w.name}`}><Image src={w.img} alt="" width={96} height={96} fit="cover" /></button>)}
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section id="work" class="work" aria-labelledby="work-h">
+        <div class="pad work-top">
+          <h2 id="work-h">Work</h2>
+          <p>{work.lede}</p>
+        </div>
+        <div class="rows">
+          {PUBLIC_CAPABILITIES.map((c, i) => (
+            <details name="work" open={i === 0}>
+              <summary><span class="r-name">{c.label}</span><span class="r-num">{c.metric}</span><span class="r-unit">{c.unit}</span></summary>
+              <div class="r-body"><p>{c.description}</p><p class="r-stack">{c.stack.split('·').map((s) => s.trim()).join(', ')}</p></div>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      <section id="about" class="about pad" aria-labelledby="about-h">
+        <h2 id="about-h">About</h2>
+        <p class="lede">{lede}</p>
+        <div class="paras">{about.paragraphs.map((p) => <p>{p}</p>)}</div>
+      </section>
+
+      <section id="table" class="table" aria-labelledby="table-h">
+        <div class="pad table-top"><h2 id="table-h">Drawings</h2><p>Eleven originals on a table. Push them around.</p></div>
+        <ul class="pile" id="pile">
+          {table.map((t) => (
+            <li style={`--x:${t.x}%;--y:${t.y}%;--r:${t.r}deg;--w:${t.w}`}><Image src={t.img} alt={t.alt} widths={[240, 420, 640]} sizes="(min-width: 900px) 18vw, 40vw" quality={72} draggable="false" /></li>
+          ))}
+        </ul>
+      </section>
+
+      <section id="play" class="play" aria-labelledby="play-h">
+        <h2 id="play-h" class="pad">Play</h2>
+        <div class="play-list">{games.map((g) => <a href={g.href}><strong>{g.t}</strong><span>{g.s}</span></a>)}</div>
+      </section>
+    </main>
+
+    <footer id="contact" class="end pad">
+      <h2>Write to me</h2>
+      <p>{contact.copy}</p>
+      <a class="mail" href={contactMailto(contact.mailSubject, contact.mailBody)}>{SITE.email}</a>
+      <p class="links"><a href={SITE.github}>GitHub</a> <a href={SITE.linkedin}>LinkedIn</a> <a href="/">Current version of the site</a></p>
+    </footer>
+
+    <script>
+      import '../scripts/studio';
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  @font-face { font-family: 'Big Shoulders'; font-weight: 900; font-display: swap; src: url('/fonts/big-shoulders-display-latin-ext-900-normal.woff2') format('woff2'); unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
+  @font-face { font-family: 'Big Shoulders'; font-weight: 900; font-display: swap; src: url('/fonts/big-shoulders-display-latin-900-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+2000-206F, U+2190-2193, U+2212; }
+  @font-face { font-family: 'Host Grotesk'; font-weight: 400; font-display: swap; src: url('/fonts/host-grotesk-latin-ext-400-normal.woff2') format('woff2'); unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
+  @font-face { font-family: 'Host Grotesk'; font-weight: 400; font-display: swap; src: url('/fonts/host-grotesk-latin-400-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+2000-206F, U+2190-2193, U+2212; }
+  @font-face { font-family: 'Host Grotesk'; font-weight: 600; font-display: swap; src: url('/fonts/host-grotesk-latin-ext-600-normal.woff2') format('woff2'); unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
+  @font-face { font-family: 'Host Grotesk'; font-weight: 600; font-display: swap; src: url('/fonts/host-grotesk-latin-600-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+2000-206F, U+2190-2193, U+2212; }
+
+  /* One artwork, one set of colours. --g ground, --i ink on the ground, --a second ground
+     and --ai its ink, --p1..3 the paints. */
+  :root, [data-world='clown'] { --g: #f58f22; --i: #1c0d06; --a: #c9281c; --ai: #fff4e6; --p1: #ffd9a0; --p2: #e2452f; --p3: #3aa5d1; }
+  [data-world='skull'] { --g: #c7a2ea; --i: #180c30; --a: #2b1658; --ai: #f3e8ff; --p1: #f6e24a; --p2: #e54fc4; --p3: #9273ee; }
+  [data-world='wave'] { --g: #f7a3b0; --i: #04243c; --a: #07528f; --ai: #ffffff; --p1: #ffffff; --p2: #3f97d3; --p3: #e8657d; }
+  [data-world='king'] { --g: #1f4d3b; --i: #fbf3dc; --a: #f2bf2f; --ai: #17201b; --p1: #b8432b; --p2: #7a5fb5; --p3: #2f7541; }
+  [data-world='braids'] { --g: #8a1c62; --i: #fff2f9; --a: #111013; --ai: #ffd3ec; --p1: #b03480; --p2: #4d0f3a; --p3: #6a6470; }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; background: var(--g); overflow-x: clip; -webkit-text-size-adjust: 100%; }
+  body { font: 400 1.125rem/1.55 'Host Grotesk', system-ui, sans-serif; color: var(--i); background: var(--g); overflow-x: clip; }
+  a { color: inherit; text-underline-offset: 0.2em; }
+  img { display: block; max-width: 100%; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  :focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
+  .pad { padding-inline: clamp(1.25rem, 4vw, 4rem); }
+  .skip { position: absolute; left: 1rem; top: -5rem; z-index: 20; padding: 0.75rem 1rem; background: var(--i); color: var(--g); }
+  .skip:focus { top: 1rem; }
+  h1, h2, .r-name, .r-num, .play strong, .mail { font-family: 'Big Shoulders', Impact, sans-serif; font-weight: 900; text-transform: uppercase; line-height: 0.84; letter-spacing: -0.01em; }
+  h2 { font-size: clamp(4.5rem, 15vw, 14rem); }
+
+  /* ── Hero ─────────────────────────────────────────────────────────────── */
+  .hero { position: relative; height: 100svh; min-height: 620px; max-height: 1200px; overflow: hidden; isolation: isolate; touch-action: pan-y; }
+  #paint { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+  .top { position: absolute; z-index: 5; top: 0; right: 0; display: flex; padding: 0.5rem clamp(0.5rem, 3vw, 3rem); font-weight: 600; }
+  .top a { min-height: 48px; display: grid; place-items: center; padding: 0 0.8rem; text-decoration: none; }
+  .top a:hover { text-decoration: underline; text-decoration-thickness: 3px; }
+  .name { position: absolute; inset: 0; font-size: min(27vw, 50svh); pointer-events: none; }
+  .name span { position: absolute; }
+  .n1 { left: 3vw; top: max(9svh, 64px); }
+  .n2 { right: 3vw; bottom: 15svh; }
+  .art { position: absolute; z-index: 1; left: 73%; top: 34%; width: min(23vw, 38svh); transform: translate(-50%, -50%) rotate(4deg); transition: transform 500ms cubic-bezier(0.16, 1, 0.3, 1); }
+  .art img { width: 100%; height: auto; box-shadow: 0 30px 60px rgba(0, 0, 0, 0.32); display: none; }
+  .art-wave { width: 150% !important; max-width: none; margin-left: -25%; }
+  [data-world='clown'] .art-clown, [data-world='skull'] .art-skull, [data-world='wave'] .art-wave, [data-world='king'] .art-king, [data-world='braids'] .art-braids { display: block; }
+  .says { position: absolute; z-index: 2; left: 3.4vw; bottom: 16svh; max-width: 17ch; font-size: clamp(1.15rem, 1.7vw, 1.6rem); line-height: 1.25; font-weight: 600; }
+  .tools { position: absolute; z-index: 5; left: 0; right: 0; bottom: 0; display: none; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem clamp(1.25rem, 3.4vw, 4rem); }
+  .js .tools { display: flex; }
+  .pots, .worlds { display: flex; align-items: center; gap: 0.6rem; }
+  .pot { width: 48px; height: 48px; border-radius: 50%; border: 3px solid var(--i); background: var(--p1); transition: transform 200ms; }
+  .p2 { background: var(--p2); } .p3 { background: var(--p3); }
+  .pot[aria-pressed='true'] { transform: scale(1.18); box-shadow: 0 0 0 4px var(--g), 0 0 0 7px var(--i); margin-inline: 6px; }
+  .wipe { min-height: 48px; padding: 0 0.6rem; background: none; border: 0; font-weight: 600; text-decoration: underline; text-underline-offset: 0.25em; }
+  .worlds button { width: 56px; height: 56px; padding: 0; border: 3px solid transparent; background: none; transition: transform 250ms cubic-bezier(0.16, 1, 0.3, 1); }
+  .worlds img { width: 100%; height: 100%; object-fit: cover; }
+  .worlds button:hover { transform: translateY(-8px) rotate(-4deg); }
+  .worlds button[aria-pressed='true'] { border-color: var(--i); }
+  @media (max-width: 760px) {
+    .top { left: 0; justify-content: space-between; padding-inline: 0.4rem; } .top a { padding: 0 0.45rem; font-size: 1rem; }
+    .name { font-size: min(33.5vw, 23svh); } .n1 { top: 84px; left: 4vw; } .n2 { bottom: 208px; right: auto; left: 4vw; }
+    .art { width: min(56vw, 34svh); top: 44%; left: 57%; }
+    .says { left: 5vw; right: 5vw; bottom: 142px; max-width: none; }
+    .tools { flex-direction: column-reverse; align-items: flex-start; gap: 0.6rem; padding-bottom: 0.9rem; } .worlds button { width: 48px; height: 48px; } .pot { width: 44px; height: 44px; }
+  }
+
+  /* Changing artwork: the new colours open in a circle from the button you pressed. */
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+  ::view-transition-new(root) { animation: open-up 900ms cubic-bezier(0.7, 0, 0.2, 1) both; }
+  @keyframes open-up { from { clip-path: circle(0 at var(--cx, 50%) var(--cy, 50%)); } to { clip-path: circle(150vmax at var(--cx, 50%) var(--cy, 50%)); } }
+
+  /* ── Work ─────────────────────────────────────────────────────────────── */
+  .work { background: var(--a); color: var(--ai); padding-block: clamp(3rem, 8vw, 8rem) 0; }
+  .work-top { display: grid; gap: 1.5rem 4rem; align-items: end; margin-bottom: clamp(2rem, 5vw, 5rem); }
+  .work-top p { font-size: clamp(1.25rem, 2vw, 1.75rem); line-height: 1.35; max-width: 34ch; }
+  @media (min-width: 900px) { .work-top { grid-template-columns: auto 1fr; } }
+  details { border-top: 3px solid var(--ai); }
+  summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 1.5rem; padding: 1rem clamp(1.25rem, 4vw, 4rem); transition: padding 350ms cubic-bezier(0.16, 1, 0.3, 1); }
+  summary::-webkit-details-marker { display: none; }
+  .r-name { font-size: clamp(1.9rem, 5vw, 4.5rem); line-height: 0.92; }
+  .r-num { font-size: clamp(2.4rem, 7vw, 6.5rem); text-align: right; }
+  .r-unit { grid-column: 1 / -1; text-align: right; font-size: 1rem; line-height: 1.3; }
+  @media (hover: hover) { summary:hover { background: var(--g); color: var(--i); padding-left: clamp(2.5rem, 7vw, 7rem); } }
+  details[open] { background: var(--g); color: var(--i); }
+  .r-body { padding: 0.5rem clamp(1.25rem, 4vw, 4rem) 2.5rem; max-width: 60rem; font-size: 1.25rem; }
+  .r-stack { margin-top: 0.8rem; font-size: 1.05rem; font-weight: 600; }
+  details[open] .r-body { animation: drop 450ms cubic-bezier(0.16, 1, 0.3, 1); }
+  @keyframes drop { from { opacity: 0; transform: translateY(-14px); } }
+
+  /* ── About ────────────────────────────────────────────────────────────── */
+  .about { padding-block: clamp(4rem, 10vw, 10rem); }
+  .lede { font-size: clamp(1.6rem, 3.6vw, 3.4rem); line-height: 1.12; font-weight: 600; letter-spacing: -0.02em; max-width: 24ch; max-width: min(100%, 26em); margin-block: 2rem 3rem; text-wrap: balance; }
+  .paras { display: grid; gap: 1.5rem 3rem; }
+  @media (min-width: 900px) { .paras { grid-template-columns: 5fr 5fr 3fr; } }
+
+  /* ── Table of originals ───────────────────────────────────────────────── */
+  .table { background: var(--i); color: var(--g); padding-top: clamp(3rem, 8vw, 8rem); }
+  .table-top { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem 3rem; }
+  .table-top p { font-size: 1.25rem; font-weight: 600; padding-bottom: 0.6rem; }
+  .pile { list-style: none; position: relative; height: 74vw; max-height: 1150px; margin-top: 2rem; overflow: hidden; }
+  .pile li { position: absolute; left: var(--x); top: var(--y); width: calc(var(--w) * 1%); transform: translate(var(--dx, 0px), var(--dy, 0px)) rotate(var(--r)); cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  .pile li.up { cursor: grabbing; } .pile li.up img { transform: scale(1.05); box-shadow: 0 34px 60px rgba(0, 0, 0, 0.55); }
+  .pile img { width: 100%; height: auto; border: clamp(4px, 0.6vw, 10px) solid #fff; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4); transition: transform 250ms, box-shadow 250ms; }
+  @media (max-width: 760px) { .pile { height: 175vw; } .pile li { width: calc(var(--w) * 2.1%); left: calc(var(--x) * 0.76); } }
+
+  /* ── Play ─────────────────────────────────────────────────────────────── */
+  .play { background: var(--a); color: var(--ai); padding-top: clamp(3rem, 8vw, 8rem); }
+  .play-list { display: grid; margin-top: 2rem; border-top: 3px solid var(--ai); }
+  .play-list a { display: flex; flex-direction: column; justify-content: space-between; gap: 2rem; min-height: clamp(200px, 26vw, 380px); padding: 1.5rem clamp(1.25rem, 2.5vw, 3rem); text-decoration: none; border-bottom: 3px solid var(--ai); transition: background 200ms, color 200ms; }
+  .play strong { font-size: clamp(3rem, 6vw, 6rem); line-height: 0.92; }
+  .play-list a:hover { background: var(--g); color: var(--i); }
+  @media (min-width: 900px) { .play-list { grid-template-columns: repeat(3, 1fr); } .play-list a { border-bottom: 0; } .play-list a + a { border-left: 3px solid var(--ai); } }
+
+  /* ── End ──────────────────────────────────────────────────────────────── */
+  .end { padding-block: clamp(4rem, 10vw, 10rem) 2rem; }
+  .end > p { max-width: 46ch; margin-block: 2rem; font-size: 1.25rem; }
+  .mail { display: inline-block; font-size: clamp(1.4rem, 6.6vw, 7rem); line-height: 1; text-decoration-thickness: 0.06em; }
+  .end .links { margin: 4rem 0 0; font-size: 1.125rem; font-weight: 600; } .links a { display: inline-block; padding: 0.7rem 1.4rem 0.7rem 0; }
+
+  @media (prefers-reduced-motion: reduce) { *, ::view-transition-new(root) { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+</style>

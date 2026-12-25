@@ -30,7 +30,8 @@
   --space-6: 1.5rem;  --space-8: 2rem;   --space-12: 3rem;   --space-16: 4rem;
   --space-20: 5rem;   --space-28: 7rem;
   --section-y: clamp(var(--space-16), 9vw, var(--space-28));
-  --gutter: clamp(1.25rem, 4vw, 3rem);
+  --gutter: clamp(1.25rem, 4vw, 6rem);
+  --page: 122rem;  /* widest the content gets; below that it fills the screen */
 
   /* Neural-network bg accents */
   --teal-deep:     #0D4F5C;
@@ -64,6 +65,8 @@
 }
 
 html {
+  /* 16 px up to a 1330 px window, about 18 px at 2000 and 21 px at 2560: every rem grows with the screen. */
+  font-size: clamp(100%, 62.5% + 0.42vw, 140%);
   scroll-behavior: smooth;
   scroll-padding-top: 80px;
   overflow-x: clip;
@@ -161,6 +164,18 @@ pre,
   text-transform: uppercase;
   letter-spacing: -0.02em;
   line-height: 0.9;
+}
+
+/* Section titles split into letters by src/scripts/lively.ts */
+.rise, .rise > span { font-weight: inherit; }
+.rise { display: inline-flex; overflow: clip; overflow-clip-margin: 0.12em; }
+.rise > span {
+  display: inline-block; white-space: pre; transform: translateY(125%) rotate(14deg); transform-origin: left bottom;
+  transition: transform 700ms var(--ease-out) calc(var(--n) * 45ms), color var(--dur-base) var(--ease-out);
+}
+.rise.is-up > span { transform: none; }
+@media (hover: hover) {
+  .rise.is-up > span:hover { color: var(--accent-text); transform: translateY(-10%) skewX(-8deg); transition-delay: 0ms; transition-duration: 140ms; }
 }
 
 /* ── Work Cards (Brutalist Panel Style) ─────────────────────────── */
@@ -559,3 +574,30 @@ html.js [data-reveal-stagger]:not(.is-in) > * { opacity: 0; transform: translate
   .work-close-title, .work-close-text { color: #111 !important; }
   @page { margin: 16mm; }
 }
+
+/* ── Section grid ────────────────────────────────────────────────────────
+   Every section on every page: title in the left quarter, content across the rest. Columns
+   inside .sec-body are even and share its edges, so nothing floats. */
+.sec { border-top: 1px solid var(--border-color); padding-block: var(--section-y); position: relative; }
+.sec-grid { max-width: var(--page); margin-inline: auto; padding-inline: var(--gutter); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-8); }
+.section-title { font-size: clamp(2.75rem, 4.2vw, 6rem); font-weight: 900; color: var(--text-primary); }
+.sec-body { min-width: 0; }
+@media (min-width: 960px) {
+  .sec-grid { grid-template-columns: minmax(0, 3fr) minmax(0, 9fr); gap: var(--space-12); align-items: start; }
+  .sec-grid > .section-title { position: sticky; top: 96px; }
+}
+.sec-lede { font-size: clamp(1.6rem, 0.6rem + 3.2vw, 5rem); font-weight: 700; line-height: 1.12; letter-spacing: -0.02em; margin-bottom: clamp(var(--space-6), 3vw, var(--space-12)); }
+.sec-text { font-size: clamp(1.125rem, 1rem + 0.3vw, 1.4rem); line-height: 1.7; color: var(--text-secondary); max-width: 60ch; }
+.sec-lede span { font-weight: inherit; }
+.sec-text { text-wrap: pretty; }
+.sec-text + .sec-text { margin-top: var(--space-4); }
+.sec-rows { list-style: none; margin: 0; padding: 0; }
+.sec-rows > li { padding-block: var(--space-6); border-top: 1px solid var(--border-color); }
+.sec-rows > li:first-child { border-top: 0; padding-top: 0; }
+.sec-rows > li:last-child { padding-bottom: 0; }
+/* .is-cols: a short list side by side instead of stacked */
+@media (min-width: 960px) {
+  .sec-rows.is-cols { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: clamp(var(--space-6), 3vw, var(--space-12)); }
+  .sec-rows.is-cols > li { padding-block: var(--space-6) 0; border-top: 2px solid var(--text-primary); }
+}
+.sec-rows h3 { font-size: 1.5rem; line-height: 1.25; letter-spacing: -0.01em; margin-bottom: var(--space-2); }

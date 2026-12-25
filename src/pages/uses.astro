@@ -7,13 +7,12 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 
 interface Item { name: string; note?: string }
-interface Group { id: string; title: string; blurb: string; items: Item[] }
+interface Group { id: string; title: string; items: Item[] }
 
 const groups: Group[] = [
   {
     id: 'editor',
     title: 'Editor & terminal',
-    blurb: 'Where the typing happens.',
     items: [
       { name: 'VS Code', note: 'with the Astro extension for this site' },
       { name: 'Claude Code', note: 'agentic coding in the terminal' },
@@ -26,7 +25,6 @@ const groups: Group[] = [
   {
     id: 'languages',
     title: 'Languages',
-    blurb: 'Python first. The rest as the job needs.',
     items: [
       { name: 'Python', note: 'almost all ML and data work' },
       { name: 'C++' },
@@ -37,20 +35,18 @@ const groups: Group[] = [
   {
     id: 'llm',
     title: 'LLMs & agents',
-    blurb: 'Where most of my building happens now.',
     items: [
       { name: 'Claude, OpenAI and Gemini APIs' },
       { name: 'LangGraph', note: 'plan → execute → verify graphs' },
       { name: 'Structured outputs', note: 'including on open-weights models with no native tool calling' },
       { name: 'MCP servers', note: 'letting an assistant query a system, read-only' },
-      { name: 'Citation-grounded retrieval', note: 'every claim points at its source, or the system abstains' },
+      { name: 'Citation-grounded retrieval', note: 'every claim points at its source' },
       { name: 'pytest', note: 'agents get tests like any other code' },
     ],
   },
   {
     id: 'ml',
     title: 'ML & data',
-    blurb: 'The tabular stack I trust, plus what I reach for on raw data.',
     items: [
       { name: 'XGBoost', note: 'gradient-boosted trees for clinical risk models' },
       { name: 'scikit-learn', note: 'cross-validation, calibration, baselines' },
@@ -68,9 +64,8 @@ const groups: Group[] = [
   {
     id: 'web',
     title: 'Web & infra',
-    blurb: 'Enough full-stack to ship the thing around the model.',
     items: [
-      { name: 'Django + Django REST Framework', note: 'my default backend for systems people actually run on' },
+      { name: 'Django + Django REST Framework', note: 'my default backend' },
       { name: 'PostgreSQL' },
       { name: 'Docker Compose', note: 'deployed on a Linux VPS with HTTPS and daily backups' },
       { name: 'React', note: 'with Vite' },
@@ -81,12 +76,10 @@ const groups: Group[] = [
   {
     id: 'site',
     title: 'This site',
-    blurb: 'Static, self-hosted fonts, no tracking scripts.',
     items: [
-      { name: 'Astro 5', note: 'static output, MDX for the blog' },
+      { name: 'Astro 5', note: 'static output' },
       { name: 'Tailwind CSS 4', note: 'tokens live in one global.css' },
       { name: 'TypeScript' },
-      { name: 'Supabase', note: 'backs the visitor drawing gallery' },
       { name: 'Vercel', note: 'deploys on every push to main' },
       { name: 'Playwright, Lighthouse, axe', note: 'screenshots and audits before a release' },
       { name: 'satori + resvg', note: 'renders the social cards at build time' },
@@ -95,7 +88,6 @@ const groups: Group[] = [
   {
     id: 'off-screen',
     title: 'Off-screen',
-    blurb: 'The other thread.',
     items: [
       { name: 'Oil paints' },
       { name: 'Watercolour' },
@@ -107,79 +99,34 @@ const groups: Group[] = [
 
 const description = 'The tools Emir Ceylan works with: editor and terminal, Python and the tabular ML stack, web and infra, and what this site is built with.';
 
-const pad = (n: number) => String(n).padStart(2, '0');
-const toolCount = groups.reduce((n, g) => n + g.items.length, 0);
 const checked = '2026-08-25';
 ---
 
-<!--
-  /uses redesign (2026-12-12), in the same kit language as About, Work and Skills.
-  VOICE as before (copy unchanged). IDEA: a spec sheet, not a card grid.
-  PICTURE: the stack itself, counted. LAYOUT: kit "split" intro with a readout
-  strip; a sticky index rail (desktop) beside ruled group rows, two-column items.
-  SIGNATURE: the index rail tracks the group in view. Background: the site's
-  ASCII fluid shows through (no panel fills); it fades behind text on its own.
--->
 <Layout title="Uses" description={description} ogImage="/og/uses.png">
   <Header />
 
   <main id="main" class="page">
-    <section class="container section" aria-labelledby="uses-heading">
-      <div class="section-head">
-        <p class="eyebrow">USES /</p>
-        <h1 id="uses-heading" class="section-title kinetic-text" data-reveal="left">Uses</h1>
-        <div class="section-line" data-reveal="line"></div>
-        <span class="section-count font-mono" data-counter={groups.length} data-prefix="/" data-pad="2">/{pad(groups.length)}</span>
-      </div>
-
-      <div class="uses-intro" data-reveal>
-        <p class="uses-lede">
-          What I actually work with. Only things I use, nothing aspirational.
-          Hardware is missing because I have not written it up yet.
-        </p>
-        <dl class="readout" style={`--cells:3`} data-reveal-stagger>
-          <div class="readout-cell"><dt class="stat-label font-mono">GROUPS</dt><dd class="stat-num" data-counter={groups.length} data-pad="2">{pad(groups.length)}</dd></div>
-          <div class="readout-cell"><dt class="stat-label font-mono">TOOLS</dt><dd class="stat-num" data-counter={toolCount}>{toolCount}</dd></div>
-          <div class="readout-cell"><dt class="stat-label font-mono">LAST CHECKED</dt><dd class="stat-date font-mono"><time datetime={checked}>{checked}</time></dd></div>
-        </dl>
-      </div>
-
-      <div class="uses-body">
-        <nav class="uses-index" aria-label="Groups on this page">
-          <ol>
-            {groups.map((g, i) => (
-              <li><a href={`#group-${g.id}`} data-spy={g.id}><span class="ui-n" aria-hidden="true">{pad(i + 1)}</span><span class="ui-t">{g.title}</span><span class="ui-c" aria-hidden="true">{pad(g.items.length)}</span></a></li>
-            ))}
-          </ol>
-        </nav>
-
-        <div class="uses-groups">
-          {groups.map((g, i) => (
-            <section class="ug" id={`group-${g.id}`} aria-labelledby={`uses-${g.id}`} data-reveal>
-              <header class="ug-head">
-                <span class="ug-num font-mono" aria-hidden="true">{pad(i + 1)}</span>
-                <h2 id={`uses-${g.id}`} class="ug-title">{g.title}</h2>
-                <p class="ug-blurb">{g.blurb}</p>
-              </header>
-              <dl class="ug-items">
-                {g.items.map((it) => (
-                  <div class="ug-item">
-                    <dt class="item-name">{it.name}</dt>
-                    {it.note && <dd class="item-note">{it.note}</dd>}
-                  </div>
-                ))}
-              </dl>
+    <section aria-labelledby="uses-heading">
+      <div class="sec-grid">
+        <div class="uses-side">
+          <h1 id="uses-heading" class="section-title kinetic-text">Uses</h1>
+          <nav class="uses-index" aria-label="Groups on this page">
+            <ul>{groups.map((g) => <li><a href={`#group-${g.id}`} data-spy={g.id}>{g.title}</a></li>)}</ul>
+          </nav>
+        </div>
+        <div class="sec-body">
+          <p class="sec-text uses-lede">The tools I work with.</p>
+          {groups.map((g) => (
+            <section class="ug" id={`group-${g.id}`} aria-labelledby={`uses-${g.id}`}>
+              <h2 id={`uses-${g.id}`} class="ug-title">{g.title}</h2>
+              <ul class="ug-items">
+                {g.items.map((it) => <li><span class="item-name">{it.name}</span>{it.note && <span class="item-note">{it.note}</span>}</li>)}
+              </ul>
             </section>
           ))}
+          <p class="footnote">Last checked <time datetime={checked}>25 August 2026</time>. More pages like this at <a href="https://uses.tech" rel="noopener">uses.tech</a>.</p>
         </div>
       </div>
-
-      <footer class="footnote" data-reveal>
-        <p>
-          Pages like this follow the <a href="https://uses.tech" rel="noopener">/uses</a> convention.
-          Last checked against the repo and my skills list on <time datetime={checked}>{checked}</time>.
-        </p>
-      </footer>
     </section>
   </main>
 
@@ -207,76 +154,24 @@ const checked = '2026-08-25';
 
 <style>
   .page { padding-top: 80px; flex: 1; }
-  .container { max-width: 80rem; margin-inline: auto; padding-inline: var(--gutter); }
-  .section { padding-block: var(--section-y); }
-
-  /* Heading: same as the home sections */
-  .section-head { display: flex; align-items: flex-end; gap: var(--space-4); margin-bottom: clamp(var(--space-8), 5vw, var(--space-16)); }
-  .section-head .eyebrow { align-self: center; margin: 0; }
-  .section-title { font-size: clamp(2.75rem, 7vw, 4.5rem); font-weight: 900; color: var(--text-primary); }
-  .section-line { flex: 1; height: 1px; background: var(--border-color); align-self: center; }
-  .section-count { font-size: 1.25rem; font-weight: 900; color: var(--text-secondary); }
-  .eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 0.8125rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--text-secondary); }
-
-  /* Intro: kit "split" — the lede, then a readout strip */
-  .uses-intro { display: grid; gap: var(--space-8); margin-bottom: clamp(var(--space-12), 7vw, var(--space-20)); }
-  @media (min-width: 960px) { .uses-intro { grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); gap: var(--space-12); align-items: end; } }
-  .uses-lede {
-    font-size: clamp(1.35rem, 1rem + 1.4vw, 2rem); font-weight: 700; line-height: 1.25; letter-spacing: -0.01em;
-    color: var(--text-primary); max-width: 32ch; text-wrap: balance;
+  main > section { padding-block: var(--section-y); }
+  @media (min-width: 960px) { .uses-side { position: sticky; top: 96px; } }
+  .uses-index { display: none; margin-top: var(--space-6); }
+  @media (min-width: 960px) { .uses-index { display: block; } }
+  .uses-index ul { list-style: none; margin: 0; padding: 0; }
+  .uses-index a { display: flex; align-items: center; min-height: 36px; text-decoration: none; color: var(--text-secondary); transition: color var(--dur-fast) var(--ease-out); }
+  .uses-index a:hover { color: var(--text-primary); }
+  .uses-index a[aria-current] { color: var(--accent-text); }
+  .uses-lede { margin-bottom: var(--space-8); }
+  .ug { padding-block: var(--space-6); border-top: 1px solid var(--border-color); scroll-margin-top: 80px; }
+  .ug-title { font-size: 1.5rem; line-height: 1.25; letter-spacing: -0.01em; margin-bottom: var(--space-3); }
+  .ug-items { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); font-size: 1.0625rem; line-height: 1.5; }
+  .item-name { font-weight: 700; }
+  .item-note { color: var(--text-secondary); margin-left: 0.6em; }
+  @media (min-width: 1200px) {
+    .ug { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 9fr); gap: var(--space-8); }
+    .ug-items { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3) var(--space-12); }
   }
-  .readout { margin: 0; display: grid; grid-template-columns: 1fr; border-top: 2px solid var(--text-primary); border-bottom: 1px solid var(--border-color); }
-  @media (min-width: 640px) { .readout { grid-template-columns: repeat(var(--cells, 3), minmax(0, 1fr)); } }
-  .readout-cell { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-6) var(--space-6) var(--space-6) 0; }
-  .readout-cell + .readout-cell { border-top: 1px solid var(--border-color); }
-  @media (min-width: 640px) { .readout-cell + .readout-cell { border-top: 0; border-left: 1px solid var(--border-color); padding-left: var(--space-6); } }
-  .readout-cell dd { order: -1; margin: 0; }
-  .stat-num { font-size: clamp(2.5rem, 4vw, 3.5rem); font-weight: 700; line-height: 1; letter-spacing: -0.04em; color: var(--accent); font-variant-numeric: tabular-nums; }
-  .stat-date { font-size: clamp(1.1rem, 1.6vw, 1.35rem); font-weight: 700; line-height: 1; color: var(--text-primary); letter-spacing: 0.02em; padding-block: 0.6rem; }
-  .stat-label { font-size: 0.8125rem; letter-spacing: 0.12em; color: var(--text-secondary); }
-  @media (max-width: 639px) {
-    .readout-cell { flex-direction: row; align-items: baseline; gap: var(--space-4); padding: var(--space-4) 0; }
-    .readout-cell dd { min-width: 4.5ch; }
-    .stat-num { font-size: 2.25rem; }
-  }
-
-  /* Body: sticky index rail + group rows */
-  .uses-body { display: grid; gap: var(--space-8); }
-  .uses-index { display: none; }
-  @media (min-width: 1024px) {
-    .uses-body { grid-template-columns: 15rem minmax(0, 1fr); gap: var(--space-12); align-items: start; }
-    .uses-index { display: block; position: sticky; top: 96px; }
-  }
-  .uses-index ol { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--text-primary); }
-  .uses-index a {
-    display: grid; grid-template-columns: 2.25rem 1fr auto; align-items: baseline; gap: var(--space-2);
-    min-height: 44px; padding: 0.7rem 0; border-bottom: 1px solid var(--border-color);
-    text-decoration: none; color: var(--text-secondary);
-    transition: color var(--dur-fast) var(--ease-out), padding var(--dur-base) var(--ease-out);
-  }
-  .ui-n, .ui-c { font-family: 'JetBrains Mono', monospace; font-size: 0.8125rem; letter-spacing: 0.08em; color: var(--text-tertiary); }
-  .ui-t { font-size: 0.9375rem; font-weight: 600; }
-  .uses-index a:hover, .uses-index a:focus-visible { color: var(--text-primary); }
-  .uses-index a[aria-current] { color: var(--text-primary); padding-left: var(--space-2); box-shadow: inset 2px 0 0 var(--accent); }
-  .uses-index a[aria-current] .ui-n { color: var(--accent-text); }
-
-  .uses-groups { border-top: 2px solid var(--text-primary); }
-  .ug { display: grid; gap: var(--space-4) var(--space-8); padding-block: clamp(var(--space-6), 3vw, var(--space-8)); border-bottom: 1px solid var(--border-color); scroll-margin-top: 96px; }
-  @media (min-width: 760px) { .ug { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } }
-  .ug-head { display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-3); align-content: start; }
-  .ug-num { font-size: 0.8125rem; letter-spacing: 0.1em; color: var(--accent-text); padding-top: 0.45rem; }
-  .ug-title { font-size: clamp(1.35rem, 2vw, 1.6rem); font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; color: var(--text-primary); }
-  .ug-blurb { grid-column: 2; color: var(--text-tertiary); font-size: 0.9375rem; line-height: 1.55; max-width: 34ch; }
-
-  .ug-items { margin: 0; display: grid; gap: var(--space-4) var(--space-8); align-content: start; }
-  @media (min-width: 1180px) { .ug-items { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  .ug-item { display: flex; flex-direction: column; gap: 2px; padding-left: var(--space-3); border-left: 1px solid var(--border-color); transition: border-color var(--dur-fast) var(--ease-out); }
-  .ug-item:hover { border-left-color: var(--accent); }
-  .item-name { font-family: 'JetBrains Mono', monospace; font-size: 0.875rem; font-weight: 700; color: var(--text-primary); }
-  .item-note { margin: 0; color: var(--text-secondary); font-size: 0.9375rem; line-height: 1.5; }
-
-  .footnote { margin-top: var(--space-12); padding-top: var(--space-4); border-top: 1px solid var(--border-color); }
-  .footnote p { font-family: 'JetBrains Mono', monospace; font-size: 0.8125rem; line-height: 1.7; color: var(--text-tertiary); max-width: 70ch; }
+  .footnote { padding-top: var(--space-6); border-top: 1px solid var(--border-color); color: var(--text-tertiary); }
   .footnote a { color: var(--text-secondary); text-decoration: underline; text-underline-offset: 3px; }
-  .footnote a:hover { color: var(--accent-text); }
 </style>

@@ -15,13 +15,13 @@ as-is; they are shown verbatim.
 ## `hero` — top of the home page
 | key | what it is |
 |---|---|
-| `status` | Mono "status pill" above the name, e.g. `SYS_ID: EC_2027 — ISTANBUL / TR — ONLINE`. Also the target of the typewriter animation. |
-| `subtitle` | One line under the name, e.g. `Applied AI — LLM agents — CS '27`. |
+| `status` | Mono "status pill" above the name, e.g. `Istanbul. Open to work.`. Also the target of the typewriter animation. |
+| `subtitle` | One line under the name, e.g. `Applied AI and LLM agents`. |
 | `ctaPrimary` | Label of the red button (scrolls to Work). |
 | `ctaSecondary` | Label of the outlined button (scrolls to Contact). |
 
 ## `marquee` — scrolling ticker under the hero
-A list of short strings (currently 7). The **last item is rendered in the accent
+A list of short strings (currently 8). The **last item is rendered in the accent
 colour**. On small screens only the first 7 are shown.
 
 ## `about` — section 01
@@ -29,38 +29,30 @@ colour**. On small screens only the first 7 are shown.
 |---|---|
 | `lede` | Large first sentence. Two placeholders are supported: `{university}` (replaced by the university name from `src/lib/site.ts`, shown in the accent colour) and `{gradYear}` (replaced by the graduation year). |
 | `paragraphs` | List of body paragraphs, rendered in order, one `<p>` each. |
-| `stats` | List of `{ value, label, counter? }` shown in the number strip under the About lede (one ruled cell each; three fit one row best). `value` is the big text (string, e.g. `"2027"` or `"AI"`), `label` the small caption. `counter` is an optional number: when set, the value counts up on scroll and **replaces** the text, so only set it when `value` is that same number. The **"ROLES & RESEARCH PROJECTS" stat is not in this file** — it is computed from `roleCount` in `profile.ts` (the number of experience entries) and always inserted as the second stat. |
 
 ## `work` — section 02
 | key | what it is |
 |---|---|
-| `eyebrow` | Small mono label above the intro (`WHAT I ACTUALLY DO`). |
-| `lede` | Large intro sentence. |
-| `body` | Paragraph next to the lede. |
-| `methodEyebrow` | Small label above the method band (`HOW I BUILD`). |
-| `method` | The four ruled "how I build" columns: list of `{ title, proof, results }`. `title` is the principle, `proof` one line on where it shows up, `results` a list of **1-based** result numbers (`1` = the first capability) rendered as `R01`-style links that open that result in the console. Numbers outside the list are dropped. |
-| `domains` | List of domain tags (chips) under the intro. Also exported as `PUBLIC_DOMAINS`. |
-| `capabilities` | List of results shown in the results console (rail on the left, one result at a time on the right; any count works), each `{ label, metric, unit, description, stack, compare? }`. The section counter is the number of capabilities. `metric` is the big number as a string (`"0.898"`), `unit` the text next to it (`AUROC`), `stack` a `·`-separated tool list. Optional `compare` = `{ before, after, beforeLabel, afterLabel, unit, better }` (`better` is `lower` or `higher`) draws two bars on a zero-based scale; only use real numbers from the description. Also exported as `PUBLIC_CAPABILITIES`. Keep these anonymised — no employer / dataset / project names. |
-| `ctaEyebrow` | Big heading of the crimson "full history" band at the end of Work. |
+| `lede` | One line above the results. |
+| `capabilities` | List of results shown in the results console (rail on the left, one result at a time on the right; any count works), each `{ label, metric, unit, description, stack, compare? }`. `metric` is the big number as a string (`"0.898"`), `unit` the text next to it (`AUROC`), `stack` a `·`-separated tool list. Optional `compare` = `{ before, after, beforeLabel, afterLabel, unit, better }` (`better` is `lower` or `higher`) draws two bars on a zero-based scale; only use real numbers from the description. Also exported as `PUBLIC_CAPABILITIES`. Keep these anonymised — no employer / dataset / project names. |
+| `ctaEyebrow` | Heading of the crimson "full history" band at the end of Work. |
 | `ctaText` | Paragraph in that box. |
 | `ctaPrimary` | Label of the red mailto button. |
 | `ctaSubject` | Subject line of that mailto (` — Emir Ceylan` is appended automatically). |
-| `ctaSecondary` | Label of the outlined button (scrolls to Contact). |
 
 ## `skills` — section 03
 `primary` and `secondary` are lists of groups `{ title, note, items }`.
 `primary` groups are the main grid; `secondary` groups are the smaller "ALSO"
 block. `note` is an optional sentence under the group title (leave `""` for
-none; only shown for primary groups). `items` are the chips. The section counter
-(`/07`) is the total number of groups. Also exported as `PUBLIC_SKILLS`, which
+none; only shown for primary groups). `items` are the chips. The home page leaves
+out the `Concepts` group, which only the CV and work pages show. Also exported as `PUBLIC_SKILLS`, which
 the recruiter/CV pages reuse (they pick the `Spoken` group by title, so keep
 that title if you rename groups).
 
 ## `contact` — footer (shown on every page)
 | key | what it is |
 |---|---|
-| `eyebrow` | Small label (`04 / CONTACT`). |
-| `title` | Big heading. Written as `LET'S_TALK`: the text is split on the first `_`, and the underscore is rendered in the accent colour. Without an underscore it renders plainly. |
+| `title` | Section title. |
 | `copy` | Paragraph under the heading. |
 | `cta` | Label of the red "Email me" button. |
 | `mailSubject` | Subject of that mailto (` — Emir Ceylan` is appended). |

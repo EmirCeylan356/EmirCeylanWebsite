@@ -35,7 +35,7 @@ export default defineConfig({
   integrations: [
     mdx(),
     sitemap({
-      filter: (page) => !UNLISTED.some((u) => page.includes(u.replace(/\/$/, ''))) && !page.includes('/og/') && !page.includes('/404'),
+      filter: (page) => !UNLISTED.some((u) => page.includes(u.replace(/\/$/, ''))) && !page.includes('/og/') && !page.includes('/404') && !page.includes('/studio'),
       changefreq: 'monthly',
       lastmod: new Date(),
     }),

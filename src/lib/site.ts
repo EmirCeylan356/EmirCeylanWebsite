@@ -15,7 +15,7 @@ export const SITE = {
   /** Sentence-case version for meta descriptions and JSON-LD jobTitle. */
   role: 'Applied AI engineer in training: LLM agents, evaluation, and ML on real-world data',
   description:
-    'Emir Ceylan is a Computer Science student at Sabancı University (class of 2027) who builds applied AI systems and the evaluation that keeps them honest: LLM agents, multi-agent pipelines, and machine learning on real-world data. Started in medical AI; now works across healthcare, finance, law and software.',
+    'Emir Ceylan is a Computer Science student at Sabancı University (class of 2027) who builds AI systems and the tests that check them. Started in medical AI, now also works in finance, law and software.',
   email: 'emir.ceylan@sabanciuniv.edu',
   github: 'https://github.com/EmirC356',
   linkedin: 'https://www.linkedin.com/in/emir-ceylan/',

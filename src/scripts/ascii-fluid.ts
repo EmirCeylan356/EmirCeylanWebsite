@@ -5,30 +5,66 @@
 //
 //   colour   the canvas's CSS `color` (var(--accent)), tinted by alpha only; glyphs in
 //            JetBrains Mono.
-//   reading  behind any line of text the fluid drops to its faintest, lightest glyphs
-//            (alpha 0.08), so text keeps WCAG AA contrast wherever the dye flows: the
-//            fluid parts around the words. Checked by scripts/fluid-contrast.mjs.
+//   reading  the fluid runs on under the words. Each line of text only limits how bright
+//            the glyphs behind it may get, worked out from that text's own colour and
+//            size to keep WCAG AA contrast (big white titles need no limit), and the
+//            limit fades out over a few cells. Checked by scripts/fluid-contrast.mjs.
+//   drawing  one WebGL pass per frame. Stamping up to 22,000 glyphs a frame with
+//            drawImage held a wide screen on integrated graphics to about 23 fps.
 //   motion   the pointer stirs it; when the pointer is idle one slow stream wanders.
 //            Scrolling drags the fluid with the page; a tap stirs it where it lands.
 //            Phones and coarse pointers get the wander at 30 fps. It pauses while the
 //            tab is hidden. Reduced motion draws one settled still frame and stops.
 //   budget   if the median work per frame over the first 90 frames is above
 //            BUDGET_MS, it stops and keeps its last frame.
-//   fallback no 2D canvas: the plain page background stays.
+//   fallback no WebGL: the plain page background stays.
 //
 // The canvas is decorative and aria-hidden. It sits under the vignette and content.
 
 const RAMP = ['·', ':', '+', 'x', '*', '%', '#', '@'];
-const TINTS = 8;
-const ALPHA_MIN = 0.08;  // faintest glyph (also the only tint drawn behind text)
+const ALPHA_MIN = 0.08;  // faintest glyph, and the lowest limit any text can set
 const ALPHA_MAX = 0.62;  // densest glyph: well under the text it sits behind
+const SMALL_MAX = 0.3;   // limit behind small text of any colour, so the glyphs stay quiet
+const FADE = 4;          // cells over which a text's limit fades out
 const BUDGET_MS = 9;     // median work per frame before it gives up
+
+const VERT = 'attribute vec2 a; void main() { gl_Position = vec4(a, 0.0, 1.0); }';
+// Per pixel: which cell am I in, how dense is the dye there, which glyph is that, how bright may it be.
+const FRAG = `precision highp float;
+uniform sampler2D dye, glyphs, limit;
+uniform vec2 view, grid, cells; uniform float cell, stride; uniform vec3 tint;
+void main() {
+  vec2 at = vec2(gl_FragCoord.x, view.y - gl_FragCoord.y) / cell, c = floor(at);
+  float q = texture2D(dye, ((c + 0.5) * stride + 0.5) / grid).r;
+  if (q < 0.04) { gl_FragColor = vec4(0.0); return; }
+  float g = min(${RAMP.length - 1}.0, floor(q * ${RAMP.length}.0));
+  float ink = texture2D(glyphs, vec2((g + at.x - c.x) / ${RAMP.length}.0, at.y - c.y)).a;
+  float a = ink * min(mix(${ALPHA_MIN}, ${ALPHA_MAX}, q), texture2D(limit, (c + 0.5) / cells).r);
+  gl_FragColor = vec4(tint * a, a);
+}`;
+
+// The brightest glyph tint that still leaves `fg` text readable on top of it.
+type RGB = [number, number, number];
+const lum = (c: number[]) => {
+  const [r, g, b] = c.map((x) => (x / 255 <= 0.03928 ? x / 255 / 12.92 : ((x / 255 + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const mix = (a: number[], b: number[], t: number) => a.map((x, i) => x * (1 - t) + b[i] * t);
+function tintLimit(css: string, size: number, bg: RGB, ink: RGB) {
+  const [r, g, b, alpha = 1] = (css.match(/[\d.]+/g) || ['255', '255', '255']).map(Number);
+  const large = size >= 24, need = (large ? 3 : 4.5) * 1.03;
+  for (let a = large ? ALPHA_MAX : SMALL_MAX; a > ALPHA_MIN; a -= 0.02) {
+    const under = mix(bg, ink, a), l1 = lum(mix(under, [r, g, b], alpha)), l2 = lum(under);
+    if ((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05) >= need) return a;
+  }
+  return ALPHA_MIN;
+}
 
 export function initAsciiFluid() {
   const cv = document.getElementById('ascii-fluid') as HTMLCanvasElement | null;
   if (!cv) return;
-  const ctx = cv.getContext('2d');
-  if (!ctx) { cv.remove(); return; }
+  const gl = cv.getContext('webgl', { antialias: false, depth: false, alpha: true });
+  if (!gl) { cv.remove(); return; }
 
   const mq = (q: string) => window.matchMedia(q).matches;
   const reduced = mq('(prefers-reduced-motion: reduce)');
@@ -37,7 +73,9 @@ export function initAsciiFluid() {
   const fps = coarse || small ? 30 : 60;
 
   const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
-  const rgb = (getComputedStyle(cv).color.match(/\d+(\.\d+)?/g) || ['196', '30', '58']).slice(0, 3).join(',');
+  const toRgb = (css: string, or: RGB) => ((css.match(/[\d.]+/g) || or).slice(0, 3).map(Number)) as RGB;
+  const ink = toRgb(getComputedStyle(cv).color, [196, 30, 58]);
+  const paper = toRgb(getComputedStyle(document.body).backgroundColor, [10, 10, 10]);
   const MONO = "'JetBrains Mono', ui-monospace, monospace";
 
   // Character cell in CSS px: a little larger on phones so the field stays airy.
@@ -45,14 +83,41 @@ export function initAsciiFluid() {
   let dpr = 1, Wc = 0, Hc = 0, W = 0, H = 0, cw = 1;
   let u: Float32Array, v: Float32Array, u0: Float32Array, v0: Float32Array;
   let d: Float32Array, d0: Float32Array, p: Float32Array, div: Float32Array, curl: Float32Array;
-  let atlas: HTMLCanvasElement | null = null, acell = 0;
+  let dye = new Uint8Array(0);
+  let fitted = false, uni: Record<string, WebGLUniformLocation | null> = {};
+
+  // Everything that lives on the graphics card; run again if the browser takes it away.
+  const setTexture = (unit: number, filter: number) => {
+    gl!.activeTexture(gl!.TEXTURE0 + unit);
+    gl!.bindTexture(gl!.TEXTURE_2D, gl!.createTexture());
+    for (const [k, v] of [[gl!.TEXTURE_WRAP_S, gl!.CLAMP_TO_EDGE], [gl!.TEXTURE_WRAP_T, gl!.CLAMP_TO_EDGE], [gl!.TEXTURE_MIN_FILTER, filter], [gl!.TEXTURE_MAG_FILTER, filter]]) gl!.texParameteri(gl!.TEXTURE_2D, k, v);
+  };
+  function setup() {
+    const prog = gl!.createProgram()!;
+    for (const [type, src] of [[gl!.VERTEX_SHADER, VERT], [gl!.FRAGMENT_SHADER, FRAG]] as const) {
+      const sh = gl!.createShader(type)!;
+      gl!.shaderSource(sh, src); gl!.compileShader(sh); gl!.attachShader(prog, sh);
+    }
+    gl!.linkProgram(prog);
+    if (!gl!.getProgramParameter(prog, gl!.LINK_STATUS)) return false;
+    gl!.useProgram(prog);
+    gl!.bindBuffer(gl!.ARRAY_BUFFER, gl!.createBuffer());
+    gl!.bufferData(gl!.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl!.STATIC_DRAW);
+    const a = gl!.getAttribLocation(prog, 'a');
+    gl!.enableVertexAttribArray(a); gl!.vertexAttribPointer(a, 2, gl!.FLOAT, false, 0, 0);
+    gl!.pixelStorei(gl!.UNPACK_ALIGNMENT, 1);
+    uni = Object.fromEntries(['dye', 'glyphs', 'limit', 'view', 'grid', 'cells', 'cell', 'stride', 'tint'].map((n) => [n, gl!.getUniformLocation(prog, n)]));
+    setTexture(0, gl!.LINEAR); setTexture(1, gl!.LINEAR); setTexture(2, gl!.NEAREST);
+    gl!.uniform1i(uni.dye, 0); gl!.uniform1i(uni.glyphs, 1); gl!.uniform1i(uni.limit, 2);
+    gl!.uniform3f(uni.tint, ink[0] / 255, ink[1] / 255, ink[2] / 255);
+    return true;
+  }
 
   function fit() {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     Wc = cv!.clientWidth; Hc = cv!.clientHeight;
     cv!.width = Math.max(1, Math.round(Wc * dpr));
     cv!.height = Math.max(1, Math.round(Hc * dpr));
-    ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
     // Solver grid: about one cell per 10 px, 40–150 columns.
     W = clamp(Math.round(Wc / 10), 40, 150);
     H = Math.max(20, Math.round((W * Hc) / Math.max(1, Wc)));
@@ -60,7 +125,8 @@ export function initAsciiFluid() {
     const n = W * H;
     u = new Float32Array(n); v = new Float32Array(n); u0 = new Float32Array(n); v0 = new Float32Array(n);
     d = new Float32Array(n); d0 = new Float32Array(n); p = new Float32Array(n); div = new Float32Array(n); curl = new Float32Array(n);
-    atlas = null;
+    dye = new Uint8Array(n);
+    toCard();
   }
 
   function splat(x: number, y: number, fx: number, fy: number, amt: number, r: number) {
@@ -135,24 +201,31 @@ export function initAsciiFluid() {
     wx = ex; wy = ey;
   }
 
-  function buildAtlas() {
-    const px = Math.ceil(cell * dpr), a = document.createElement('canvas');
-    a.width = px * RAMP.length; a.height = px * TINTS;
-    const g = a.getContext('2d')!;
+  // Sizes and the glyph sheet: set after every resize.
+  function toCard() {
+    const px = Math.ceil(cell * dpr), sheet = document.createElement('canvas');
+    sheet.width = px * RAMP.length; sheet.height = px;
+    const g = sheet.getContext('2d')!;
     g.font = `${Math.round(px * 1.02)}px ${MONO}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    for (let t = 0; t < TINTS; t++) {
-      g.fillStyle = `rgba(${rgb},${(ALPHA_MIN + (ALPHA_MAX - ALPHA_MIN) * t / (TINTS - 1)).toFixed(3)})`;
-      RAMP.forEach((ch, i) => g.fillText(ch, px * (i + 0.5), px * (t + 0.55)));
-    }
-    atlas = a; acell = px;
+    RAMP.forEach((ch, i) => g.fillText(ch, px * (i + 0.5), px * 0.55));
+    gl!.activeTexture(gl!.TEXTURE1);
+    gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.RGBA, gl!.RGBA, gl!.UNSIGNED_BYTE, sheet);
+    gl!.viewport(0, 0, cv!.width, cv!.height);
+    gl!.uniform2f(uni.view, cv!.width, cv!.height);
+    gl!.uniform2f(uni.grid, W, H);
+    gl!.uniform2f(uni.cells, Math.ceil(Wc / cell), Math.ceil(Hc / cell));
+    gl!.uniform1f(uni.cell, cell * dpr);
+    gl!.uniform1f(uni.stride, cell / cw);
+    fitted = true;
   }
-  // Text boxes, in document coordinates, refreshed every 1.5 s and on resize.
+  // Text boxes and their tint limits (5 numbers each), in document coordinates, refreshed every 1.5 s and on resize.
   // Text inside fixed layers (the header) is skipped: it sits on its own panel.
   // Text inside sticky elements (the /uses index rail) moves with the element, not
   // the document, so it is stored relative to that element and placed each draw.
   let textBoxes: Float32Array = new Float32Array(0);
   let stickyText: { el: Element; boxes: Float32Array }[] = [];
-  let mask = new Uint8Array(0);
+  let limit = new Uint8Array(0);
+  const MAX = Math.round(ALPHA_MAX * 255);
   let lastCollect = 0;
   function collectText() {
     lastCollect = performance.now();
@@ -180,10 +253,18 @@ export function initAsciiFluid() {
       acceptNode: (n) => (n.textContent && n.textContent.trim() && n.parentElement && !/^(SCRIPT|STYLE|NOSCRIPT)$/.test(n.parentElement.tagName))
         ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT,
     });
+    const limits = new Map<string, number>();
+    const limitOf = (el: Element) => {
+      const cs = getComputedStyle(el), key = cs.color + cs.fontSize;
+      let l = limits.get(key);
+      if (l === undefined) { l = Math.round(tintLimit(cs.color, parseFloat(cs.fontSize), paper, ink) * 255); limits.set(key, l); }
+      return l;
+    };
     const range = document.createRange();
     const sy = window.scrollY, sx = window.scrollX;
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-      if (inFixed(n.parentElement)) continue;
+      // Letters thrown around the hero and screen-reader-only text set no limit.
+      if (inFixed(n.parentElement) || n.parentElement!.closest('.is-loose, .sr-only')) continue;
       const st = stickyOf(n.parentElement);
       let rel: { ox: number; oy: number; b: number[] } | undefined;
       if (st) {
@@ -192,48 +273,52 @@ export function initAsciiFluid() {
       }
       range.selectNodeContents(n);
       const rects = range.getClientRects();
+      // A title letter turns red under the pointer; the limit follows the title, not the letter.
+      const lim = limitOf(n.parentElement!.closest('.rise') || n.parentElement!);
+      if (lim >= MAX) continue;
       for (let i = 0; i < rects.length; i++) {
         const r = rects[i];
         if (r.width < 1 || r.height < 1) continue;
-        if (rel) rel.b.push(r.left - rel.ox - 3, r.top - rel.oy - 3, r.right - rel.ox + 3, r.bottom - rel.oy + 3);
-        else boxes.push(r.left + sx - 3, r.top + sy - 3, r.right + sx + 3, r.bottom + sy + 3);
+        if (rel) rel.b.push(r.left - rel.ox - 3, r.top - rel.oy - 3, r.right - rel.ox + 3, r.bottom - rel.oy + 3, lim);
+        else boxes.push(r.left + sx - 3, r.top + sy - 3, r.right + sx + 3, r.bottom + sy + 3, lim);
       }
     }
     textBoxes = new Float32Array(boxes);
     stickyText = [...sticky].map(([el, v]) => ({ el, boxes: new Float32Array(v.b) }));
   }
-  function buildMask(cols: number, rows: number) {
-    if (mask.length !== cols * rows) mask = new Uint8Array(cols * rows); else mask.fill(0);
-    // Mark the cells under one box given in viewport coordinates.
-    const mark = (left: number, top: number, right: number, bottom: number) => {
-      if (bottom < 0 || top > Hc || right < 0 || left > Wc) return;
-      const c0 = Math.max(0, Math.floor(left / cell)), c1 = Math.min(cols - 1, Math.floor(right / cell));
-      const r0 = Math.max(0, Math.floor(top / cell)), r1 = Math.min(rows - 1, Math.floor(bottom / cell));
-      for (let r = r0; r <= r1; r++) mask.fill(1, r * cols + c0, r * cols + c1 + 1);
+  function buildLimits(cols: number, rows: number) {
+    if (limit.length !== cols * rows) limit = new Uint8Array(cols * rows);
+    limit.fill(MAX);
+    // Lower the limit under one box given in viewport coordinates, easing back out around it.
+    const mark = (left: number, top: number, right: number, bottom: number, l: number) => {
+      if (bottom < -FADE * cell || top > Hc + FADE * cell || right < 0 || left > Wc) return;
+      const c0 = Math.floor(left / cell), c1 = Math.floor(right / cell), r0 = Math.floor(top / cell), r1 = Math.floor(bottom / cell);
+      for (let r = Math.max(0, r0 - FADE); r <= Math.min(rows - 1, r1 + FADE); r++) for (let c = Math.max(0, c0 - FADE); c <= Math.min(cols - 1, c1 + FADE); c++) {
+        const away = Math.min(1, Math.hypot(Math.max(c0 - c, 0, c - c1), Math.max(r0 - r, 0, r - r1)) / (FADE + 1));
+        const val = l + (MAX - l) * away * away, k = r * cols + c;
+        if (val < limit[k]) limit[k] = val;
+      }
     };
     const sy = window.scrollY, sx = window.scrollX;
     const b = textBoxes;
-    for (let i = 0; i < b.length; i += 4) mark(b[i] - sx, b[i + 1] - sy, b[i + 2] - sx, b[i + 3] - sy);
+    for (let i = 0; i < b.length; i += 5) mark(b[i] - sx, b[i + 1] - sy, b[i + 2] - sx, b[i + 3] - sy, b[i + 4]);
     for (const s of stickyText) {
       const o = s.el.getBoundingClientRect();
       const sb = s.boxes;
-      for (let i = 0; i < sb.length; i += 4) mark(o.left + sb[i], o.top + sb[i + 1], o.left + sb[i + 2], o.top + sb[i + 3]);
+      for (let i = 0; i < sb.length; i += 5) mark(o.left + sb[i], o.top + sb[i + 1], o.left + sb[i + 2], o.top + sb[i + 3], sb[i + 4]);
     }
   }
 
   function draw() {
-    if (!atlas) buildAtlas();
-    const cols = Math.ceil(Wc / cell), rows = Math.ceil(Hc / cell), k = cell / cw;
-    buildMask(cols, rows);
-    ctx!.clearRect(0, 0, Wc, Hc);
-    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-      const val = sample(d, (c + 0.5) * k, (r + 0.5) * k);
-      if (val < 0.04) continue;
-      const q = val > 1 ? 1 : val;
-      let gi = Math.min(RAMP.length - 1, (q * RAMP.length) | 0), ti = Math.min(TINTS - 1, (q * TINTS) | 0);
-      if (mask[r * cols + c]) { gi = gi < 2 ? gi : 2; ti = 0; } // behind text: faintest tint, light glyphs
-      ctx!.drawImage(atlas!, gi * acell, ti * acell, acell, acell, c * cell, r * cell, cell, cell);
-    }
+    const cols = Math.ceil(Wc / cell), rows = Math.ceil(Hc / cell);
+    buildLimits(cols, rows);
+    for (let k = 0; k < d.length; k++) dye[k] = d[k] >= 1 ? 255 : d[k] * 255;
+    const send = (unit: number, w: number, h: number, data: Uint8Array) => {
+      gl!.activeTexture(gl!.TEXTURE0 + unit);
+      gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.LUMINANCE, w, h, 0, gl!.LUMINANCE, gl!.UNSIGNED_BYTE, data);
+    };
+    send(0, W, H, dye); send(2, cols, rows, limit);
+    gl!.drawArrays(gl!.TRIANGLES, 0, 3);
   }
 
   // A settled frame: run the wander for a few seconds of simulated time, then draw.
@@ -247,7 +332,7 @@ export function initAsciiFluid() {
   function refit() {
     // Ignore height-only changes from a phone's URL bar showing or hiding; the
     // canvas is 100lvh tall so it already covers the larger viewport.
-    if (cv!.clientWidth === lastW && atlas) return;
+    if (cv!.clientWidth === lastW && fitted) return;
     lastW = cv!.clientWidth;
     fit(); collectText();
     if (reduced) settle(4); else draw();
@@ -272,6 +357,9 @@ export function initAsciiFluid() {
   }
 
   const start = () => {
+    if (!setup()) { cv.remove(); return; }
+    cv.addEventListener('webglcontextlost', (e) => e.preventDefault());
+    cv.addEventListener('webglcontextrestored', () => { if (setup()) { toCard(); draw(); } });
     fit(); lastW = Wc; collectText();
     if (reduced) { settle(4); holdStill(); return; }
 
