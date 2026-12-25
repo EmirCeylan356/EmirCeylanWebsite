@@ -19,7 +19,7 @@ export default (): Scene => {
   let gold: Program, coins: Coin[] = [], face: HTMLCanvasElement[] = [], R = 26, heap: Float32Array, size = 90, y0 = 0, made = 0, freed = false, glyph: number[] = [], unit = 0;
   const rnd = dice(8), STEP = 7;
   const lost: { i: number; x: number; y: number; vx: number; vy: number; r: number; vr: number; ch: string }[] = [];
-  const COUNT = 190;
+  const COUNT = 95;
 
   /** One coin face, struck in metal: a rim, a ring of dots, and the sign. */
   function strike(px: number, silver = false) {
@@ -52,13 +52,13 @@ export default (): Scene => {
       s.fill(gold, t, { on, at: [b.x, y0], heat: ease.in(u) + (top ? 0.9 * Math.exp(-(t - TOP) * 1.6) + 0.25 : 0), drain });
 
       // Coins. They land on a heap that remembers its own height, so the pile really grows.
-      const want = Math.floor(COUNT * (s.W < 600 ? 0.75 : 1) * (ease.in(u) * 0.55 + seg(t, TOP, TOP + 0.75) * 0.45));
+      const want = Math.floor(COUNT * clamp((s.W * s.H) / 1.3e6, 0.55, 1) * (ease.in(u) * 0.55 + seg(t, TOP, TOP + 0.95) * 0.45));
       while (made < want && t < CUT) { made++; coins.push({ x: s.W * (0.04 + rnd() * 0.92), y: -R * 2 - rnd() * 260, vx: (rnd() - 0.5) * 160, vy: 420 + rnd() * 500, a: (rnd() - 0.5) * 0.8, va: (rnd() - 0.5) * 3, tilt: rnd() * 6, r: R * (0.82 + rnd() * 0.36), t, rest: false, side: rnd() }); }
       const pull = t > CUT + 0.15 ? t - CUT - 0.15 : 0;
       for (const [i, c] of coins.entries()) {
         if (pull && c.rest && pull > c.side * 0.5) { c.rest = false; c.vx = (c.x - b.x) * 0.6; c.vy = -260 - rnd() * 260; c.t = -1; } // off they go again, through the floor
         if (!c.rest) {
-          c.vy += 2300 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.a += c.va * dt; c.tilt += (6 + c.side * 7) * dt;
+          c.vy += 2300 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.a += c.va * dt; c.tilt += (3 + c.side * 4) * dt;
           if (c.x < c.r) { c.x = c.r; c.vx = Math.abs(c.vx) * 0.6; } if (c.x > s.W - c.r) { c.x = s.W - c.r; c.vx = -Math.abs(c.vx) * 0.6; }
           const k = Math.floor(c.x / STEP), wide = Math.ceil(c.r / STEP), ground = s.H - (heap[k] ?? 0) - c.r * 0.35;
           if (c.t >= 0 && c.y > ground && c.vy > 0) {
@@ -70,31 +70,32 @@ export default (): Scene => {
       }
       g.globalAlpha = 1;
 
-      // The number. Digits roll like a till, faster on the right.
+      // The number. The wheels spin like a till's; only the first digit can be read.
       const text = value.toLocaleString('de-DE'), chars = [...text], slots = glyph.slice(glyph.length - chars.length), keep = 5, squeeze = ease.back(seg(t, CUT + 0.75, CUT + 1.15)), sign = size * 0.62;
-      const wAll = slots.reduce((a, q) => a + q, 0), wKeep = slots.slice(0, keep).reduce((a, q) => a + q, 0), pop = top ? 1 + 0.09 * Math.exp(-(t - TOP) * 7) * Math.cos((t - TOP) * 26) : 1, out = 1 - seg(t, 6.15, 6.6);
-      const w = top && t > CUT ? lerp(wAll, wKeep, squeeze) : wAll; let x = b.x - w / 2;
+      const wAll = slots.reduce((a, q) => a + q, 0), wKeep = slots.slice(0, keep).reduce((a, q) => a + q, 0), pop = top ? 1 + 0.09 * Math.exp(-(t - TOP) * 6) * Math.cos((t - TOP) * 13) : 1, out = 1 - seg(t, 6.15, 6.6);
+      const full = glyph.reduce((a, q) => a + q, 0), w = top && t > CUT ? lerp(wAll, wKeep, squeeze) : full; let x = top ? b.x - w / 2 : b.x + full / 2 - wAll; // grows to the left, so no digit ever moves
       g.save(); g.translate(b.x, y0); g.scale(pop, pop); g.translate(-b.x, -y0); g.font = `700 ${size}px ${GROTESK}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.globalAlpha = seg(t, 0.25, 0.45) * out;
       const ink = g.createLinearGradient(0, y0 - size * 0.42, 0, y0 + size * 0.42); if (drain < 0.5) { ink.addColorStop(0, '#fff6d2'); ink.addColorStop(0.5, '#ffd76a'); ink.addColorStop(1, '#f0a92a'); } else { ink.addColorStop(0, '#fff'); ink.addColorStop(1, '#cfd4da'); }
       chars.forEach((c, i) => {
         const cx = x + slots[i] / 2; x += slots[i]; if (t > CUT && i >= keep) { const j = i - keep, t0 = CUT + 0.05 + (chars.length - 1 - i) * 0.065;
           if (t >= t0 && lost.every((l) => l.i !== i)) lost.push({ i, x: cx, y: y0, vx: (j - 3) * 34 + (rnd() - 0.5) * 120, vy: -260 - rnd() * 280, r: 0, vr: (rnd() - 0.5) * 9, ch: c });
           if (t >= t0) return; }
-        const rate = chars.length - i, roll = !top && c !== '.' && rate < 7; g.shadowColor = `rgba(255,170,40,${0.55 * (1 - drain)})`; g.shadowBlur = size * 0.28; g.fillStyle = ink;
-        if (roll) { g.save(); g.beginPath(); g.rect(cx - unit * 0.6, y0 - size * 0.46, unit * 1.2, size * 0.92); g.clip(); g.shadowBlur = 0; const v = (t * (26 - rate * 3)) % 1, d0 = Math.floor(t * (26 - rate * 3) + i * 3) % 10; for (const q of [0, 1]) g.fillText(String((d0 + q) % 10), cx, y0 + size * 0.03 + (v - q) * size * 0.92); g.restore(); }
+        const roll = !top && c !== '.' && i > 0; g.shadowColor = `rgba(255,170,40,${0.55 * (1 - drain)})`; g.shadowBlur = size * 0.28; g.fillStyle = ink;
+        if (roll) { g.save(); g.beginPath(); g.rect(cx - unit * 0.6, y0 - size * 0.46, unit * 1.2, size * 0.92); g.clip(); g.shadowBlur = 0; // A quick wheel is a smear, as it is to the eye; sharp digits at this speed would strobe.
+          const a = g.globalAlpha; g.globalAlpha = a * 0.2; for (let q = 0; q < 9; q++) g.fillText(String((i * 3 + q) % 10), cx, y0 + size * (0.03 + (q - 4) * 0.13 + 0.03 * Math.sin(t * 9 + i))); g.globalAlpha = a; g.restore(); }
         else g.fillText(c, cx, y0 + size * 0.03);
       });
       g.shadowBlur = 0; g.font = `600 ${sign * 0.62}px ${MONO}`; g.fillStyle = drain < 0.5 ? '#ffd76a' : '#cfd4da'; g.globalAlpha *= 0.95; g.textAlign = 'left'; g.fillText('TL', b.x + w / 2 + size * 0.14, y0 + size * 0.17);
       g.restore();
       // Six zeros fall off, one after another.
-      for (const l of lost) { l.vy += 1900 * dt; l.x += l.vx * dt; l.y += l.vy * dt; l.r += l.vr * dt; if (l.y > s.H + size) continue; g.save(); g.translate(l.x, l.y); g.rotate(l.r); g.font = `700 ${size}px ${GROTESK}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#c9ced4'; g.fillText(l.ch, 0, 0); g.restore(); }
+      for (const l of lost) { l.vy += 1900 * dt; l.x += l.vx * dt; l.y += l.vy * dt; l.r += l.vr * dt; if (l.y > s.H + size) continue; g.save(); g.translate(l.x, l.y); g.rotate(l.r); g.font = `700 ${size}px ${GROTESK}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#8b9199'; g.fillText(l.ch, 0, 0); g.restore(); }
       // The line that explains it, for anyone too young to remember.
       const say = '2005: altı sıfır atıldı.', fs = clamp(s.W * 0.018, 16, 24); g.globalAlpha = seg(t, CUT + 0.8, CUT + 1.1) * out; g.font = `500 ${fs}px ${MONO}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(say, b.x, s.W >= 600 ? y0 - size * 0.62 : y0 - size * 0.95); g.globalAlpha = 1;
 
       // The word is buried, shines while it is rich, and shrugs when it is not.
       s.name.word.forEach((l, i) => {
-        if (freed) return; const c = s.at(l), jump = top && t < CUT ? Math.abs(Math.sin((t - TOP) * 9 - i * 0.55)) * em * 0.14 * (1 - seg(t, TOP + 0.6, CUT)) : 0; l.o = 0;
-        s.letter(l, c.x, c.y - jump, 1, top && t < CUT ? Math.sin((t - TOP) * 9 - i * 0.55) * 0.05 : 0);
+        if (freed) return; const c = s.at(l), jump = top && t < CUT ? Math.abs(Math.sin((t - TOP) * 5 - i * 0.55)) * em * 0.14 * (1 - seg(t, TOP + 0.6, CUT)) : 0; l.o = 0;
+        s.letter(l, c.x, c.y - jump, 1, top && t < CUT ? Math.sin((t - TOP) * 5 - i * 0.55) * 0.05 : 0);
       });
       if (t > GONE + 0.72 && !freed) { freed = true; s.name.word.forEach((l, i) => s.name.drop(l, (i - 2.5) * 90, -120 - (i % 3) * 60, (i % 2 ? 1 : -1) * 90)); }
     },

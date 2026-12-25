@@ -44,7 +44,7 @@ export default (): Scene => {
     const k = w * size; g.save(); g.translate(x, y); g.rotate(turn); g.shadowColor = `rgba(0,0,0,${shade})`; g.shadowBlur = k * 0.12; g.shadowOffsetY = k * 0.05; g.scale(Math.max(0.02, Math.abs(flip)), 1); g.drawImage(face, -k * 0.54, -k * RATIO * 0.53, k * 1.08, k * RATIO * 1.06); g.restore();
   }
   // The winning cascade: each card is thrown and bounces off the bottom until it leaves the screen.
-  const runs = Array.from({ length: 15 }, (_, i) => ({ t: WIN + i * 0.17, card: i, dir: i % 2 ? 1 : -1, v: 0.16 + rnd() * 0.3, up: rnd() * 0.5, x: 0, y: 0, vy: 0, on: false, done: false }));
+  const runs = Array.from({ length: 8 }, (_, i) => ({ t: WIN + i * 0.35, card: i, dir: i % 2 ? 1 : -1, v: 0.16 + rnd() * 0.3, up: rnd() * 0.5, x: 0, y: 0, vy: 0, on: false, done: false }));
 
   return {
     length: 8.1,

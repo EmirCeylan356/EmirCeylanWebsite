@@ -18,7 +18,7 @@ void main(){ ${PX}
   // Speed lines: wedges of ink that point at the word and are redrawn on twos.
   float ang=atan(d.y,d.x), len=length(d/vec2(1.25,1.)), k=ang*42.+h1(beat)*50.; float id=floor(k), w=abs(fract(k)-.5), seed=h1(id+beat*7.); float from=(.30+.55*h1(id*3.1+beat))*max(R.x,R.y)*.62;
   float ray=step(.52,seed)*smoothstep(from,from+R.y*.5,len); float line=smoothstep(.5*ray,.5*ray-.10,w)*ray;
-  ink=mix(ink,mix(vec3(.80,.66,1.),vec3(.03,.0,.09),step(.76,seed)),line*lines);
+  ink=mix(ink,mix(vec3(.56,.40,.80),vec3(.03,.0,.09),step(.76,seed)),line*lines);
   float vig=smoothstep(.45,1.15,length((p/R-.5)*vec2(1.25,1.4))); ink=mix(ink,vec3(.03,.0,.08),vig*.7);
   // Time stands still: brown paper.
   float g=luma(ink); vec3 old=mix(vec3(.16,.085,.03),vec3(.96,.80,.50),smoothstep(.02,.85,g))*(.90+.10*noise(p/3.)); ink=mix(ink,old,still);
@@ -74,10 +74,10 @@ export default (): Scene => {
 
   return {
     length: GO + 1.05,
-    build(s) { ink = s.program(INK); F = clamp(Math.min(s.W * 0.115, s.H * 0.105), 40, 96); fist = arm(F * Math.min(1.5, s.dpr)); },
+    build(s) { ink = s.program(INK); F = clamp(Math.min(s.W * (s.W < 600 ? 0.115 : 0.082), s.H * 0.105), 40, 96); fist = arm(F * Math.min(1.5, s.dpr)); },
     start(s) {
       const b = s.box(); mid = { x: b.x, y: b.y }; n = s.name.word.length;
-      let t = RUSH, last = -1; while (t < HUSH - 0.05) { let i = Math.floor(rnd() * n); if (i === last) i = (i + 1) % n; last = i; const low = blows.length % 2; blows.push({ t, i, ox: s.W * (1.05 + rnd() * 0.2), oy: b.y + (low ? 1 : -0.72) * s.H * (0.16 + rnd() * 0.34), ex: (rnd() - 0.5) * b.em * 0.3, ey: (rnd() - 0.5) * b.em * 0.5, say: rnd() }); t += lerp(0.15, 0.062, seg(t, RUSH, RUSH + 1.7)); }
+      let t = RUSH, last = -1; while (t < HUSH - 0.05) { let i = Math.floor(rnd() * n); if (i === last) i = (i + 1) % n; last = i; const low = blows.length % 2; blows.push({ t, i, ox: s.W * (1.05 + rnd() * 0.2), oy: b.y + (low ? 1 : -0.72) * s.H * (0.16 + rnd() * 0.34), ex: (rnd() - 0.5) * b.em * 0.3, ey: (rnd() - 0.5) * b.em * 0.5, say: rnd() }); t += lerp(0.16, 0.12, seg(t, RUSH, RUSH + 1.7)); }
       bend = s.name.word.map(() => ({ a: 0, b: 0, r: 0, x: 0, y: 0, sx: 1, va: 0, vb: 0, vr: 0, vx: 0, vy: 0, sa: 0, sb: 0, sr: 0 }));
       for (const l of s.name.word) l.o = 0;
     },
@@ -89,7 +89,7 @@ export default (): Scene => {
         // Every blow leaves the letter a little more crooked than it was.
         k.sa = clamp(k.sa + (rnd() - 0.42) * 0.34 * hard * -up, -0.62, 0.62); k.sb = clamp(k.sb + (rnd() - 0.5) * 0.24 * hard, -0.34, 0.34); k.sr = clamp(k.sr + (rnd() - 0.5) * 0.3 * hard, -0.42, 0.42);
         k.va += up * (rnd() - 0.2) * 16 * hard; k.vb += (rnd() - 0.5) * 10; k.vx -= 520 * hard; k.vy += up * 300 * hard; k.vr += (rnd() - 0.5) * 12;
-        if (shot % 2) { const an = rnd() * 6.283; cries.push({ t: b.t, x: mid.x + Math.cos(an) * Math.min(s.W * 0.4, s.H * 0.62) * (0.6 + rnd() * 0.45), y: mid.y + Math.sin(an) * s.H * (0.2 + rnd() * 0.13), r: (rnd() - 0.5) * 0.5, s: em * (0.3 + rnd() * 0.26) * (1 + seg(b.t, RUSH, HUSH) * 0.35), roman: shot % 4 === 1 }); }
+        if (shot % 4 === 1) { const an = rnd() * 6.283; cries.push({ t: b.t, x: mid.x + Math.cos(an) * Math.min(s.W * 0.4, s.H * 0.62) * (0.6 + rnd() * 0.45), y: mid.y + Math.sin(an) * s.H * (0.2 + rnd() * 0.13), r: (rnd() - 0.5) * 0.5, s: em * (0.3 + rnd() * 0.26) * (1 + seg(b.t, RUSH, HUSH) * 0.35), roman: shot % 8 === 1 }); }
       }
       if (t > LAST + 0.05 && !flown) { flown = true; // They are caught in mid air when time stops: aim for a scatter that fills the frame.
         bend.forEach((k, i) => { const c = s.at(word[i]), T = STOP - LAST - 0.05, tx = s.W * [0.13, 0.35, 0.5, 0.68, 0.88][i % 5], ty = s.H * [0.47, 0.27, 0.56, 0.3, 0.5][i % 5]; k.vx = (tx - c.x - k.x) / T; k.vy = (ty - c.y - k.y) / T - 450 * T; k.vr = (i % 2 ? 1 : -1) * (1.6 + rnd() * 2.4); }); }
@@ -98,7 +98,7 @@ export default (): Scene => {
         for (const [p, v, to, stiff, damp] of [['a', 'va', k.sa, 900, 22], ['b', 'vb', k.sb, 900, 22], ['r', 'vr', k.sr, 700, 20], ['x', 'vx', 0, 900, 24], ['y', 'vy', 0, 900, 24]] as const) { k[v] += ((to - k[p]) * stiff - k[v] * damp) * dt; k[p] += k[v] * dt; }
       }
       const on = ease.io(seg(t, 0, 0.35)) * (1 - ease.io(seg(t, GO + 0.3, GO + 0.95))), rush = seg(t, RUSH - 0.15, RUSH + 0.2) * (1 - seg(t, HUSH, HUSH + 0.15)), hit = t > LAST + 0.05 ? Math.exp(-(t - LAST - 0.05) * 7) : 0, still = ease.out(seg(t, STOP, STOP + 0.16)) * (1 - ease.io(seg(t, GO, GO + 0.3)));
-      const shake = rush * 5 + hit * 26, frame = Math.floor(t * 12);
+      const shake = rush * 5 + hit * 26, frame = Math.floor(t * 8);
       s.compose(stopped ? 0 : dt, { letters: true, field: !stopped });
       s.fill(ink, stopped ? STOP : t, { at: [mid.x, mid.y], jolt: [Math.sin(t * 83) * shake, Math.cos(t * 71) * shake * 0.8], on, tilt: 0.05 * ease.out(seg(t, 0.25, 1.6)) * (1 - seg(t, GO, GO + 0.3)) - 0.09 * hit, lines: lerp(0.16, 0.6, rush) * (1 - 0.5 * still) + hit * 0.35, beat: stopped ? 99 : t < RUSH || t > HUSH ? Math.floor(t * 5) : frame, neg: t > LAST + 0.05 && t < LAST + 0.15 ? 1 : 0, still, press: 0.03 * seg(t, 0.3, RUSH) + 0.05 * rush + hit * 0.08 });
 
@@ -112,6 +112,11 @@ export default (): Scene => {
       });
       g.globalAlpha = 1;
 
+      // The flurry: many more arms than there are blows, but behind the letters and dim, so it looks fast without flickering.
+      const wild = seg(t, RUSH, RUSH + 0.7) * (1 - seg(t, HUSH - 0.1, HUSH + 0.05));
+      if (wild > 0) for (let q = 0; q < 7; q++) { const c0 = (t - RUSH) / 0.21 + q / 7, k = Math.floor(c0), u = c0 - k, h = (z: number) => { const v = Math.sin((k * 7 + q) * 12.9898 + z * 78.233) * 43758.5453; return v - Math.floor(v); }; const tx = lerp(mid.x - s.box().w * 0.5, mid.x + s.box().w * 0.55, h(1)), ty = mid.y + (h(2) - 0.5) * em * 1.7, ox = s.W * 1.12, oy = mid.y + (h(3) - 0.5) * s.H * 0.95, turn = Math.atan2(ty - oy, tx - ox), r = Math.sin(Math.min(1, u * 1.25) * 1.57), L = Math.hypot(tx - ox, ty - oy);
+        punch(g, ox + Math.cos(turn) * L * r, oy + Math.sin(turn) * L * r, turn, F * 0.86, 0.5 * wild * (1 - seg(u, 0.6, 1))); }
+
       // The letters, bent out of shape.
       word.forEach((l, i) => {
         const c = s.at(l), k = bend[i]; if (freed) return;
@@ -124,7 +129,7 @@ export default (): Scene => {
         const u = (t - b.t) / 0.19; if (u < 0 || u > 1) continue; const c = s.at(word[b.i]), tx = c.x + b.ex, ty = c.y + b.ey, turn = Math.atan2(ty - b.oy, tx - b.ox), reach = u < 0.22 ? ease.out(u / 0.22) : 1 - ease.in((u - 0.22) / 0.78) * 0.5, L = Math.hypot(tx - b.ox, ty - b.oy);
         for (let q = 2; q >= 0; q--) { const r = reach - q * 0.09 * (u < 0.5 ? 1 : 0.3); punch(g, b.ox + Math.cos(turn) * L * r + Math.cos(turn) * F * 0.4, b.oy + Math.sin(turn) * L * r + Math.sin(turn) * F * 0.4, turn, F, (q ? 0.2 : 0.96) * (1 - seg(u, 0.55, 1))); }
         // Where it lands: a ragged star.
-        if (u > 0.15 && u < 0.7) { g.save(); g.translate(tx, ty); g.rotate(b.say * 6); g.globalAlpha = 1 - seg(u, 0.4, 0.7); g.fillStyle = '#fff6c4'; g.strokeStyle = '#160433'; g.lineWidth = 3; g.beginPath(); for (let q = 0; q < 18; q++) { const r = em * (q % 2 ? 0.13 : 0.26 + 0.2 * Math.abs(Math.sin(q * 7 + b.say * 40))) * (0.6 + u); g.lineTo(Math.cos((q / 18) * 6.283) * r, Math.sin((q / 18) * 6.283) * r); } g.closePath(); g.stroke(); g.fill(); g.restore(); }
+        if (u > 0.15 && u < 0.7) { g.save(); g.translate(tx, ty); g.rotate(b.say * 6); g.globalAlpha = 1 - seg(u, 0.4, 0.7); g.fillStyle = '#ffc93d'; g.strokeStyle = '#160433'; g.lineWidth = 3; g.beginPath(); for (let q = 0; q < 18; q++) { const r = em * 0.8 * (q % 2 ? 0.13 : 0.26 + 0.2 * Math.abs(Math.sin(q * 7 + b.say * 40))) * (0.6 + u); g.lineTo(Math.cos((q / 18) * 6.283) * r, Math.sin((q / 18) * 6.283) * r); } g.closePath(); g.stroke(); g.fill(); g.restore(); }
       }
       // TA TA TA, in both alphabets.
       for (const c of cries) {

@@ -245,7 +245,8 @@ def anime():
         m.add('hpunch_%d' % (i % 4 + 1), at=at, db=1 + rng.uniform(-1.5, .5), semis=rng.uniform(-2, 1) + 3 * k, pan=rng.uniform(-.5, .5)).add('pbody_%d' % (i % 3 + 1), at=at, db=-3, semis=rng.uniform(-3, 0), pan=rng.uniform(-.4, .4), cut=(0, .22))
         if i % 3 == 0: m.add('cloth_%d' % (i % 3 + 1), at=at - .03, db=-14, semis=5)
         if i % 5 == 0: m.add('bdeep', at=at, db=-5)
-        t += .15 + (.062 - .15) * min(1, k * 1.6); i += 1
+        t += .16 + (.12 - .16) * min(1, (t - rush) / 1.7); i += 1
+    for i in range(44): m.add('hpunch_%d' % (i % 4 + 1), at=rush + .3 + i * .058, db=-13 + rng.uniform(-3, 1), semis=rng.uniform(1, 6), pan=rng.uniform(-.9, .9), hp=300)
     m.curve([[0, 0], [4.86, 0], [4.98, -20], [5.2, -60], [5.21, 0]])
     m.add('breath', at=5.45, db=-9).add('crit', at=last, db=6, wet=.35).add('boom', at=last, db=-1, wet=.25).add('bdeep', at=last, db=3).add('slam', at=last, db=2, semis=-4)
     # Time stops: everything drops in pitch, then only a clock.
@@ -289,8 +290,8 @@ def ace():
     m.add('card_3', at=3.78, db=-3, semis=-3).add('ktick_1', at=3.95, db=-8)
     t0 = 4.35
     for i, s in enumerate((0, 4, 7, 12)): m.add(pluck(587.33 * 2 ** (s / 12), 1.0, .8), start=t0 - .2 + i * .07, db=-13, wet=.3)
-    for i in range(15):
-        t = t0 + i * .17; m.add('flick', at=t + .02, db=-14, cut=(.2, .5), semis=i % 5, pan=(-.4, .4)[i % 2])
+    for i in range(8):
+        t = t0 + i * .35; m.add('flick', at=t + .02, db=-14, cut=(.2, .5), semis=i % 5, pan=(-.4, .4)[i % 2])
         for b in range(3): m.add('card_%d' % ((i + b) % 3 + 1), at=t + .42 + b * .36 * (1 - .12 * b), db=-6 - b * 3, semis=(i * 5) % 7 - b, pan=(-1, 1)[i % 2] * -.25 * (b + 1))
         m.add(pluck(587.33 * 2 ** ((0, 4, 7, 12, 7, 4)[i % 6] / 12), .4, .6), start=t, db=-21, wet=.3)
     m.add(air(.8, 200, 2400, .3), start=7.3, db=-4, pan=-.3).add('chips', at=7.62, db=-9)
