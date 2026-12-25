@@ -1,7 +1,7 @@
 # Eight more words - 2026-12-25
 
 Branch `c-/upbeat-bhaskara-09672b`, **not merged**; emirceylan.com is unchanged.
-Preview: PREVIEW_URL (needs your Vercel login)
+Preview: https://emir-ceylan-website-8y2tkocg8-emirceylan356s-projects.vercel.app (needs your Vercel login)
 
 | Word | What happens | Length | File in `src/scripts/words/scenes/` |
 |---|---|---|---|
@@ -24,7 +24,7 @@ Preview: PREVIEW_URL (needs your Vercel login)
 
 **Checked on the production build:** each new word spelled by real dragging at 1440 (mouse) and 390 (touch), and typed; five of
 the old words again; types, links, privacy, CSP; axe on / at 390 and 1280; all 11 ways of leaving a scene. About 60 frames a second on the
-Intel graphics chip (seven of the eight; ELMA to CİN also at 2560 x 1440 on the NVIDIA one). Flashes: at most three a second, the
+Intel graphics chip at 1440 for all eight; at 2560 x 1440 only on the NVIDIA one, without AI. Flashes: at most three a second, the
 safety limit, for every new word at 1440 and phone size; the busiest ones also at 768 and 1100 (`scripts/words-flash.mjs`).
 **Not checked:** a real phone, Safari and Firefox with the new words. **I cannot hear:** timing and loudness are measured, so please listen.
 **Seen once, not explained:** early in testing, two phone runs logged a graphics warning from the background field. Both words still
