@@ -161,6 +161,49 @@ def alien():
     m.add(hum(.75, (180, 420, 2100), .02, 9), start=leave - .3, db=-11, pan=.5, wet=.45).add('pass', at=leave + .15, db=-3, semis=4, pan=.5, wet=.3)
     m.save('alien', room=2.2)
 
+def mine():
+    m = Mix(6.2); boom = 2.3
+    beep = lambda d: tone(1960, d, lambda t: np.clip(t * 400, 0, 1) * np.clip((d - t) * 120, 0, 1), ((1, .6), (2, .16), (3, .1)))
+    for t in (.55, 1.15, 1.6): m.add(beep(.11), start=t, db=-13, wet=.12)
+    m.add('latch', at=1.95, db=-3)
+    # Nothing at all for a third of a second, then all of it.
+    m.add('boom', at=boom, db=5, wet=.2).add('bdeep', at=boom, db=6).add('bwide', at=boom + .02, db=2, wet=.25).add('slam', at=boom, db=0, semis=-5)
+    m.add('bfar', at=boom + .35, db=-3, wet=.4).add('fire', start=boom + .1, cut=(0, 3.6), db=-7, fin=.1, fout=1.6)
+    for i in range(16): m.add(('rock', 'glass%d' % (i % 3 + 1), 'cubes_%d' % (i % 3 + 1), 'tin')[i % 4], at=boom + .55 + i * .11 + rng.random() * .1, db=-15 - i * .5, semis=rng.uniform(-6, 2), pan=rng.uniform(-.9, .9), wet=.3)
+    ring = tone(3520, 2.6, lambda t: np.clip(t * 3, 0, 1) * np.exp(-t * 1.6), ((1, .5),)); m.add(ring, start=boom + .4, db=-34)
+    m.save('mine', room=2.6)
+
+def rain():
+    m = Mix(10.3); flash, thunder = 3.1, 3.95
+    m.add('windw', start=0, cut=(0, 6), db=-7, fin=1, fout=2).add('rains', start=.4, cut=(0, 9), db=-5, fin=1.6, fout=1.6).add('rainw', start=.9, cut=(0, 8.6), db=-3, fin=1.6, fout=1.8)
+    for i in range(14): m.add('drop_%d' % (i % 4 + 1), at=.35 + i * .17 + rng.random() * .1, db=-17 + i * .3, semis=rng.uniform(-3, 6), pan=rng.uniform(-.9, .9), wet=.2)
+    m.add('thcrack', at=thunder, db=4, pan=.35, wet=.35).add('throll', at=thunder + .15, db=3, wet=.35).add('bdeep', at=thunder, db=-2)
+    for i in range(4):
+        t = thunder + .15 + i * .42 + .5
+        m.add('splash_%d' % (i + 1), at=t, db=-1, semis=-4 + i, pan=(i - 1.5) * .3, wet=.2).add('plunge_%d' % (i + 1), at=t, db=-4, semis=-9)
+    m.add('under', start=4.6, cut=(0, 4.4), db=-8, fin=1, fout=1.2)
+    m.add(air(1.9, 180, 900, .9), start=8.0, db=-5).add('plunge_2', at=9.2, db=-4, semis=-7).add('plunge_4', at=9.45, db=-6, semis=-3)
+    m.save('rain', room=2.8)
+
+def cinema():
+    m = Mix(9.9); jam, end = 7.35, 9.0
+    # The projector: a shutter 24 times a second over a small motor, which winds down when the film sticks.
+    t = .35; rate = 24.0
+    n = 0
+    while t < end:
+        k = 1 if t < jam else max(0, 1 - (t - jam) / (end - jam)); m.add('ktick_%d' % (n % 3 + 1), at=t, db=-19 + rng.uniform(-2, 1) - (1 - k) * 9, semis=rng.uniform(-1, 1) - (1 - k) * 8, pan=.15)
+        n += 1; t += 1 / (12 * (.28 + .72 * k))
+    m.add(hum(jam + 1.4, (82, 100, 100, 100, 100, 58), .01, 12), start=.25, db=-24)
+    m.add(air(.7, 120, 500, .5), start=0, db=-8)
+    for t0 in (.9, 1.65, 2.4): m.add(tone(1000, .085, lambda t: np.clip(t * 500, 0, 1) * np.clip((.085 - t) * 200, 0, 1), ((1, .5),)), start=t0, db=-17)
+    # One low chord under the credits, swelling into the jam.
+    for hz, p in ((65.4, 0), (98, -.4), (130.8, .4), (155.6, -.2), (196, .2), (311.1, 0)): m.add(tone(hz, 4.1, lambda t: np.clip(t / .5, 0, 1) * np.exp(-np.clip(t - 1.2, 0, 9) * .55) * np.clip((4.1 - t) * 6, 0, 1), ((1, .5), (2, .18), (3, .07))), start=3.4, db=-15, pan=p, wet=.5)
+    m.add('bdeep', at=3.45, db=-2, wet=.4)
+    for i in range(6): m.add('drop_%d' % (i % 4 + 1), at=5.75 + i * .13, db=-17, semis=-5 + i * 2, pan=(i - 2.5) * .25)
+    m.add('latch', at=jam, db=0).add('creak', start=jam + .05, db=-12, semis=3).add('sizzle', start=jam + .3, cut=(0, 1.5), db=-1, fin=.1, fout=.5).add('fire', start=jam + .4, cut=(0, 1.3), db=-11, fin=.2, fout=.5)
+    for i in range(5): m.add('page_%d' % (i % 3 + 1), at=end + .02 + i * .1, db=-9 - i, semis=5, pan=.3)
+    m.save('cinema', room=1.8)
+
 def small():
     Mix(.4).add('key_2', at=.03, db=0, cut=(0, .4), lp=6500).add('bdeep', at=.035, db=-12).save('set', room=.2, lufs=-20, kbps=64)
     Mix(.12).add('ktick_2', at=.02, db=0).save('tick', room=.1, lufs=-26, kbps=64)

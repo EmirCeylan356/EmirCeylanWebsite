@@ -153,8 +153,8 @@ export class Stage {
   /** Where a letter's centre is on the screen right now. */
   at(l: Letter) { const o = this.name.hero.getBoundingClientRect(); return { x: o.left + l.hx + l.dx, y: o.top + l.hy + l.dy }; }
   /** Draw a letter of the name on the 2D canvas, for scenes that put something in front of it. */
-  letter(l: Letter, x: number, y: number, size = 1, turn = 0) {
-    const k = this.glyphs.get(l)!, g = this.g;
+  letter(l: Letter, x: number, y: number, size = 1, turn = 0, g = this.g) {
+    const k = this.glyphs.get(l)!;
     g.save(); g.translate(x, y); g.rotate(turn); g.drawImage(k.cv, (-k.w * size) / 2, (-k.h * size) / 2, k.w * size, k.h * size); g.restore();
   }
   /** The word's box on the screen: centre, size, the line it stands on. */
