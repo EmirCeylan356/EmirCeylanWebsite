@@ -1,3 +1,41 @@
+# Spell a word with the name - 2026-12-25
+
+Branch `c-/upbeat-bhaskara-09672b`, **not merged**; emirceylan.com is unchanged.
+Preview: PREVIEW_URL (needs your Vercel login)
+
+Knock the letters down, put some back on the shelf so they spell a word, let go. After one second it plays.
+On a computer you can also just type the word.
+
+| Word | What happens | Length | File in `src/scripts/words/scenes/` |
+|---|---|---|---|
+| **AIM** | A rifle scope finds the word, settles mid-screen, fires. The page is glass and falls out of its frame. | 6 s | `aim.ts` |
+| **ICE** | Frost grows in from the edges, three cracks, the ice drops off the page. | 7 s | `ice.ts` |
+| **EMAIL** | The letters jump into an envelope, it is sealed "EC", loops down the page and lands on "Email me". | 5 s | `email.ts` |
+| **CLEAR** | The screen fogs up, a squeegee wipes it, every letter it passes goes home. | 3 s | `clear.ts` |
+| **ALIEN** | A saucer beams the word up. The pilot turns green and spits the letters out again. | 9 s | `alien.ts` |
+| **MINE** | The dot of the İ blinks and beeps three times. Then everything is somewhere else. | 6 s | `mine.ts` |
+| **RAIN** | Clouds, one lightning flash, thunder; the letters slip off and float in rising water. | 10 s | `rain.ts` |
+| **CINEMA** | 3-2-1, "Directed by Emir Ceylan", "Starring C İ N E M A as themselves", and the film burns through. | 10 s | `cinema.ts` |
+
+**Decisions I made for you**
+- EMAIL does not open the visitor's mail program by itself; it lands on the button, lights it and selects it. To change
+  that, add `cta!.click();` after `cta!.focus(...)` in `email.ts`.
+- Sound is on, but only plays once a word is made. "Sound on/off" is under the word list and is remembered.
+- Top left, once a letter is loose: "Spell something 0/8" with blanks, so visitors know how many words exist and how
+  long they are. Found words are kept in the visitor's own browser.
+- Esc, scrolling away or changing tab ends a scene early. Visitors who ask their device for less motion get none of this.
+- To drop one word, delete its file in `scenes/` and its name in `src/scripts/words/shelf.ts`.
+
+**Checked on the production build:** all eight words spelled by real dragging at 1440 (mouse) and 390 (touch), some also at
+768, 1099, 1100 and 2000; types, links, privacy, CSP; axe on / at 390 and 1280; Esc, scrolling, resizing, leaving the page,
+mute, "Put it back", reduced motion, no JavaScript. On the Intel graphics chip every scene runs at 58 to 60 frames a second.
+Never more than two brightness jumps a second (the safety limit is three). Firefox plays them; Safari's engine draws them.
+**Not checked:** a real phone, and sound in Safari. **I cannot hear:** I checked timing and loudness by measurement, so
+please listen to each one.
+**Good to know:** on a phone held sideways the letters land below the screen, so you have to scroll to reach them.
+
+---
+
 # Hero lag and the boxes behind text - 2026-12-25
 
 **Live on emirceylan.com** (merged to main with everything below).

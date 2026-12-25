@@ -1,3 +1,11 @@
+# WORKLOG - hero words, 2026-12-25 (branch c-/upbeat-bhaskara-09672b)
+
+- `src/scripts/hero-letters.ts` moves the letters and decides when a word is made; `words/shelf.ts` is the pure logic (tested by `scripts/shelf-test.mjs`).
+- `words/stage.ts` paints the live page into a texture so scenes can bend or break it; each scene is one file in `words/scenes/`, loaded only when its word is made.
+- Sounds: `python scripts/word-sounds/mix.py <stems folder> [word]`; `stems.json` lists the source sounds (earshot).
+- Tests: `scripts/words-drag.mjs` (real dragging), `words-exits.mjs`, `words-speed.mjs`; `film-word.mjs` makes a contact sheet of a scene.
+- Run at most three drag tests at once: more restarts Chrome's graphics process and logs false warnings.
+
 # WORKLOG — ASCII fluid overnight, 2026-12-12 (branch redesign/ascii-fluid)
 
 - Answers: cursor + slow wander; polish 404, Uses, hero, footer, motion; header as is; push only.
