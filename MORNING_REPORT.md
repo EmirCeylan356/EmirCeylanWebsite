@@ -1,3 +1,19 @@
+# Hero lag and the boxes behind text - 2026-12-25
+
+**Live on emirceylan.com** (merged to main with everything below).
+
+| What | Where |
+|---|---|
+| **Lag fixed.** The red character field was the cause, not the letters: it stamped up to 22,000 characters one by one every frame. The graphics card now draws them in one pass. With every letter loose at your video's size on the Intel graphics chip: 23 frames a second before, 59 after. | all pages |
+| **No more black boxes.** The field runs on under the words. Behind big white titles it is at full strength; behind smaller, grey or red text it is dimmed just enough to keep the text readable, with a soft edge. | all pages |
+| Title letters turn a brighter red under the mouse, so they stay readable on the field. | all section titles |
+
+**Checked on the production build:** types, links, privacy, CSP; text contrast on /, /hobbies/ and /uses/; axe on / and
+/hobbies/ at 390 and 1280; throwing and resetting letters; losing and regaining the graphics card; reduced motion; no JavaScript.
+**Not checked:** a real phone, Safari, Firefox.
+
+---
+
 # Wide screens - 2026-12-25
 
 Branch `c-/determined-chaplygin-f98590`, **not merged**; emirceylan.com is unchanged.
