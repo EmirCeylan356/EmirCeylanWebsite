@@ -1,6 +1,6 @@
 # Eight more words - 2026-12-25
 
-Branch `c-/upbeat-bhaskara-09672b`, **not merged**; emirceylan.com is unchanged.
+**Live on emirceylan.com** (all sixteen words, merged to main).
 Preview: https://emir-ceylan-website-mg0nudemy-emirceylan356s-projects.vercel.app (needs your Vercel login)
 
 | Word | What happens | Length | File in `src/scripts/words/scenes/` |
@@ -30,14 +30,14 @@ second on the Intel graphics chip at 1440 for all eight new words; at 2560 x 144
 three a second, the safety limit, for every new word at 1440 and phone size; the busiest ones also at 768 and 1100 (`scripts/words-flash.mjs`).
 **Not checked:** a real phone, Safari and Firefox with the new words. **I cannot hear:** loudness is measured, and the
 sounds are placed at the times the scenes use, but nobody has listened yet. Please do.
-**Seen once, not explained:** early in testing, two phone runs logged a graphics warning from the background field. Both words still
-played to the end, and it did not come back in later runs.
+**Graphics warning, explained:** if the window changed size in the first second, before the background had started, it tried to
+draw too early and logged errors, then started normally. Fixed in `ascii-fluid.ts` (one line).
 
 ---
 
 # Spell a word with the name - 2026-12-25
 
-Branch `c-/upbeat-bhaskara-09672b`, **not merged**; emirceylan.com is unchanged.
+**Live on emirceylan.com** (all sixteen words, merged to main).
 Preview: https://emir-ceylan-website-3mu147hdc-emirceylan356s-projects.vercel.app (needs your Vercel login)
 
 Knock the letters down, put some back on the shelf so they spell a word, let go. After one second it plays.

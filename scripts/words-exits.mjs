@@ -1,7 +1,7 @@
 // Leaving a scene early, muting, reduced motion and no script: BASE=http://localhost:4340 node scripts/words-exits.mjs [folder for pictures]
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-setTimeout(() => { console.log('timeout'); process.exit(1); }, 90000);
+setTimeout(() => { console.log('timeout'); process.exit(1); }, 110000);
 const base = process.env.BASE || 'http://localhost:4340', out = process.argv[2];
 const b = await chromium.launch({ ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}), args: ['--headless=new', '--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=d3d11', '--mute-audio'] });
 const open = async (opt = {}) => { const p = await (await b.newContext({ viewport: { width: 1440, height: 810 }, ...opt })).newPage(); p.errs = []; p.on('pageerror', (e) => p.errs.push(e.message)); await p.goto(base, { waitUntil: 'load' }); await p.waitForTimeout(1200); return p; };

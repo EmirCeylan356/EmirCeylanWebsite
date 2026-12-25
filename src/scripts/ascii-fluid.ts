@@ -332,6 +332,7 @@ export function initAsciiFluid() {
 
   let lastW = 0;
   function refit() {
+    if (!lastW) return; // a resize before start(): nothing is on the card yet, and start() sizes it
     // Ignore height-only changes from a phone's URL bar showing or hiding; the
     // canvas is 100lvh tall so it already covers the larger viewport.
     if (cv!.clientWidth === lastW && fitted) return;
