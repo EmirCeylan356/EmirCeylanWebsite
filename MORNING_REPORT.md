@@ -1,6 +1,6 @@
 # Three more words and the letter fixes - 2026-12-25 (evening)
 
-**On the branch only, nothing of this is live yet.** Preview: https://emir-ceylan-website-64fg1uc73-emirceylan356s-projects.vercel.app (needs your Vercel login)
+**On the branch only, nothing of this is live yet.** Preview: https://emir-ceylan-website-hrnkhhxxw-emirceylan356s-projects.vercel.app (needs your Vercel login)
 
 | Word | What happens | Length | File in `src/scripts/words/scenes/` |
 |---|---|---|---|
