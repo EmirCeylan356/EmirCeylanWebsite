@@ -250,6 +250,7 @@ export function initHeroLetters() {
     const cap = (v: number) => Math.max(-2600, Math.min(2600, v));
     fall(l, cap(l.vx), cap(l.vy)); check();
   };
+  hero.addEventListener('pointerup', () => sound.wake()); // iOS only starts sound when the finger lifts
   hero.addEventListener('pointerup', drop);
   hero.addEventListener('pointercancel', drop);
   reset.addEventListener('click', () => { if (!playing) allHome(); });

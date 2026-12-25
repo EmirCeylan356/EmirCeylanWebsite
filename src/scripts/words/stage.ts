@@ -176,7 +176,7 @@ export class Stage {
   /** Rebuild the page texture. `field` false keeps the character field frozen; `letters` false leaves the name out. */
   compose(dt: number, opt: { field?: boolean; letters?: boolean; blur?: boolean } = {}) {
     const gl = this.gl;
-    if (this.field) {
+    if (this.field && !this.field.getContext('webgl')?.isContextLost()) { // lost: keep the last picture of it
       if (!this.held) { this.held = true; this.stir({ lend: true, step: 0 }); this.upload(this.tex.field, this.field); }
       else if (opt.field !== false && this.ticks++ % 2 === 0) { this.stir({ step: Math.min(1 / 30, dt * 2) }); this.upload(this.tex.field, this.field); }
     }

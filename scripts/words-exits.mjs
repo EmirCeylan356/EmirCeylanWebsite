@@ -15,6 +15,27 @@ const cases = {
   async mute() { const p = await open(); await p.keyboard.type('AIM'); await stage(p, 'attached'); await stage(p, 'detached'); const m = p.locator('.word-bar button').first(); await m.click(); const txt = await m.innerText(); await p.reload(); await p.waitForTimeout(1200); assert.match(txt, /off/i); assert.match(await p.locator('.word-bar button').first().textContent(), /off/i); assert.match(await p.locator('.word-bar').textContent(), /1\/8/); return p; },
   async 'put it back'() { const p = await open(); await p.keyboard.type('AIM'); await stage(p, 'attached'); await stage(p, 'detached'); await p.getByText('Put it back').click(); await p.waitForTimeout(1800); assert.equal(await p.locator('.ch.is-loose').count(), 0); if (out) await p.screenshot({ path: `${out}/home.png` }); return p; },
   async 'reduced motion'() { const p = await open({ reducedMotion: 'reduce' }); await p.keyboard.type('MINE'); await p.waitForTimeout(2500); assert.equal(await p.locator('.word-stage').count(), 0); assert.equal(await p.locator('.word-bar').isVisible(), false); return p; },
+  async 'graphics restart'() {
+    const p = await open(), warn = []; p.on('console', (m) => { if (/INVALID_OPERATION/.test(m.text())) warn.push(m.text()); });
+    const cut = (ms) => p.evaluate(async (ms) => { const c = document.getElementById('ascii-fluid'); const x = (window.__x ??= c.getContext('webgl').getExtension('WEBGL_lose_context')); x.loseContext(); await new Promise((r) => setTimeout(r, ms)); x.restoreContext(); }, ms);
+    const alive = () => p.evaluate(async () => { const c = document.getElementById('ascii-fluid'), shot = () => new Promise((r) => requestAnimationFrame(() => { const k = document.createElement('canvas'); k.width = 300; k.height = 160; const g = k.getContext('2d'); g.drawImage(c, 0, 0, 300, 160); r([...g.getImageData(0, 0, 300, 160).data].reduce((a, b, i) => (a * 31 + b * (i % 7 + 1)) % 1e9, 0)); })); const a = await shot(); await new Promise((r) => setTimeout(r, 500)); return a !== await shot(); });
+    await p.keyboard.type('AIM'); await stage(p, 'attached'); await p.waitForTimeout(900); await cut(300); await stage(p, 'detached'); await p.waitForTimeout(400); assert(await alive(), 'field moves after a restart during a scene');
+    await cut(300); await p.waitForTimeout(500); assert(await alive(), 'field moves after a restart'); assert.deepEqual(warn, []); return p;
+  },
+  async 'sound on touch'() {
+    const c = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }), p = await c.newPage(); p.errs = [];
+    // Like iOS: a press is not enough, only a lift may start sound.
+    await p.addInitScript(() => { const A = window.AudioContext; let up = false; addEventListener('pointerup', () => { up = true; setTimeout(() => (up = false), 0); }, true); window.AudioContext = class extends A { constructor() { super(); window.__a = this; void super.suspend(); } resume() { return up ? super.resume() : Promise.reject(new Error('needs a lift')); } }; });
+    await p.goto(base, { waitUntil: 'load' }); await p.waitForTimeout(1200);
+    const r = await p.evaluate(() => { const q = document.querySelectorAll('.hero-name .ch')[1].getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2]; });
+    await p.touchscreen.tap(...r); await p.waitForFunction(() => window.__a?.state === 'running', null, { timeout: 5000 }); return p;
+  },
+  async 'bar with a letter loose'() {
+    const p = await open({ viewport: { width: 390, height: 844 } }); await p.evaluate(() => document.dispatchEvent(new Event('site:drop'))); await p.waitForTimeout(1500);
+    assert(await p.locator('.word-bar').isVisible()); await p.addScriptTag({ path: 'node_modules/axe-core/axe.min.js' });
+    assert.deepEqual(await p.evaluate(async () => (await axe.run()).violations.map((v) => v.id)), []);
+    assert(await p.evaluate(() => [...document.querySelectorAll('.word-bar *')].every((e) => parseFloat(getComputedStyle(e).fontSize) >= 13))); return p;
+  },
   async 'no script'() { const p = await open({ javaScriptEnabled: false }); assert.equal(await p.locator('.word-bar').isVisible(), false); assert.match(await p.locator('h1').innerText(), /EM/); return p; },
 };
 let bad = 0;

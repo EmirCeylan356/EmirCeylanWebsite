@@ -23,14 +23,17 @@ On a computer you can also just type the word.
 - Sound is on, but only plays once a word is made. "Sound on/off" is under the word list and is remembered.
 - Top left, once a letter is loose: "Spell something 0/8" with blanks, so visitors know how many words exist and how
   long they are. Found words are kept in the visitor's own browser.
+- Typing a word on the keyboard spells it too. To remove that, delete the `keydown` listener in `src/scripts/hero-letters.ts`.
 - Esc, scrolling away or changing tab ends a scene early. Visitors who ask their device for less motion get none of this.
 - To drop one word, delete its file in `scenes/` and its name in `src/scripts/words/shelf.ts`.
 
 **Checked on the production build:** all eight words spelled by real dragging at 1440 (mouse) and 390 (touch), some also at
 768, 1099, 1100 and 2000; types, links, privacy, CSP; axe on / at 390 and 1280; Esc, scrolling, resizing, leaving the page,
-mute, "Put it back", reduced motion, no JavaScript. On the Intel graphics chip every scene runs at 58 to 60 frames a second.
-Never more than two brightness jumps a second (the safety limit is three). Firefox plays them; Safari's engine draws them.
-**Not checked:** a real phone, and sound in Safari. **I cannot hear:** I checked timing and loudness by measurement, so
+mute, "Put it back", reduced motion, no JavaScript, a graphics card restart. On the Intel graphics chip the scenes run at 57 to 60
+frames a second at 1440 and phone size; at 2560 x 1440 the explosion drops to 50. Brightness measured in MINE, RAIN and
+CINEMA (the ones that flash): never more than two jumps a second, and the safety limit is three. Firefox plays them; Safari's engine draws them.
+**Not checked:** a real phone, and sound in Safari. The iPhone rule that sound may only start when the finger lifts was
+imitated in Chrome, and passes. **I cannot hear:** I checked timing and loudness by measurement, so
 please listen to each one.
 **Good to know:** on a phone held sideways the letters land below the screen, so you have to scroll to reach them.
 

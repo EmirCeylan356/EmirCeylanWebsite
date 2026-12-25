@@ -309,7 +309,9 @@ export function initAsciiFluid() {
     }
   }
 
+  let lost = false; // between losing the graphics context and setting it up again
   function draw() {
+    if (lost || gl!.isContextLost()) return;
     const cols = Math.ceil(Wc / cell), rows = Math.ceil(Hc / cell);
     buildLimits(cols, rows);
     for (let k = 0; k < d.length; k++) dye[k] = d[k] >= 1 ? 255 : d[k] * 255;
@@ -358,8 +360,8 @@ export function initAsciiFluid() {
 
   const start = () => {
     if (!setup()) { cv.remove(); return; }
-    cv.addEventListener('webglcontextlost', (e) => e.preventDefault());
-    cv.addEventListener('webglcontextrestored', () => { if (setup()) { toCard(); draw(); } });
+    cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; });
+    cv.addEventListener('webglcontextrestored', () => { if (setup()) { lost = false; toCard(); draw(); } });
     fit(); lastW = Wc; collectText();
     if (reduced) { settle(4); holdStill(); return; }
 
