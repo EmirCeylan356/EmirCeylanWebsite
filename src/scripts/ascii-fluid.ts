@@ -413,8 +413,21 @@ export function initAsciiFluid() {
       }
     };
     raf = requestAnimationFrame(frame);
+    // The hero's word scenes (words/) take the field over for a few seconds: `step` advances and
+    // draws it once, so its pixels can be copied straight after, `splat` pushes it, `calm` empties it.
+    let lent = false;
+    cv.addEventListener('field', (e) => {
+      const f = (e as CustomEvent<{ lend?: boolean; step?: number; calm?: number; splat?: number[] }>).detail;
+      if (f.lend !== undefined && f.lend !== lent) {
+        lent = f.lend; cancelAnimationFrame(raf);
+        if (!lent && !stopped && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); }
+      }
+      if (f.calm !== undefined) for (let k = 0; k < d.length; k++) { d[k] *= f.calm; u[k] *= f.calm; v[k] *= f.calm; }
+      if (f.splat) { const [x, y, fx, fy, amt, r] = f.splat; splat(x / cw, y / cw, fx, fy, amt, r / cw); }
+      if (f.step !== undefined) { if (f.step && !stopped) { time += f.step; emit(time, f.step); simulate(f.step); } draw(); }
+    });
     document.addEventListener('visibilitychange', () => {
-      if (stopped) return;
+      if (stopped || lent) return;
       if (document.hidden) { cancelAnimationFrame(raf); }
       else { last = 0; raf = requestAnimationFrame(frame); }
     });

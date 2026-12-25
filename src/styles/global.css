@@ -601,3 +601,7 @@ html.js [data-reveal-stagger]:not(.is-in) > * { opacity: 0; transform: translate
   .sec-rows.is-cols > li { padding-block: var(--space-6) 0; border-top: 2px solid var(--text-primary); }
 }
 .sec-rows h3 { font-size: 1.5rem; line-height: 1.25; letter-spacing: -0.01em; margin-bottom: var(--space-2); }
+
+/* ── Word scenes (src/scripts/words/) ────────────────────────────── */
+.word-stage { position: fixed; left: 0; top: 0; z-index: 300; pointer-events: none; transition: opacity 240ms linear; }
+@media print { .word-stage, .word-bar { display: none !important; } }
