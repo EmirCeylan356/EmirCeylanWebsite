@@ -27,6 +27,8 @@ export interface Name {
 }
 
 const ARM_MS = 1000;
+/** The same angle between -180 and 180, so a letter turns upright the short way. */
+const upright = (r: number) => ((((r + 180) % 360) + 360) % 360) - 180;
 
 export function initHeroLetters() {
   const hero = document.querySelector<HTMLElement>('.hero-section');
@@ -91,7 +93,7 @@ export function initHeroLetters() {
     ghost.dataset.ch = l.ch; ghost.style.width = `${l.w}px`;
     ghost.style.transform = `translate(${(l.x - l.w / 2).toFixed(1)}px, ${(rows[i].y - em * 0.44).toFixed(1)}px)`;
   }
-  function home(l: Letter) { if (l.row >= 0 && !l.home) off(l); l.mode = 'home'; l.home = true; l.s = l.o = 1; }
+  function home(l: Letter) { if (l.row >= 0 && !l.home) off(l); l.mode = 'home'; l.home = true; l.s = l.o = 1; l.r = upright(l.r); kick(); }
   function allHome() {
     for (const r of rows) r.type = [];
     for (const l of letters) { home(l); l.tx = l.ty = 0; l.row = rows.findIndex((r) => Math.abs(r.y - l.hy) < em * 0.3); rows[l.row]?.type.push(l); }
@@ -206,7 +208,7 @@ export function initHeroLetters() {
     e.preventDefault(); disarm(); measure(); sound.wake();
     wasHome = l.mode === 'home' && letters.every((k) => k.mode === 'home');
     if (l.row >= 0) off(l);
-    held = l; gone = 0; l.mode = 'held'; l.vx = l.vy = 0; l.r = ((((l.r + 180) % 360) + 360) % 360) - 180;
+    held = l; gone = 0; l.mode = 'held'; l.vx = l.vy = 0; l.r = upright(l.r);
     lx = e.clientX; ly = e.clientY; lt = e.timeStamp;
     l.el.setPointerCapture(e.pointerId); l.el.classList.add('is-held'); hero.classList.add('is-setting'); kick();
   });
@@ -267,7 +269,7 @@ export function initHeroLetters() {
     for (const l of pick) if (l.row >= 0) off(l);
     const total = pick.reduce((s, l) => s + l.w, 0);
     let x = (W - total) / 2;
-    for (const l of pick) { l.at = x + l.w / 2; x += l.w; l.row = i; l.mode = 'shelf'; l.vx = l.vy = l.vr = 0; l.r = ((((l.r + 180) % 360) + 360) % 360) - 180; }
+    for (const l of pick) { l.at = x + l.w / 2; x += l.w; l.row = i; l.mode = 'shelf'; l.vx = l.vy = l.vr = 0; l.r = upright(l.r); }
     rows[i].type = pick; solve(i); loosen(); sound.play('set', 0.8); check(); kick();
   }
   document.addEventListener('keydown', (e) => {

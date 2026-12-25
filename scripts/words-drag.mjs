@@ -41,7 +41,7 @@ await Promise.all(sizes.map(async (size) => {
     await page.locator('.word-stage').first().waitFor({ state: 'detached', timeout: 20000 }).catch(() => log.push('scene never ended'));
     await page.waitForTimeout(300);
     const after = await page.evaluate((v) => ({ got: document.querySelector(`[data-w="${v}"]`).textContent, y: Math.round(scrollY), stuck: document.querySelector('.hero-section').classList.contains('is-playing'), side: (scrollTo({ left: 99, top: scrollY, behavior: 'instant' }), scrollX), focus: document.activeElement?.className }), word);
-    const ok = played && after.got === word && !after.stuck && after.side <= 0 && got.has(word.toLowerCase()) && !log.length;
+    const ok = played && after.got === word && !after.stuck && after.side <= 0 && [...got].some((f) => f.startsWith(word.toLowerCase())) && !log.length;
     if (!ok) bad++;
     console.log(ok ? 'ok  ' : 'FAIL', size, word, ok ? (after.y ? `scrolled to ${after.y}` : '') : JSON.stringify({ played, ...after, sounds: [...got], log, letters: (await box()).map((l) => l.ch + Math.round(l.x) + ',' + Math.round(l.y)).join(' ') }));
     await page.close();

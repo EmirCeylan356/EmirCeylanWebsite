@@ -605,3 +605,6 @@ html.js [data-reveal-stagger]:not(.is-in) > * { opacity: 0; transform: translate
 /* ── Word scenes (src/scripts/words/) ────────────────────────────── */
 .word-stage { position: fixed; left: 0; top: 0; z-index: 300; pointer-events: none; transition: opacity 240ms linear; }
 @media print { .word-stage, .word-bar { display: none !important; } }
+/* EMAIL lands on the contact button */
+.footer-cta.is-lit { animation: cta-lit 1.6s var(--ease-out); }
+@keyframes cta-lit { 0% { transform: scale(1.09); box-shadow: 0 0 70px var(--accent-bri); } 45% { transform: scale(0.985); } 100% { transform: none; box-shadow: 0 0 16px var(--accent-glow); } }

@@ -33,6 +33,8 @@ export interface Scene {
   start?(s: Stage): void;
   frame(s: Stage, t: number, dt: number): void;
   end?(s: Stage): void;
+  /** Sound file, if not the word itself. */
+  sound?: string;
   /** The scene scrolls the page itself. */
   scrolls?: boolean;
 }
@@ -84,7 +86,7 @@ export class Stage {
   name!: Name;
   private field = document.getElementById('ascii-fluid') as HTMLCanvasElement | null;
   private tex: { field: WebGLTexture; content: WebGLTexture };
-  private glyphs = new Map<Letter, { t: WebGLTexture; w: number; h: number }>();
+  private glyphs = new Map<Letter, { t: WebGLTexture; cv: HTMLCanvasElement; w: number; h: number }>();
   private copy: Program; private quadBuf: WebGLBuffer; private fbo: WebGLFramebuffer;
   private ticks = 0; private programs: [Program, WebGLShader, WebGLShader][] = [];
   private held = false;
@@ -145,11 +147,16 @@ export class Stage {
     const letters = new Set<Element>(name.letters.map((l) => l.el));
     const content = paintPage(this.W, this.H, this.dpr, (el) => letters.has(el) || el === this.field || el === this.cv || el === this.top || /shelf-/.test(el.className?.toString() ?? ''));
     this.upload(this.tex.content, content);
-    for (const l of name.letters) { const p = paintLetter(l.el, l.w, this.dpr); const t = this.texture(); this.upload(t, p.cv); this.glyphs.set(l, { t, w: p.w, h: p.h }); }
+    for (const l of name.letters) { const p = paintLetter(l.el, l.w, this.dpr); const t = this.texture(); this.upload(t, p.cv); this.glyphs.set(l, { t, ...p }); }
     document.body.append(this.cv, this.top);
   }
   /** Where a letter's centre is on the screen right now. */
   at(l: Letter) { const o = this.name.hero.getBoundingClientRect(); return { x: o.left + l.hx + l.dx, y: o.top + l.hy + l.dy }; }
+  /** Draw a letter of the name on the 2D canvas, for scenes that put something in front of it. */
+  letter(l: Letter, x: number, y: number, size = 1, turn = 0) {
+    const k = this.glyphs.get(l)!, g = this.g;
+    g.save(); g.translate(x, y); g.rotate(turn); g.drawImage(k.cv, (-k.w * size) / 2, (-k.h * size) / 2, k.w * size, k.h * size); g.restore();
+  }
   /** The word's box on the screen: centre, size, the line it stands on. */
   box() {
     const w = this.name.word, o = this.name.hero.getBoundingClientRect(), a = w[0], z = w[w.length - 1], em = this.name.em;

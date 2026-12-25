@@ -23,10 +23,10 @@ def shift(x, semis):
     return np.stack([np.interp(at, np.arange(len(x)), x[:, c]) for c in (0, 1)], 1)
 
 def band(x, lp=None, hp=None):
-    f = np.fft.rfftfreq(len(x), 1 / SR); g = np.ones_like(f)
+    n = 1 << int(np.ceil(np.log2(len(x)))); f = np.fft.rfftfreq(n, 1 / SR); g = np.ones_like(f)
     if lp: g /= np.sqrt(1 + (f / lp) ** 6)
     if hp: g *= (f / hp) ** 3 / np.sqrt(1 + (f / hp) ** 6)
-    return np.fft.irfft(np.fft.rfft(x, axis=0) * g[:, None], len(x), axis=0)
+    return np.fft.irfft(np.fft.rfft(x, n, axis=0) * g[:, None], n, axis=0)[:len(x)]
 
 class Mix:
     def __init__(self, dur): self.x = np.zeros((int(dur * SR), 2)); self.wet = np.zeros_like(self.x); self.dur = dur
@@ -50,11 +50,11 @@ class Mix:
         t = np.arange(len(self.x)) / SR; g = 10 ** (np.interp(t, *zip(*pts)) / 20)[:, None]; self.x *= g; self.wet *= g; return self
     def save(self, name, room=1.6, lufs=-17, kbps=96):
         n = int(room * SR); ir = rng.standard_normal((n, 2)) * np.exp(-np.arange(n) / SR * 6.9 / room)[:, None]; ir = band(ir, 5200, 180); ir /= np.sqrt((ir ** 2).sum(0))
-        L = len(self.x) + n; w = np.fft.irfft(np.fft.rfft(self.wet, L, axis=0) * np.fft.rfft(ir, L, axis=0), L, axis=0)[:len(self.x)]
+        L = 1 << int(np.ceil(np.log2(len(self.x) + n))); w = np.fft.irfft(np.fft.rfft(self.wet, L, axis=0) * np.fft.rfft(ir, L, axis=0), L, axis=0)[:len(self.x)]
         x = self.x + w
         x[-int(.12 * SR):] *= np.linspace(1, 0, int(.12 * SR))[:, None]
         # Loudest 0.4 s decides the level, so a quiet build-up stays quiet. Then a soft ceiling.
-        p = band(x, None, 60); e = np.convolve((p ** 2).mean(1), np.ones(int(.4 * SR)) / int(.4 * SR), 'same')[::480].max()
+        p = band(x, None, 60); c = np.cumsum((p ** 2).mean(1)); k = min(int(.4 * SR), len(c) - 1); e = ((c[k:] - c[:-k]) / k).max()
         x *= 10 ** ((lufs + 6 - 10 * np.log10(e + 1e-12)) / 20)
         c = .82; a = np.abs(x); x = np.where(a > c * .6, np.sign(x) * (c * .6 + c * .4 * np.tanh((a - c * .6) / (c * .4))), x)
         OUT.mkdir(parents=True, exist_ok=True)
@@ -94,6 +94,49 @@ def ice():
     m.add('icecrack_3', at=4.75, db=4, semis=-5, wet=.3).add('glass1', at=4.77, db=0, semis=-6, wet=.25).add('bdeep', at=4.78, db=1).add('glass3', at=4.95, db=-3, semis=-4, pan=-.4, wet=.3)
     for i in range(16): m.add('cubes_%d' % (i % 3 + 1), at=5.05 + i * .085 + rng.random() * .06, db=-10 - i * .9, semis=rng.uniform(-6, 1), pan=rng.uniform(-.8, .8), wet=.35)
     m.save('ice', room=2.4)
+
+def air(dur, lo, hi, peak, q=1.0):
+    # A rush of air: noise through a band that opens towards `peak` and closes again.
+    n = int(dur * SR); t = np.arange(n) / SR; x = rng.standard_normal((n, 2)); a = band(x, lo * 1.8, lo * .5); b = band(x, hi, lo)
+    e = np.where(t < peak, (t / peak) ** (2 * q), np.exp(-(t - peak) / (dur - peak) * 4.5)); return (a * .6 * (1 - e)[:, None] + b * e[:, None]) * e[:, None] * .25
+
+def email():
+    m = Mix(5.6)
+    m.add('page_2', at=.24, db=-3, wet=.1).add(air(.6, 200, 1600, .3), start=0, db=-16)
+    for i in range(5):
+        t = .45 + i * .17
+        m.add('flick', at=t + .1, db=-17, semis=i * 1.2, pan=(i - 2) * .2, cut=(.2, .55)).add('card_%d' % (i % 3 + 1), at=t + .44, db=-3, semis=-3 + i * .8, pan=(i - 2) * .15)
+    m.add('page_1', at=1.72, db=-1).add('book', at=1.9, db=1)
+    m.add('stamp', at=2.02, db=7, lp=3500).add('bdeep', at=2.02, db=-4)
+    m.add('pass', at=2.82, db=-5, semis=3, wet=.15).add(air(1.6, 260, 3400, .85), start=2.75, db=-5, pan=-.2)
+    m.add('pass', at=3.9, db=-7, semis=5, pan=.2, wet=.15)
+    m.add('card_1', at=4.35, db=0).add('bdeep', at=4.36, db=-5)
+    # A small bell, a fifth, as the button lights.
+    bell = lambda hz: tone(hz, 1.2, lambda t: np.exp(-t * 5), ((1, .6), (2.76, .22), (5.4, .07)))
+    m.add(bell(880), start=4.37, db=-17, wet=.35).add(bell(1318.5), start=4.47, db=-17, wet=.35)
+    m.save('email', room=1.2)
+
+def squeak(dur, lo, hi):
+    # Rubber on wet glass: stick-slip, a rough tone that climbs and shakes.
+    n = int(dur * SR); t = np.arange(n) / SR; k = t / dur; w = np.interp(t, np.arange(0, dur + .03, .03), rng.standard_normal(int(dur / .03) + 2))
+    f = lo + (hi - lo) * np.sin(k * np.pi * .62) + 38 * w; ph = np.cumsum(f) / SR
+    s = 2 * (ph % 1) - 1; grain = .55 + .45 * np.interp(t, np.arange(0, dur + .012, .012), rng.random(int(dur / .012) + 2))
+    x = s * grain * np.clip(k * 14, 0, 1) * np.clip((1 - k) * 9, 0, 1) * np.clip(.25 + .9 * np.sin(k * 5.1 + .7), .05, 1)
+    return band(np.stack([x, x], 1), 4200, 700) * .3
+
+def clear():
+    for name, rows in (('clear', 2), ('clear3', 3)):  # phones get a third stroke
+        m = Mix(.75 + rows * .82 + 1.6)
+        m.add(air(.8, 300, 1500, .28), start=0, db=-1, wet=.1).add('under', start=0, cut=(3, 3.8), db=-14)
+        for r in range(rows):
+            t, d = .75 + r * .82, 1 if r % 2 == 0 else -1
+            m.add('plunge_%d' % (r + 1), at=t + .1, db=-14, pan=-.6 * d, hp=700)
+            m.add(squeak(.62, 640 + r * 60, 980 + r * 90), start=t + .06, db=-11, pan=0, wet=.12)
+            m.add(air(.74, 500, 5200, .36), start=t, db=-7).add('ktick_1', at=t + .72, db=-13, pan=.6 * d)
+        done = .75 + rows * .82
+        for i in range(5): m.add('drop_%d' % (i % 4 + 1), at=done - .3 + i * .17, db=-14 - i, semis=(0, 3, -2, 5, 1)[i], pan=rng.uniform(-.7, .7), wet=.4)
+        for i, hz in enumerate((1046.5, 1318.5, 1568, 2093)): m.add(tone(hz, 1.4, lambda t: np.exp(-t * 4.2), ((1, .6), (2.76, .16), (5.4, .05))), start=done - .02 + i * .075, db=-19, pan=(i - 1.5) * .35, wet=.5)
+        m.save(name, room=1.8)
 
 def small():
     Mix(.4).add('key_2', at=.03, db=0, cut=(0, .4), lp=6500).add('bdeep', at=.035, db=-12).save('set', room=.2, lufs=-20, kbps=64)
