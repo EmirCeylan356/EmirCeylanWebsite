@@ -374,11 +374,58 @@ def realm():
     fall(m, 7.95, 5, -5, .1)
     m.save('realm', room=3.0, lufs=-15.5)
 
+def yan():
+    m = Mix(7.9); tip, thud, give, back, up = 1.25, 1.87, 3.65, 4.75, 5.65
+    m.add('latch', at=.56, db=-3).add('creak', start=.5, db=-9, semis=2, wet=.2).add('book', at=.72, db=-4, semis=-3)
+    m.add('creak', start=1.05, db=-4, semis=-5, wet=.25).add(air(1.0, 120, 900, .6), start=tip, db=-3).add('bdeep', at=thud, db=2, wet=.25).add('slam', at=thud, db=-6, semis=-4, wet=.25)
+    # Everything slides down and piles up on the edge.
+    m.add('cloth_1', start=1.7, db=-8, semis=-6).add('cloth_2', start=1.9, db=-8, semis=-8)
+    for i in range(12): m.add(('book', 'rock', 'key_2')[i % 3], at=2.02 + .95 * (i / 12) ** 1.3, db=-5 - i * .7, semis=rng.uniform(-3, 5), pan=rng.uniform(-.6, .6), wet=.12)
+    m.add('creak', start=3.2, db=-15, semis=6)
+    m.add('latch', at=give, db=2).add('slam', at=give + .05, db=-9, semis=5).add('creak', start=give + .05, db=-10, semis=-2)
+    m.add(tone(lambda t: 1250 * np.exp(-t * 1.35), 1.05, lambda t: np.clip(t * 9, 0, 1) * np.clip((1.05 - t) * 1.6, 0, 1), ((1, .3), (2, .03))), start=give + .12, db=-14, wet=.5)
+    m.add(air(1.1, 150, 1100, .75), start=back - .05, db=-3).add('bdeep', at=up, db=1).add('book', at=up, db=-2, semis=-5, wet=.2)
+    for i in range(6): m.add('key_%d' % (i % 4 + 1), at=6.27 + i * .09, db=-11, semis=-3 + i, pan=(i - 2.5) * .25)
+    m.add(air(.9, 300, 1400, .5), start=5.95, db=-10); fall(m, 6.62, 10, -5, .085); m.save('yan', room=1.4)
+
+def ml():
+    m = Mix(9.2); line, fit, good, more, over, hits, nan = 1.35, 2.5, 3.75, 4.75, 5.35, 6.55, 7.35; notes = (0, 3, 5, 7, 10, 12, 15)
+    for i in range(18): m.add(pluck(440 * 2 ** (notes[(i * 3) % 7] / 12), .35, .4), at=.5 + i * .05 + rng.random() * .03, db=-19, pan=rng.uniform(-.8, .8), wet=.25)
+    # The line lands and wobbles, bends, and finds its place on a chord.
+    m.add(air(.5, 400, 2400, .3), start=line - .05, db=-9).add(tone(lambda t: 175 + 26 * np.sin(t * 17) * np.exp(-t * 3.2), 1.1, lambda t: np.exp(-t * 2.6), ((1, .5), (2, .2), (3, .1))), start=line + .1, db=-8, wet=.2)
+    m.add(tone(lambda t: 175 * 2 ** (np.clip(t / 1.25, 0, 1) ** 2 * 1.0), 1.35, lambda t: np.clip(t * 5, 0, 1) * np.clip((1.35 - t) * 5, 0, 1), ((1, .4), (2, .16), (3, .05))), start=fit, db=-11, wet=.3)
+    for k, n in enumerate((0, 4, 7, 12)): m.add(pluck(349.2 * 2 ** (n / 12), 1.6, .5), at=good - .02 + k * .045, db=-8, pan=(k - 1.5) * .3, wet=.45)
+    m.add('key_1', at=more + .08, db=-4).add('key_3', at=more + .36, db=0)
+    # One more epoch: faster and faster, higher and higher, never quite in tune.
+    t, gap = over - .1, .15
+    while t < nan - .03: u = (t - over) / (nan - over); m.add('ktick_%d' % (int(t * 97) % 3 + 1), at=t, db=-15 + u * 7, semis=u * 7, pan=rng.uniform(-.5, .5)); t += gap; gap = max(.032, gap * .955)
+    m.add(tone(lambda t: 175 * 2 ** (t / 2 * 2.2) * (1 + .05 * np.sin(t * (22 + t * 26))), 2.0, lambda t: (t / 2) ** 1.3, ((1, .4), (2, .25), (3, .18), (5, .08))), start=over, db=-9, wet=.15)
+    for i in (0, 1): m.add('hpunch_%d' % (i + 1), at=hits + i * .14, db=-6, semis=4).add('spark', at=hits + i * .14, db=-12)
+    m.curve(((0, 0), (nan - .09, 0), (nan - .05, -34), (nan - .005, -34), (nan, 0)))
+    m.add('bdeep', at=nan + .02, db=5, wet=.3).add('clang', at=nan + .02, db=-8, semis=-7, wet=.3).add(tone(98, .62, lambda t: np.clip((.62 - t) * 9, 0, 1), tuple((k, .5 / k) for k in range(1, 12))), start=nan + .02, db=-8, lp=2600)
+    for i in range(12): m.add(pluck(1900 * 2 ** (-i / 9), .25, .3), at=nan + .2 + i * .06, db=-20, pan=rng.uniform(-.8, .8), wet=.3)
+    fall(m, nan + .72, 2, -5, .13); m.save('ml', room=1.6)
+
+def yel():
+    m = Mix(9.1); gust, tear, calm = 1.35, 2.15, 5.1
+    m.add('windw', start=0, cut=(0, 6.6), db=-1, fin=1.2, fout=2.2)
+    m.add(air(1.7, 180, 700, .8), start=.1, db=-13, pan=-.3).add(air(2.6, 200, 1500, .9), start=gust - .35, db=2, pan=-.2).add(air(2.2, 260, 1900, .8), start=2.75, db=0, pan=.2).add(air(2.4, 220, 1300, .8), start=3.95, db=0)
+    # A thin whistle over the top, the way it sounds at a window.
+    m.add(tone(lambda t: 620 + 130 * np.sin(t * 1.9) + 45 * np.sin(t * 5.3), 4.1, lambda t: np.sin(np.clip(t / 4.1, 0, 1) * np.pi) ** 1.5 * (.6 + .4 * np.sin(t * 3.1)), ((1, .3), (2, .05))), start=gust, db=-20, wet=.6)
+    # The cloth cracks.
+    t, i = gust + .15, 0
+    while t < calm + .3: m.add('cloth_%d' % (i % 3 + 1), at=t, db=-4 - max(0, t - 4.6) * 9 + rng.uniform(-3, 1), semis=-7 + rng.uniform(-2, 2), pan=.45, wet=.1); t += rng.uniform(.22, .36); i += 1
+    for i in range(10): at = tear + (i * .3 if i < 3 else .55 + (i - 3) * .13); m.add('cloth_%d' % (i % 3 + 1), at=at, db=-5, semis=4, pan=0).add(air(.8, 400, 2600, .3), start=at - .1, db=-11, pan=.2 + i * .06)
+    for i in range(16): m.add('page_%d' % (i % 3 + 1), at=1.5 + i * .23 + rng.random() * .1, db=-17, semis=rng.uniform(4, 10), pan=rng.uniform(-.9, .9))
+    # Still. Then they land, softly.
+    for i in range(10): m.add('book', at=7.2 + i * .1, db=-13 - i % 3, semis=-1 + i % 4, pan=(i - 4.5) * .16, lp=1600, wet=.2).add('cloth_%d' % (i % 3 + 1), at=7.2 + i * .1, db=-17)
+    m.add('page_2', at=8.55, db=-15, semis=5, pan=.3); m.save('yel', room=2.2, lufs=-18)
+
 def small():
     Mix(.4).add('key_2', at=.03, db=0, cut=(0, .4), lp=6500).add('bdeep', at=.035, db=-12).save('set', room=.2, lufs=-20, kbps=64)
     Mix(.12).add('ktick_2', at=.02, db=0).save('tick', room=.1, lufs=-26, kbps=64)
 
 if __name__ == '__main__':
-    todo = [w.lower() for w in sys.argv[2:]] or ['small', 'aim', 'ice', 'email', 'clear', 'alien', 'mine', 'rain', 'cinema', 'elma', 'anime', 'milyar', 'ace', 'cin', 'crane', 'ai', 'realm']
+    todo = [w.lower() for w in sys.argv[2:]] or ['small', 'aim', 'ice', 'email', 'clear', 'alien', 'mine', 'rain', 'cinema', 'elma', 'anime', 'milyar', 'ace', 'cin', 'crane', 'ai', 'realm', 'yan', 'ml', 'yel']
     for w in todo:
         if w in globals(): globals()[w]()

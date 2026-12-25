@@ -151,11 +151,15 @@ export class Stage {
   open(name: Name) {
     this.name = name;
     this.checkPrograms();
-    const letters = new Set<Element>(name.letters.map((l) => l.el));
-    const content = paintPage(this.W, this.H, this.dpr, (el) => letters.has(el) || el === this.field || el === this.cv || el === this.top || /shelf-/.test(el.className?.toString() ?? ''));
-    this.upload(this.tex.content, content);
+    this.repaint(() => false);
     for (const l of name.letters) { const p = paintLetter(l.el, l.w, this.dpr); const t = this.texture(); this.upload(t, p.cv); this.glyphs.set(l, { t, ...p }); }
     document.body.append(this.cv, this.top);
+  }
+  /** Paint the page's content again without some of it, for scenes that move those parts themselves. */
+  repaint(hide: (el: Element) => boolean) { this.upload(this.tex.content, this.picture(hide)); }
+  picture(hide: (el: Element) => boolean) {
+    const letters = new Set<Element>(this.name.letters.map((l) => l.el));
+    return paintPage(this.W, this.H, this.dpr, (el) => letters.has(el) || el === this.field || el === this.cv || el === this.top || /shelf-/.test(el.className?.toString() ?? '') || hide(el));
   }
   /** Where a letter's centre is on the screen right now. */
   at(l: Letter) { const o = this.name.hero.getBoundingClientRect(); return { x: o.left + l.hx + l.dx, y: o.top + l.hy + l.dy }; }

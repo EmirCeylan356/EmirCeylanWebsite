@@ -1,6 +1,6 @@
 // Real frame times of the scenes: BASE=http://localhost:4340 node scripts/words-speed.mjs [words] [WxH] [cpu slowdown]
 import { chromium } from 'playwright';
-const words = (process.argv[2] || 'AIM,ICE,EMAIL,CLEAR,ALIEN,MINE,RAIN,CINEMA,ANIME,CRANE,REALM,ACE,AI,ELMA,MILYAR,CIN').split(','), [w, h] = (process.argv[3] || '1440x810').split('x').map(Number), slow = +(process.argv[4] || 1);
+const words = (process.argv[2] || 'AIM,ICE,EMAIL,CLEAR,ALIEN,MINE,RAIN,CINEMA,ANIME,CRANE,REALM,ACE,AI,ELMA,MILYAR,CIN,YAN,ML,YEL').split(','), [w, h] = (process.argv[3] || '1440x810').split('x').map(Number), slow = +(process.argv[4] || 1);
 setTimeout(() => { console.log('timeout'); process.exit(1); }, 110000);
 const b = await chromium.launch({ ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}), args: ['--headless=new', '--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=d3d11', '--mute-audio', ...(process.env.LOWGPU ? ['--force_low_power_gpu'] : [])] });
 const page = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: w < 600 ? 2 : 1 });

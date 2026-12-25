@@ -20,12 +20,15 @@ const cases = {
   async scrolling() { const p = await open(); await p.keyboard.type('MINE'); await stage(p, 'attached'); await p.waitForTimeout(500); await p.mouse.wheel(0, 500); await stage(p, 'detached', 3000); assert.deepEqual(await clean(p), { stages: 0, playing: false }); return p; },
   // Leave while a letter hangs from the hook, or is inside the apple: all ten must come back, visible, and go home.
   async 'escape CRANE'() { return back(await open(), 'CRANE', 4000, (p) => p.keyboard.press('Escape')); },
+  async 'escape YAN'() { return back(await open(), 'YAN', 3000, (p) => p.keyboard.press('Escape')); },
+  async 'escape YEL'() { return back(await open(), 'YEL', 3600, (p) => p.keyboard.press('Escape')); },
+  async 'escape ML'() { return back(await open(), 'ML', 6000, (p) => p.keyboard.press('Escape')); },
   async 'scrolling CRANE'() { return back(await open(), 'CRANE', 5200, async (p) => { await p.mouse.wheel(0, 500); await p.waitForTimeout(900); await p.mouse.wheel(0, -900); }); },
   async 'escape ELMA'() { return back(await open(), 'ELMA', 3300, (p) => p.keyboard.press('Escape')); },
   async 'escape AI'() { return back(await open(), 'AI', 6000, (p) => p.keyboard.press('Escape')); },
   async resize() { const p = await open(); await p.keyboard.type('ICE'); await p.waitForTimeout(300); await p.setViewportSize({ width: 1000, height: 700 }); await p.waitForTimeout(9500); assert.deepEqual(await clean(p), { stages: 0, playing: false }); return p; },
   async navigate() { const p = await open(); await p.keyboard.type('AIM'); await stage(p, 'attached'); await p.goto(`${base}/hobbies/`); await p.waitForTimeout(800); assert.equal(await p.locator('.word-stage').count(), 0); return p; },
-  async mute() { const p = await open(); await p.keyboard.type('AIM'); await stage(p, 'attached'); await stage(p, 'detached'); const m = p.locator('.word-bar button').first(); await m.click(); const txt = await m.innerText(); await p.reload(); await p.waitForTimeout(1200); assert.match(txt, /off/i); assert.match(await p.locator('.word-bar button').first().textContent(), /off/i); assert.match(await p.locator('.word-bar').textContent(), /1\/16/); return p; },
+  async mute() { const p = await open(); await p.keyboard.type('AIM'); await stage(p, 'attached'); await stage(p, 'detached'); const m = p.locator('.word-bar button').first(); await m.click(); const txt = await m.innerText(); await p.reload(); await p.waitForTimeout(1200); assert.match(txt, /off/i); assert.match(await p.locator('.word-bar button').first().textContent(), /off/i); assert.match(await p.locator('.word-bar').textContent(), /1\/19/); return p; },
   async 'put it back'() { const p = await open(); await p.keyboard.type('AIM'); await stage(p, 'attached'); await stage(p, 'detached'); await p.getByText('Put it back').click(); await p.waitForTimeout(1800); assert.equal(await p.locator('.ch.is-loose').count(), 0); if (out) await p.screenshot({ path: `${out}/home.png` }); return p; },
   async 'reduced motion'() { const p = await open({ reducedMotion: 'reduce' }); await p.keyboard.type('MINE'); await p.waitForTimeout(2500); assert.equal(await p.locator('.word-stage').count(), 0); assert.equal(await p.locator('.word-bar').isVisible(), false); return p; },
   async 'graphics restart'() {

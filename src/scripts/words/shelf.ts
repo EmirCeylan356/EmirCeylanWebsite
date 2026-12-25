@@ -2,10 +2,10 @@
 // Letters on a row behave like movable type: each keeps its own width, neighbours make room
 // with the least movement, and letters that touch read as a word. Test: scripts/shelf-test.mjs
 // Plain A to Z: they are also the names of the scene and sound files.
-export const WORDS = ['AIM', 'ICE', 'EMAIL', 'CLEAR', 'ALIEN', 'MINE', 'RAIN', 'CINEMA', 'ANIME', 'CRANE', 'REALM', 'ACE', 'AI', 'ELMA', 'MILYAR', 'CIN'] as const;
+export const WORDS = ['AIM', 'ICE', 'EMAIL', 'CLEAR', 'ALIEN', 'MINE', 'RAIN', 'CINEMA', 'ANIME', 'CRANE', 'REALM', 'ACE', 'AI', 'ELMA', 'MILYAR', 'CIN', 'ML', 'YAN', 'YEL'] as const;
 export type Word = (typeof WORDS)[number];
 /** The Turkish words, as they are written. */
-export const TURKISH: Partial<Record<Word, string>> = { ELMA: 'ELMA', MILYAR: 'MİLYAR', CIN: 'CİN' };
+export const TURKISH: Partial<Record<Word, string>> = { ELMA: 'ELMA', MILYAR: 'MİLYAR', CIN: 'CİN', YAN: 'YAN', YEL: 'YEL' };
 /** Every spelling that plays something; MAIL sends the EMAIL scene. */
 const SPELLINGS: [string, Word][] = [...WORDS.map((w): [string, Word] => [w, w]), ['MAIL', 'EMAIL']];
 /** Part of a longer word (AI in RAIN, CIN in CINEMA): someone who has it may not be finished. */

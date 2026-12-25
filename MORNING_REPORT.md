@@ -1,3 +1,27 @@
+# Three more words and the letter fixes - 2026-12-25 (evening)
+
+**On the branch only, nothing of this is live yet.** Preview: PREVIEW_URL (needs your Vercel login)
+
+| Word | What happens | Length | File in `src/scripts/words/scenes/` |
+|---|---|---|---|
+| **YAN** | The page is a picture that hangs badly: it slips, tips on its side, letters, buttons and text slide down into a pile, the edge gives way, the page swings back, and it all falls in again from above. | 8 s | `yan.ts` |
+| **ML** | A model fits a curve to points on the word. A straight line: "Too simple." A hill: "Just right." One more epoch: it goes through every point, right through the letters, "100% accurate!", loss: NaN. | 9 s | `ml.ts` |
+| **YEL** | The page is a cloth in the wind with an evening sky behind it. A gust tears the letters off, they fly away with the leaves, then float back down. | 9 s | `yel.ts` |
+
+**Letter fixes** (commit 735c99b, can go live without the words)
+- White letters and M could not be grabbed when they lay over CEYLAN: the box of that line covered them. Fixed.
+- A letter could freeze in the air at the top of a bounce. Fixed.
+- MAIL played AI because M-A-I was already on the shelf. AI now waits while a longer word is under way, and MAIL plays the EMAIL scene.
+
+**Decisions I made for you**
+- ML is about overfitting, not a transformer. The transformer idea stays parked.
+- The list says 0/19 and is one line longer on phones.
+- To drop a word: delete its file and its name in `src/scripts/words/shelf.ts`.
+
+**Checked on the production build:** the three words dragged at 1440 (mouse) and 390 (touch), the sixteen others at 1440; 18 ways of leaving
+a scene; flashes at four screen sizes (at most three a second); 60 frames a second on the Intel graphics chip at 1440; types, links,
+privacy, CSP, axe. Sounds were measured, not heard. Not tried on a real phone.
+
 # Eight more words - 2026-12-25
 
 **Live on emirceylan.com** (all sixteen words, merged to main).
