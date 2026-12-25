@@ -109,14 +109,14 @@ export function initHeroLetters() {
   function disarm() { clearTimeout(timer); clearTimeout(load); run.classList.remove('on'); }
   function check(sure = false) {
     if (playing || held) return;
-    let hit: { word: Word; type: Letter[] } | null = null;
-    rows.forEach((r) => { const w = read(r.type, em); if (w) hit = { word: w.word, type: r.type.slice(w.from, w.from + w.word.length) }; });
+    let hit: { word: Word; text: string; type: Letter[] } | null = null;
+    rows.forEach((r) => { const w = read(r.type, em); if (w) hit = { word: w.word, text: w.text, type: r.type.slice(w.from, w.from + w.text.length) }; });
     disarm();
     if (!hit) return;
-    const h = hit as { word: Word; type: Letter[] }, a = h.type[0], z = h.type[h.type.length - 1];
+    const h = hit as { word: Word; text: string; type: Letter[] }, a = h.type[0], z = h.type[h.type.length - 1];
     run.style.width = `${(z.x + z.w / 2 - a.x + a.w / 2).toFixed(1)}px`;
     run.style.setProperty('--at', `translate(${(a.x - a.w / 2).toFixed(1)}px, ${(rows[a.row].y + em * 0.42).toFixed(1)}px)`);
-    const wait = !sure && partial(h.word) ? LONG_MS : ARM_MS;
+    const wait = !sure && partial(h.text) ? LONG_MS : ARM_MS;
     run.style.animationDuration = `${wait}ms`;
     void run.offsetWidth; run.classList.add('on');
     load = window.setTimeout(() => void import('./words/play').then((m) => m.ready(h.word)), wait - ARM_MS);
@@ -167,6 +167,7 @@ export function initHeroLetters() {
           const flat = Math.round(l.r / 90) * 90; l.vr = l.vr * 0.4 + (flat - l.r) * 5;
           if (Math.abs(l.vy) < 60) { l.vy = 0; l.r += (flat - l.r) * 0.2; }
         }
+        if (l.dy < floor) moving = true; // at the top of a bounce it is slow, but not done
         if (l.dx < left) { l.dx = left; l.vx *= -0.55; } else if (l.dx > right) { l.dx = right; l.vx *= -0.55; }
       } else if (l.mode === 'home' || l.mode === 'shelf') {
         // Spring to its place, or a little away from the pointer. Letters on the shelf sit firmer.
@@ -204,7 +205,8 @@ export function initHeroLetters() {
   hero.addEventListener('pointerdown', (e) => {
     // In a pile the letter whose middle is nearest wins, so a narrow one under a wide one can be reached.
     let l: Letter | null = null, best = 1e9;
-    if ((e.target as Element).closest('.ch')) for (const k of letters) {
+    // Not by what is on top: a letter can lie under the tagline. Buttons and links keep their clicks.
+    if (!(e.target as Element).closest('a, button')) for (const k of letters) {
       const b = k.el.getBoundingClientRect(), d = Math.hypot(e.clientX - b.left - b.width / 2, e.clientY - b.top - b.height / 2) / Math.hypot(b.width, b.height);
       if (e.clientX >= b.left && e.clientX <= b.right && e.clientY >= b.top && e.clientY <= b.bottom && d < best) { best = d; l = k; }
     }
@@ -256,6 +258,9 @@ export function initHeroLetters() {
   hero.addEventListener('pointerup', () => sound.wake()); // iOS only starts sound when the finger lifts
   hero.addEventListener('pointerup', drop);
   hero.addEventListener('pointercancel', drop);
+  hero.addEventListener('lostpointercapture', drop); // no pointerup came: do not hold it for ever
+  // A loose letter under some text: that text would let the finger scroll the page instead.
+  hero.addEventListener('touchstart', (e) => { if (held && !wasHome && !(e.target as Element).closest('.ch')) e.preventDefault(); }, { passive: false });
   reset.addEventListener('click', () => { if (!playing) allHome(); });
   // From the command palette: everything falls at once.
   document.addEventListener('site:drop', () => {
@@ -285,7 +290,7 @@ export function initHeroLetters() {
     if (!hit || hero.getBoundingClientRect().bottom < innerHeight * 0.5) return;
     const go = () => { typed = ''; if (!playing && !held) spell(hit.word); };
     sound.wake();
-    if (hit.more) pause = window.setTimeout(go, 650); else go();
+    if (hit.more) pause = window.setTimeout(go, 1000); else go();
   });
 
   let t = 0, wide = innerWidth;

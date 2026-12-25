@@ -33,6 +33,9 @@ const gap = []; for (const [c, x] of [['A', 50], ['İ', 250], ['M', 450]]) place
 assert.equal(read(gap, em), null);
 // Words inside words: a half-made RAIN, EMAIL or CINEMA never plays AI by itself, and typing waits for the longer one.
 const half = (s) => { const row = []; let x = 40; for (const c of s) { row.push(type(c, x + W[c] / 2)); x += W[c]; } return read(row, em)?.word; };
-assert.equal(half('RAİ'), undefined); assert.equal(half('EMAİ'), undefined); assert.equal(half('Aİ'), 'AI'); assert.equal(half('CİN'), 'CIN'); assert.equal(half('CİNEMA'), 'CINEMA');
+for (const s of ['MAİ', 'AİL', 'AİN', 'RAİ']) assert.equal(half(s), undefined, s); assert.equal(half('MAİL'), 'EMAIL'); assert.equal(typedWord('MAIL').word, 'EMAIL');
+// AI between letters that never left home still counts.
+{ const row = name('AN'); place(row, type('İ', 0), 66); assert.equal(read(row, em)?.word, 'AI'); }
+assert.equal(half('EMAİL'), 'EMAIL'); assert.equal(half('EMAİ'), undefined); assert.equal(half('Aİ'), 'AI'); assert.equal(half('CİN'), 'CIN'); assert.equal(half('CİNEMA'), 'CINEMA');
 for (const w of WORDS) { let last = null; for (let n = 1; n <= w.length; n++) { const hit = typedWord(w.slice(0, n)); if (hit && !hit.more) { last = hit.word; assert.equal(n, w.length, `${w} cut short`); } else if (hit) last = hit.word; } assert.equal(last, w); }
 console.log('shelf: ok');

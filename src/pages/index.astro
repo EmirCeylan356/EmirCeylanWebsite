@@ -291,13 +291,14 @@ const skills = [...PUBLIC_SKILLS.primary, ...PUBLIC_SKILLS.secondary].filter((g)
   }
   /* Wide screens: the name is one line across the page. */
   @media (min-width: 1100px) { .hero-name { display: flex; justify-content: center; gap: 0.24em; font-size: min(15.4vw, 24rem); } }
-  .hero-name .ln { display: block; position: relative; white-space: nowrap; }
+  /* The line itself takes no presses: its box lies over letters of the other line that were put down there. */
+  .hero-name .ln { display: block; position: relative; white-space: nowrap; pointer-events: none; }
   .hero-name .ln-1 { color: var(--text-primary); }
   .hero-name .ln-2 {
     color: var(--accent);
     text-shadow: 0 0 24px rgba(196, 30, 58, 0.35), 0 0 60px rgba(196, 30, 58, 0.15);
   }
-  .hero-name .ch { display: inline-block; position: relative; vertical-align: top; line-height: inherit; text-align: left; }
+  .hero-name .ch { display: inline-block; position: relative; vertical-align: top; line-height: inherit; text-align: left; pointer-events: auto; }
   .hero-name .ch.sp { width: 0.28em; }
   /* Throwable letters (src/scripts/hero-letters.ts). pan-y: a swipe still scrolls. */
   @media (prefers-reduced-motion: no-preference) {

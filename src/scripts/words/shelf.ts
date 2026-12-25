@@ -6,13 +6,15 @@ export const WORDS = ['AIM', 'ICE', 'EMAIL', 'CLEAR', 'ALIEN', 'MINE', 'RAIN', '
 export type Word = (typeof WORDS)[number];
 /** The Turkish words, as they are written. */
 export const TURKISH: Partial<Record<Word, string>> = { ELMA: 'ELMA', MILYAR: 'MİLYAR', CIN: 'CİN' };
+/** Every spelling that plays something; MAIL sends the EMAIL scene. */
+const SPELLINGS: [string, Word][] = [...WORDS.map((w): [string, Word] => [w, w]), ['MAIL', 'EMAIL']];
 /** Part of a longer word (AI in RAIN, CIN in CINEMA): someone who has it may not be finished. */
-export const partial = (word: Word) => WORDS.some((w) => w !== word && w.includes(word));
+export const partial = (text: string) => SPELLINGS.some(([s]) => s !== text && s.includes(text));
 /** The word just typed, and whether the next key could make it a longer one. */
 export function typedWord(typed: string): { word: Word; more: boolean } | null {
-  const word = WORDS.filter((w) => typed.endsWith(w)).sort((a, b) => b.length - a.length)[0];
-  if (!word) return null;
-  const more = WORDS.some((w) => { for (let n = word.length; n < w.length; n++) if (typed.endsWith(w.slice(0, n))) return true; return false; });
+  const hit = SPELLINGS.filter(([s]) => typed.endsWith(s)).sort((a, b) => b[0].length - a[0].length)[0];
+  if (!hit) return null;
+  const [text, word] = hit, more = SPELLINGS.some(([s]) => { for (let n = text.length; n < s.length; n++) if (typed.endsWith(s.slice(0, n))) return true; return false; });
   return { word, more };
 }
 
@@ -50,16 +52,19 @@ export function insert(row: Type[], t: Type, x: number, em: number) {
 }
 
 /** The longest known word standing on the row, as indexes. At least one letter must have been put there by hand. */
-export function read(row: Type[], em: number): { word: Word; from: number } | null {
+export function read(row: Type[], em: number): { word: Word; text: string; from: number } | null {
   // The Turkish İ in the name counts as I.
-  const text = row.map((t, i) => (i && t.x - t.w / 2 - (row[i - 1].x + row[i - 1].w / 2) > em * 0.34 ? ' ' : '') + (t.ch === 'İ' ? 'I' : t.ch));
-  let best: { word: Word; from: number } | null = null;
-  for (const word of WORDS) for (let i = 0; i + word.length <= row.length; i++) {
-    if (text.slice(i, i + word.length).join('').trimStart() !== word || (best && best.word.length >= word.length)) continue;
-    // "RAI" is RAIN with a letter to go, not AI.
-    const upTo = text.slice(0, i + word.length).join('').split(' ').pop()!;
-    if (WORDS.some((w) => { for (let n = word.length + 1; n < w.length; n++) if (upTo.endsWith(w.slice(0, n)) && w.slice(0, n).endsWith(word)) return true; return false; })) continue;
-    if (row.slice(i, i + word.length).some((t) => !t.home)) best = { word, from: i };
+  const chars = row.map((t, i) => (i && t.x - t.w / 2 - (row[i - 1].x + row[i - 1].w / 2) > em * 0.34 ? ' ' : '') + (t.ch === 'İ' ? 'I' : t.ch));
+  let best: { word: Word; text: string; from: number } | null = null;
+  for (const [text, word] of SPELLINGS) for (let i = 0; i + text.length <= row.length; i++) {
+    const end = i + text.length;
+    if (chars.slice(i, end).join('').trimStart() !== text || (best && best.text.length >= text.length)) continue;
+    // "RAI", "MAI" and "AIL" are longer words with a letter to go, not AI. Letters after it only count if put there by hand.
+    let l = i, r = end; while (l > 0 && !chars[l].startsWith(' ')) l--;
+    while (r < row.length && !row[r].home && !chars[r].startsWith(' ')) r++;
+    const run = chars.slice(l, r).join('').trimStart(), at = i - l;
+    if (SPELLINGS.some(([s]) => { for (let a = 0; a <= at; a++) for (let z = at + text.length; z <= run.length; z++) if (z - a > text.length && z - a < s.length && s.includes(run.slice(a, z))) return true; return false; })) continue;
+    if (row.slice(i, end).some((t) => !t.home)) best = { word, text, from: i };
   }
   return best;
 }
