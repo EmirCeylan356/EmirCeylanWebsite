@@ -138,6 +138,29 @@ def clear():
         for i, hz in enumerate((1046.5, 1318.5, 1568, 2093)): m.add(tone(hz, 1.4, lambda t: np.exp(-t * 4.2), ((1, .6), (2.76, .16), (5.4, .05))), start=done - .02 + i * .075, db=-19, pan=(i - 1.5) * .35, wet=.5)
         m.save(name, room=1.8)
 
+def hum(dur, f, wob, rate):
+    # A saucer: two detuned tones that never settle.
+    n = int(dur * SR); t = np.arange(n) / SR; k = np.interp(t, np.linspace(0, dur, len(f)), f); w = wob * np.sin(2 * np.pi * rate * t)
+    a, b = (np.cumsum(k * (1 + w)) / SR, np.cumsum(k * 1.007 * (1 + w * .8)) / SR); two = 2 * np.pi
+    x = lambda p: np.sin(two * p) + .35 * np.sin(two * 2 * p) + .18 * np.sin(two * 3 * p)
+    e = np.clip(t / .25, 0, 1) * np.clip((dur - t) / .25, 0, 1); return np.stack([x(a), x(b)], 1) * e[:, None] * .3
+
+def alien():
+    m = Mix(9.2); lift, step, up, full = 2.15, .42, 1.05, 2.15 + .42 * 4 + 1.05
+    sick, spit = full + .62, full + 1.64; leave = spit + 1.02
+    m.add(hum(1.9, (520, 300, 210), .05, 7), start=.2, db=-13, pan=.3, wet=.3).add('ship', start=.4, cut=(0, 2), db=-6)
+    m.add(hum(leave - 1.7, (105, 110, 105), .03, 5), start=1.6, db=-15, wet=.2)
+    m.add('bdeep', at=1.76, db=-4).add(hum(full - 1.5, (330, 350, 470), .09, 9), start=1.75, db=-17, wet=.35)
+    for i in range(5):
+        t = lift + i * step
+        m.add(hum(up, (300 + i * 40, 1100 + i * 120), .04, 13), start=t, db=-21, pan=(i - 2) * .25, wet=.35)
+        m.add('plunge_%d' % (i % 4 + 1), at=t + up, db=-5, semis=-4 + i, wet=.15)
+    m.add('burp', at=sick + .1, db=2, wet=.25).add('creak', start=sick + .3, db=-13, semis=-5)
+    for i in range(5): m.add('drop_%d' % (i % 4 + 1), at=spit + i * .13, db=-3, semis=-7 + i, pan=(i - 2) * .25).add('plunge_%d' % (i % 4 + 1), at=spit + i * .13, db=-5, semis=7)
+    for i in range(5): m.add('rock' if i % 2 else 'book', at=spit + .75 + i * .13, db=-13, pan=(i - 2) * .3)
+    m.add(hum(.75, (180, 420, 2100), .02, 9), start=leave - .3, db=-11, pan=.5, wet=.45).add('pass', at=leave + .15, db=-3, semis=4, pan=.5, wet=.3)
+    m.save('alien', room=2.2)
+
 def small():
     Mix(.4).add('key_2', at=.03, db=0, cut=(0, .4), lp=6500).add('bdeep', at=.035, db=-12).save('set', room=.2, lufs=-20, kbps=64)
     Mix(.12).add('ktick_2', at=.02, db=0).save('tick', room=.1, lufs=-26, kbps=64)
