@@ -15,9 +15,10 @@
 //            Scrolling drags the fluid with the page; a tap stirs it where it lands.
 //            Phones and coarse pointers get the wander at 30 fps. It pauses while the
 //            tab is hidden. Reduced motion draws one settled still frame and stops.
-//   budget   if the median work per frame over the first 90 frames is above
-//            BUDGET_MS, it stops and keeps its last frame.
-//   fallback no WebGL: the plain page background stays.
+//   budget   it never takes more than BUSY of the time: on a slow or busy computer it
+//            draws fewer frames a second, and speeds up again when there is room.
+//   fallback no WebGL, or WebGL lost for good: the same glyphs through a 2D canvas.
+//            Checked by scripts/background-alive.mjs.
 //
 // The canvas is decorative and aria-hidden. It sits under the vignette and content.
 
@@ -26,7 +27,7 @@ const ALPHA_MIN = 0.08;  // faintest glyph, and the lowest limit any text can se
 const ALPHA_MAX = 0.62;  // densest glyph: well under the text it sits behind
 const SMALL_MAX = 0.3;   // limit behind small text of any colour, so the glyphs stay quiet
 const FADE = 4;          // cells over which a text's limit fades out
-const BUDGET_MS = 9;     // median work per frame before it gives up
+const BUSY = 0.25;       // largest share of the time it may work
 
 const VERT = 'attribute vec2 a; void main() { gl_Position = vec4(a, 0.0, 1.0); }';
 // Per pixel: which cell am I in, how dense is the dye there, which glyph is that, how bright may it be.
@@ -60,17 +61,21 @@ function tintLimit(css: string, size: number, bg: RGB, ink: RGB) {
   return ALPHA_MIN;
 }
 
-export function initAsciiFluid() {
+export function initAsciiFluid(flat = false) {
   const cv = document.getElementById('ascii-fluid') as HTMLCanvasElement | null;
   if (!cv) return;
-  const gl = cv.getContext('webgl', { antialias: false, depth: false, alpha: true });
-  if (!gl) { cv.remove(); return; }
+  const gl = flat ? null : cv.getContext('webgl', { antialias: false, depth: false, alpha: true });
+  const pen = gl ? null : cv.getContext('2d');
+  if (!gl && !pen) { cv.remove(); return; }
+  // A canvas keeps its first kind of context, so going on without WebGL takes a new one.
+  let dead = false;
+  const goFlat = () => { if (dead) return; dead = true; cv.replaceWith(cv.cloneNode()); initAsciiFluid(true); };
 
   const mq = (q: string) => window.matchMedia(q).matches;
   const reduced = mq('(prefers-reduced-motion: reduce)');
   const coarse = mq('(pointer: coarse), (hover: none)');
   const small = mq('(max-width: 800px)');
-  const fps = coarse || small ? 30 : 60;
+  const fps = coarse || small || pen ? 30 : 60;
 
   const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
   const toRgb = (css: string, or: RGB) => ((css.match(/[\d.]+/g) || or).slice(0, 3).map(Number)) as RGB;
@@ -202,12 +207,15 @@ export function initAsciiFluid() {
   }
 
   // Sizes and the glyph sheet: set after every resize.
+  const sheet = document.createElement('canvas');
   function toCard() {
-    const px = Math.ceil(cell * dpr), sheet = document.createElement('canvas');
+    const px = Math.ceil(cell * dpr);
     sheet.width = px * RAMP.length; sheet.height = px;
     const g = sheet.getContext('2d')!;
     g.font = `${Math.round(px * 1.02)}px ${MONO}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (pen) g.fillStyle = `rgb(${ink})`;
     RAMP.forEach((ch, i) => g.fillText(ch, px * (i + 0.5), px * 0.55));
+    if (pen) { fitted = true; return; }
     gl!.activeTexture(gl!.TEXTURE1);
     gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.RGBA, gl!.RGBA, gl!.UNSIGNED_BYTE, sheet);
     gl!.viewport(0, 0, cv!.width, cv!.height);
@@ -311,9 +319,20 @@ export function initAsciiFluid() {
 
   let lost = false; // between losing the graphics context and setting it up again
   function draw() {
-    if (lost || gl!.isContextLost()) return;
+    if (dead || lost || gl?.isContextLost()) return;
     const cols = Math.ceil(Wc / cell), rows = Math.ceil(Hc / cell);
     buildLimits(cols, rows);
+    if (pen) {
+      const px = sheet.height;
+      pen.clearRect(0, 0, cv!.width, cv!.height);
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        const q = Math.min(1, d[Math.min(H - 1, Math.round(((r + 0.5) * cell) / cw)) * W + Math.min(W - 1, Math.round(((c + 0.5) * cell) / cw))]);
+        if (q < 0.04) continue;
+        pen.globalAlpha = Math.min(ALPHA_MIN + (ALPHA_MAX - ALPHA_MIN) * q, limit[r * cols + c] / 255);
+        pen.drawImage(sheet, Math.min(RAMP.length - 1, Math.floor(q * RAMP.length)) * px, 0, px, px, Math.round(c * cell * dpr), Math.round(r * cell * dpr), px, px);
+      }
+      return;
+    }
     for (let k = 0; k < d.length; k++) dye[k] = d[k] >= 1 ? 255 : d[k] * 255;
     const send = (unit: number, w: number, h: number, data: Uint8Array) => {
       gl!.activeTexture(gl!.TEXTURE0 + unit);
@@ -332,7 +351,7 @@ export function initAsciiFluid() {
 
   let lastW = 0;
   function refit() {
-    if (!lastW) return; // a resize before start(): nothing is on the card yet, and start() sizes it
+    if (dead || !lastW) return; // a resize before start(): nothing is on the card yet, and start() sizes it
     // Ignore height-only changes from a phone's URL bar showing or hiding; the
     // canvas is 100lvh tall so it already covers the larger viewport.
     if (cv!.clientWidth === lastW && fitted) return;
@@ -341,8 +360,7 @@ export function initAsciiFluid() {
     if (reduced) settle(4); else draw();
   }
 
-  // Still (reduced motion, or stopped for being slow): the dye no longer moves, but
-  // the page does. Redraw the same dye on scroll, at most once a frame, so text
+  // Still (reduced motion): the dye does not move, but the page does. Redraw the same dye on scroll, at most once a frame, so text
   // scrolling into view still gets the faint tint under it.
   let stillWired = false;
   function holdStill() {
@@ -360,9 +378,10 @@ export function initAsciiFluid() {
   }
 
   const start = () => {
-    if (!setup()) { cv.remove(); return; }
-    cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; });
-    cv.addEventListener('webglcontextrestored', () => { if (setup()) { lost = false; toCard(); draw(); } });
+    if (gl && !setup()) { goFlat(); return; }
+    let wait = 0;
+    cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; wait = window.setTimeout(goFlat, 4000); });
+    cv.addEventListener('webglcontextrestored', () => { window.clearTimeout(wait); if (setup()) { lost = false; toCard(); draw(); } });
     fit(); lastW = Wc; collectText();
     if (reduced) { settle(4); holdStill(); return; }
 
@@ -396,9 +415,9 @@ export function initAsciiFluid() {
     new MutationObserver(soon).observe(document.body, { subtree: true, childList: true, characterData: true });
 
     const samples: number[] = [];
-    let last = 0, raf = 0, stopped = false;
-    const minGap = 1000 / fps - 2;
+    let last = 0, raf = 0, slow = false, minGap = 1000 / fps - 2;
     const frame = (now: number) => {
+      if (dead) return;
       raf = requestAnimationFrame(frame);
       if (last && now - last < minGap) return;
       const dt = last ? Math.min((now - last) / 1000, 1 / 30) : 1 / fps;
@@ -406,13 +425,10 @@ export function initAsciiFluid() {
       const t0 = performance.now();
       if (t0 - lastCollect > 1500) collectText();
       time += dt; emit(time, dt); simulate(dt); draw();
-      if (samples.length < 90) {
-        samples.push(performance.now() - t0);
-        if (samples.length === 90) {
-          const med = samples.slice().sort((a, b) => a - b)[45];
-          cv.dataset.frameMs = med.toFixed(1);
-          if (med > BUDGET_MS) { stopped = true; cancelAnimationFrame(raf); cv.dataset.slow = ''; holdStill(); }
-        }
+      if (samples.push(performance.now() - t0) === 30) {
+        const med = samples.sort((a, b) => a - b)[15];
+        samples.length = 0; minGap = Math.max(1000 / fps - 2, med / BUSY); slow = minGap > 34;
+        cv.dataset.frameMs = med.toFixed(1);
       }
     };
     raf = requestAnimationFrame(frame);
@@ -423,14 +439,15 @@ export function initAsciiFluid() {
       const f = (e as CustomEvent<{ lend?: boolean; step?: number; calm?: number; splat?: number[] }>).detail;
       if (f.lend !== undefined && f.lend !== lent) {
         lent = f.lend; cancelAnimationFrame(raf);
-        if (!lent && !stopped && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); }
+        if (!lent && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); }
       }
       if (f.calm !== undefined) for (let k = 0; k < d.length; k++) { d[k] *= f.calm; u[k] *= f.calm; v[k] *= f.calm; }
       if (f.splat) { const [x, y, fx, fy, amt, r] = f.splat; splat(x / cw, y / cw, fx, fy, amt, r / cw); }
-      if (f.step !== undefined) { if (f.step && !stopped) { time += f.step; emit(time, f.step); simulate(f.step); } draw(); }
+      if (f.step && !slow) { time += f.step; emit(time, f.step); simulate(f.step); } // on a slow computer the scene needs the time
+      if (f.step !== undefined) draw();
     });
     document.addEventListener('visibilitychange', () => {
-      if (stopped || lent) return;
+      if (lent) return;
       if (document.hidden) { cancelAnimationFrame(raf); }
       else { last = 0; raf = requestAnimationFrame(frame); }
     });

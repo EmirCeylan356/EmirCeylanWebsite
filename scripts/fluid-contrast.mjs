@@ -7,8 +7,7 @@
 //   node scripts/fluid-contrast.mjs [/path ...] [--base http://localhost:4340] [--w 1280]
 //                                   [--reduce] [--throttle 8]
 // --reduce    prefers-reduced-motion: the fluid is one still frame (redrawn on scroll).
-// --throttle  slow the CPU N times until the fluid stops for being over budget, then
-//             measure the stopped fluid at normal speed.
+// --throttle  slow the CPU N times while the page starts, then measure at normal speed.
 // Elements that sit on an opaque panel (any ancestor with an opaque background
 // colour other than the page) are skipped: the canvas cannot show through them.
 import { chromium } from 'playwright';
@@ -38,9 +37,7 @@ for (const p of paths) {
   if (reduce) await page.waitForTimeout(2000);
   else await page.waitForFunction(() => { const c = document.getElementById('ascii-fluid'); return c && c.dataset.frameMs; }, null, { timeout: 60000 }).catch(() => {});
   if (cdp) {
-    const slow = await page.evaluate(() => 'slow' in (document.getElementById('ascii-fluid')?.dataset || {}));
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
-    console.log(`${p}: fluid ${slow ? 'stopped (over budget)' : 'still running'} at ${throttle}x CPU`);
   }
   await page.waitForTimeout(2500); // let the hero's letter scramble and first reveals settle
   const blocks = await page.evaluate(() => {
