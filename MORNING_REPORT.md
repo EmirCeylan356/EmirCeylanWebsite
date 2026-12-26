@@ -1,6 +1,6 @@
 # Better animations for seven words - 2026-12-26
 
-**On the branch only, not live.** Preview: https://emir-ceylan-website-pzx3yp9y1-emirceylan356s-projects.vercel.app (needs your Vercel login)
+**On the branch only, not live.** Preview: https://emir-ceylan-website-30sqgvjix-emirceylan356s-projects.vercel.app (needs your Vercel login)
 
 | Word | What changed | Commit | File in `src/scripts/words/scenes/` |
 |---|---|---|---|
