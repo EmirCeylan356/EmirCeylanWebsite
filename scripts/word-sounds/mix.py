@@ -268,14 +268,13 @@ def milyar():
     for i, s in enumerate((0, 4, 7, 12, 16, 19, 24)): m.add(pluck(523.25 * 2 ** (s / 12), .9, .8), start=3.1 + i * .075, db=-13, wet=.3, pan=(i - 3) * .15)
     m.add('cash', at=3.14, db=0, cut=(1.9, 2.89)).add('bdeep', at=3.12, db=-2)
     for i in range(11): m.add(('coinh_%d', 'coinf_%d')[i % 2] % (i % 3 + 1), at=3.15 + i * .1, db=-4 - (i % 3), semis=rng.uniform(-3, 2), pan=rng.uniform(-.8, .8))
-    m.curve([[0, 0], [4.28, 0], [4.36, -60], [4.37, 0]])
-    # 2005. Six zeros come off, each one lower, and the money goes down the drain.
-    m.add('stamp', at=4.36, db=5)
-    for i in range(6): m.add('cork', at=4.42 + i * .065, db=-7, semis=5 - i * 2, pan=.5 - i * .15).add('book', at=4.95 + i * .075, db=-8, semis=2 - i)
-    for i in range(5): m.add('coinf_%d' % (i % 3 + 1), at=4.7 + i * .17, db=-4 - i * 2, semis=-2 - i, lp=6000 - i * 900)
-    m.add(hum(.85, (620, 380, 110), .02, 5), start=4.5, db=-17, wet=.2)
-    m.add('coin_1', at=5.5, db=-6, wet=.3)
-    fall(m, 6.95, 6, -7, .07)
+    # All of it: coins on coins, paper in the air, then the floor gives way.
+    for i in range(46):
+        t = 3.5 + 2.2 * (i / 46) ** .9 + rng.random() * .04; m.add(('coin_%d', 'coinh_%d', 'coinf_%d')[i % 3] % (i % 3 + 1), at=t, db=-11 + 3 * np.sin(np.pi * i / 46) + rng.uniform(-3, 1), semis=rng.uniform(-4, 3), pan=rng.uniform(-.9, .9), cut=(0, .5), fout=.2)
+        if i % 4 == 0: m.add('page_%d' % (i // 4 % 3 + 1), at=t, db=-15, semis=rng.uniform(2, 6), pan=rng.uniform(-.8, .8))
+    m.add('slam', at=5.72, db=-3, semis=-5).add('bdeep', at=5.72, db=2, wet=.3).add(air(1.1, 140, 1500, .4), start=5.7, db=-2)
+    for i in range(16): m.add('coinf_%d' % (i % 3 + 1), at=5.8 + i * .06, db=-6 - i, semis=-1 - i * .5, pan=rng.uniform(-.8, .8), lp=7000 - i * 350, wet=.25)
+    fall(m, 6.75, 6, -7, .07)
     m.save('milyar', room=1.2, lufs=-16)
 
 def ace():
@@ -340,23 +339,26 @@ def crane():
     m.save('crane', room=1.9, lufs=-16)
 
 def ai():
-    m = Mix(10.1); ask, noise, done, complain, sorry, end = 3.0, 4.0, 6.0, 6.75, 7.65, 8.9
-    m.add(hum(1.4, (300, 700, 1500), .01, 9), start=.25, db=-22, wet=.2).add(air(1.45, 300, 3800, 1.1), start=.2, db=-9)
-    for i, t in enumerate((.85, 1.05, 1.2, 1.42, 1.55, 1.64, 1.86, 2.08)): m.add(tone((1175, 1568, 1319, 1760)[i % 4], .07, lambda t: np.exp(-t * 30), ((1, .5), (2, .2))), start=t, db=-15, pan=(-.7, .7, -.3, .2)[i % 4], wet=.15).add('ktick_1', at=t, db=-14)
-    m.add(tone(1568, .16, lambda t: np.exp(-t * 14), ((1, .5), (2, .15))), start=2.3, db=-12, wet=.3).add(tone(2093, .3, lambda t: np.exp(-t * 11), ((1, .5), (2, .15))), start=2.4, db=-12, wet=.3)
-    def typing(t, n, gap):
-        for i in range(n): m.add('key_%d' % (i % 4 + 1), at=t + i * gap + rng.uniform(0, .008), db=-9, lp=7000)
-    m.add('pass', at=ask - .15, db=-19, semis=6); typing(ask + .06, 14, .042)
-    # Noise that slowly finds a chord: one step of the picture is one step of the sound.
-    n = int(2 * SR); t = np.arange(n) / SR; k = np.floor(t * 15) / 30; x = np.repeat(rng.standard_normal((n // 9 + 1, 2)), 9, axis=0)[:n]
-    m.add(x * (.16 * (1 - k * .97) ** 1.6 * np.clip(t * 20, 0, 1))[:, None], start=noise, db=-7, lp=7000)
-    for i, hz in enumerate((220, 277.2, 329.6, 440, 554.4)): m.add(tone(lambda t, hz=hz, i=i: hz * (1 + (1 - np.clip(t / 1.9, 0, 1)) ** 2 * .3 * np.sin(np.floor(t * 15) * (i + 2.3))), 2.3, lambda t: np.clip(t / 2, 0, 1) ** 2 * np.clip((2.3 - t) * 5, 0, 1), ((1, .5), (2, .2))), start=noise, db=-22, pan=(i - 2) * .3, wet=.3)
-    for i, hz in enumerate((880, 1108.7, 1318.5)): m.add(pluck(hz, 1.2, .5), start=done + i * .06, db=-12, wet=.35)
-    m.add('ktick_2', at=complain, db=-12); typing(complain + .06, 9, .05)
-    for i, hz in enumerate((440, 349.2)): m.add(tone(lambda t, hz=hz: hz * (1 - .05 * t), .28, lambda t: np.exp(-t * 7), ((1, .5), (2, .3), (3, .15))), start=sorry + .04 + i * .17, db=-12, wet=.2)
-    m.add('pass', at=sorry + .55, db=-9, semis=4).add('card_1', at=sorry + .76, db=-1).add(pluck(1318.5, .8, .5), start=sorry + .76, db=-15, wet=.3)
-    fall(m, 9.45, 2, -3, .11)
-    m.save('ai', room=1.1, lufs=-20)
+    m = Mix(9.7); learn, knows, freeze, plug, tune, tuned, fold, end = .95, 3.95, 4.05, 4.75, 5.35, 6.95, 7.55, 8.35
+    m.add(air(1.0, 200, 2600, .7), start=.05, db=-9, wet=.2)
+    for i in range(4): m.add(pluck((110, 164.8, 220, 329.6)[i], 1.0, .5), start=.2 + i * .13, db=-13, wet=.4)
+    # Noise that slowly finds a chord: as the loss falls, the hiss thins out and five voices come into tune.
+    d = knows - learn; n = int(d * SR); t = np.arange(n) / SR; k = np.clip(t / d * 1.25, 0, 1); x = np.repeat(rng.standard_normal((n // 7 + 1, 2)), 7, axis=0)[:n]
+    m.add(x * (.15 * (1 - k * .98) ** 1.8 * np.clip(t * 6, 0, 1))[:, None], start=learn, db=-8, lp=6500)
+    for i, hz in enumerate((164.8, 246.9, 329.6, 415.3, 493.9)): m.add(tone(lambda t, hz=hz, i=i: hz * (1 + (1 - np.clip(t / (d * .8), 0, 1)) ** 2 * .35 * np.sin(np.floor(t * 13) * (i + 2.3))), d + .5, lambda t: np.clip(t / d, 0, 1) ** 1.5 * np.clip((d + .5 - t) * 3, 0, 1), ((1, .5), (2, .2), (3, .06))), start=learn, db=-20, pan=(i - 2) * .3, wet=.35)
+    t, gap = learn, .13
+    while t < knows - .1: m.add(pluck(659.3 * 2 ** (rng.choice((0, 2, 4, 7, 9, 12)) / 12), .25, .35), start=t, db=-23, pan=rng.uniform(-.8, .8), wet=.3); t += gap
+    # Frozen: the same ice as in ICE, very small. Then the adapter clicks in on both sides.
+    m.add('icecrack_1', at=freeze + .1, db=-9, semis=7, hp=900, wet=.4)
+    for i in range(7): m.add('cubes_%d' % (i % 3 + 1), at=freeze + .05 + i * .05, db=-21, semis=8 + i, pan=rng.uniform(-.7, .7), wet=.4)
+    m.add(air(.5, 200, 2400, .32), start=plug - .05, db=-8).add('latch', at=plug + .3, db=-2, semis=2, pan=-.5, wet=.15).add('latch', at=plug + .37, db=-3, semis=4, pan=.5, wet=.15).add(tone(82.4, .5, lambda t: np.exp(-t * 7), ((1, .5), (2, .3))), start=plug + .32, db=-8)
+    t, i = tune, 0
+    while t < tuned - .1: m.add(pluck(329.6 * 2 ** ((0, 4, 7, 11, 12, 16)[i % 6] / 12), .4, .6), start=t, db=-15 + 3 * (t - tune), pan=(-.6, .6)[i % 2], wet=.3); t += .105; i += 1
+    # The dot.
+    m.add('drop_2', at=tuned, db=-4, semis=3, wet=.4)
+    for k, st in enumerate((0, 4, 7, 12, 16)): m.add(pluck(659.3 * 2 ** (st / 12), 1.7, .5), start=tuned + k * .05, db=-11, pan=(k - 2) * .25, wet=.5)
+    m.add(air(.8, 200, 1800, .5), start=fold - .05, db=-8); fall(m, end + .55, 2, -3, .11)
+    m.save('ai', room=1.6, lufs=-18.5)
 
 def realm():
     m = Mix(9.3); push, inn, turn, fire, burn = 1.7, 3.0, 5.5, 6.15, 6.45

@@ -1,76 +1,95 @@
-// AI: a model looks at the page and is very sure of itself. Then somebody asks it to improve the word.
+// AI: a very small neural network learns to write the word. It starts as noise and gets there, except
+// that it was brought up on English. So its weights are frozen, a LoRA adapter goes in beside them, and
+// that learns the rest: the dot on the İ. Nothing here is acted. The network was trained once
+// (scripts/word-art/net.py); every line is one of its weights and every picture is what it drew.
+import { sheet } from '../art';
+import net from '../net.json';
 import { MONO, PX, clamp, dice, ease, lerp, seg, type Program, type Scene } from '../stage';
-import type { Letter } from '../../hero-letters';
 
-const SCAN = 0.25, BOXES = 0.75, ASK = 3.0, NOISE = 4.0, DONE = 6.0, COMPLAIN = 6.75, SORRY = 7.65, END = 8.9;
+const LEARN = 0.95, KNOWS = 3.95, FREEZE = 4.05, PLUG = 4.75, TUNE = 5.35, TUNED = 6.95, HAND = 7.35, FOLD = 7.55, END = 8.35;
+const N = 16, SIDE = 4;
 
-const LENS = `uniform float on, scan;
-void main(){ ${PX}
-  float y=scan*R.y*1.15, d=p.y-y; vec2 q=p+vec2(exp(-d*d/500.)*9.,0.); vec3 c=page(q); float seen=smoothstep(4.,-4.,d);
-  float l=luma(c); vec3 cold=vec3(l)*vec3(.62,.86,1.)*.62+vec3(.008,.020,.032); vec2 g=abs(fract(p/28.)-.5); cold+=vec3(.06,.55,.68)*smoothstep(.480,.499,max(g.x,g.y))*.13;
-  c=mix(c,cold,seen*on); c+=vec3(.10,.80,.95)*(exp(-abs(d)/3.)*.9+exp(-max(0.,-d)/90.)*step(d,0.)*.16)*on*step(scan,.999); o=vec4(c,1.);
+const VERT = `#version 300 es
+in vec2 a, c; in vec4 s; in vec2 e; uniform vec2 R; out vec2 uv, tag; out vec4 ink;
+void main(){ uv=c; ink=s; tag=e; gl_Position=vec4(a.x/R.x*2.-1., 1.-a.y/R.y*2., 0., 1.); }`;
+// tag.x: where its signal is on the way (below 0 it is a neuron), tag.y: how strong the signal is.
+const GLOW = `in vec2 uv, tag; in vec4 ink;
+void main(){
+  if(tag.x<0.){ float r=length(uv); float k=exp(-r*r*26.)*1.5+exp(-r*r*5.)*.38*(1.-smoothstep(.7,1.,r)); o=vec4((ink.rgb+exp(-r*r*40.))*k*ink.a,0.); return; }
+  float line=exp(-uv.y*uv.y*7.), d=uv.x-tag.x, pulse=exp(-d*d*900.)+exp(-max(0.,-d)*14.)*step(d,0.)*.35;
+  o=vec4(ink.rgb*ink.a*line*(.55+tag.y*pulse*3.2)+vec3(1.)*pulse*pulse*tag.y*line*ink.a*.8,0.);
+}`;
+const PAGE = `uniform float on; uniform vec2 at; void main(){ ${PX} vec2 d=(p-at)/R.y; vec3 c=page(p)*mix(1.,.055,on); c+=on*(vec3(.010,.030,.050)*exp(-dot(d,d)*3.)+vec3(.004,.006,.012)); o=vec4(c,1.); }`;
+// What the network draws, on a plate of small lamps that melt into letters as it gets surer.
+const PLATE = `uniform sampler2D pics; uniform vec4 box, look; uniform vec3 left, right; uniform float sure, cut, show; uniform vec2 grid, cell;
+float at(float i, vec2 u){ vec2 k=vec2(mod(i,grid.x),floor(i/grid.x)); u=clamp(u,.5/cell,1.-.5/cell); return texture(pics,(k+u)/grid).r; }
+float drawn(vec2 u){ return mix(at(look.x,u),at(look.y,u),look.z); }
+void main(){ ${PX} vec2 u=(p-box.xy)/box.zw; if(u.x<0.||u.y<0.||u.x>1.||u.y>1.) discard;
+  float n=box.z>420.?64.:48.; vec2 g=vec2(n,n*box.w/box.z), id=floor(u*g), f=fract(u*g)-.5; float v=drawn((id+.5)/g), lamp=smoothstep(.10,-.10,length(f)-.50*sqrt(v))*v;
+  float s=drawn(u), w=max(.03,fwidth(s)), type_=smoothstep(.5-w,.5+w,s); vec3 tint=mix(left,right,step(cut,u.x)), cool=mix(vec3(.10,.45,.75),vec3(.75,.97,1.),v);
+  vec2 e=smoothstep(vec2(0.),vec2(.10),u)*smoothstep(vec2(0.),vec2(.10),1.-u); float soft_=mix(e.x*e.y,1.,sure);
+  vec3 c=mix(cool*lamp*1.15,tint*type_,sure)+cool*s*.10*(1.-sure); o=vec4(c*soft_*show,mix(lamp,type_,sure)*soft_*show);
 }`;
 
-interface Guess { x: number; y: number; w: number; h: number; name: string; sure: string; t: number; c: string; l?: Letter }
-
+type V = [number, number, number];
 export default (): Scene => {
-  let lens: Program, guesses: Guess[] = [], area = { x: 0, y: 0, w: 0, h: 0 }, freed = false, lastStep = -1;
-  const rnd = dice(77), small = document.createElement('canvas'), sg = small.getContext('2d', { willReadFrequently: true })!, goal = document.createElement('canvas'), gg = goal.getContext('2d', { willReadFrequently: true })!;
-  const C = { cyan: '#4fe3ff', pink: '#ff5c7c', gold: '#ffd166', green: '#7dffb0' };
+  let page: Program, glow: Program, plate: Program, art: ImageBitmap | null = null, pics: WebGLTexture, freed = false, buf: WebGLBuffer, vao: WebGLVertexArrayObject, box = [0, 0, 0, 0], cut = 0.5, tint: V[] = [[1, 1, 1], [1, 1, 1]];
+  const raw = Int8Array.from(atob(net.weights), (c) => c.charCodeAt(0)), rnd = dice(5), seeds = Float32Array.from({ length: 800 }, () => rnd()), data = new Float32Array(800 * 6 * 10); let count = 0;
+  /** Weight `i` at snapshot `f`, between the ones that were kept. */
+  const weight = (i: number, f: number) => { let k = 0; while (k < net.at.length - 2 && net.at[k + 1] <= f) k++; const a = net.at[k], b = net.at[k + 1], u = clamp((f - a) / (b - a)); return lerp(raw[k * net.size + i], raw[(k + 1) * net.size + i], u) / 127; };
 
-  /** A box with a name on it, the way detectors draw them. */
-  function box(g: CanvasRenderingContext2D, b: Guess, a: number, fs: number, W: number) {
-    if (a <= 0) return; const k = ease.back(Math.min(1, a)), pad = (1 - k) * 26, x = b.x - pad, y = b.y - pad, w = b.w + pad * 2, h = b.h + pad * 2; g.globalAlpha = Math.min(1, a * 1.5); g.strokeStyle = b.c; g.lineWidth = 2; g.strokeRect(x, y, w, h); g.lineWidth = 4.5; const q = Math.min(14, w / 3, h / 3);
-    g.beginPath(); for (const [sx, sy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const cx = x + sx * w, cy = y + sy * h, ix = sx ? -1 : 1, iy = sy ? -1 : 1; g.moveTo(cx + ix * q, cy); g.lineTo(cx, cy); g.lineTo(cx, cy + iy * q); } g.stroke();
-    const text = `${b.name} ${b.sure}`; g.font = `700 ${fs}px ${MONO}`; g.textAlign = 'left'; g.textBaseline = 'middle'; const tw = g.measureText(text).width + fs, th = fs * 1.6, tx = clamp(x - 1, 2, W - tw - 2), ty = y - th < 4 ? y + h : y - th; g.fillStyle = b.c; g.fillRect(tx, ty, tw, th); g.fillStyle = '#04121a'; g.fillText(text, tx + fs / 2, ty + th * 0.54); g.globalAlpha = 1;
+  const push = (x: number, y: number, u: number, v: number, c: V, a: number, p: number, q: number) => { data.set([x, y, u, v, c[0], c[1], c[2], a, p, q], count); count += 10; };
+  const quad = (p: number[][], c: V, a: number, s: number, q: number) => { for (const i of [0, 1, 2, 2, 1, 3]) push(p[i][0], p[i][1], p[i][2], p[i][3], c, a, s, q); };
+  function line(a: P3, b: P3, w: number, c: V, k: number, signal: number, strong: number) {
+    if (k < 0.012 || count > data.length - 60) return; const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l, wa = w * a[2], wb = w * b[2];
+    quad([[a[0] + nx * wa, a[1] + ny * wa, 0, 1], [a[0] - nx * wa, a[1] - ny * wa, 0, -1], [b[0] + nx * wb, b[1] + ny * wb, 1, 1], [b[0] - nx * wb, b[1] - ny * wb, 1, -1]], c, k, signal, strong);
   }
+  const dot = (p: P3, r: number, c: V, k: number) => { if (count > data.length - 60 || k < 0.01) return; const q = r * p[2]; quad([[p[0] - q, p[1] - q, -1, -1], [p[0] + q, p[1] - q, 1, -1], [p[0] - q, p[1] + q, -1, 1], [p[0] + q, p[1] + q, 1, 1]], c, k, -1, 0); };
+  type P3 = [number, number, number];
 
   return {
-    length: 9.7,
-    build(s) { lens = s.program(LENS); },
+    length: 9.2,
+    build(s) {
+      page = s.program(PAGE); glow = s.program(GLOW, VERT); plate = s.program(PLATE); pics = s.texture(); const gl = s.gl;
+      vao = gl.createVertexArray()!; gl.bindVertexArray(vao); buf = gl.createBuffer()!; gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
+      [[2, 0], [2, 8], [4, 16], [2, 32]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 40, o); }); gl.bindVertexArray(null);
+    },
+    async load() { art = await sheet('ai'); },
     start(s) {
-      // Real things on the real page, named with great confidence.
-      const add = (r: { left: number; top: number; width: number; height: number } | undefined, name: string, sure: string, t: number, c: string, pad = 6) => { if (!r || !r.width || r.top > s.H - 20 || r.top + r.height < 20 || r.left > s.W) return; guesses.push({ x: Math.max(3, r.left - pad), y: Math.max(3, r.top - pad), w: Math.min(s.W - 6, r.width + pad * 2), h: Math.min(s.H - r.top + pad - 4, r.height + pad * 2), name, sure, t, c }); };
-      const q = (sel: string) => document.querySelector(sel)?.getBoundingClientRect(), hero = '.hero-section ';
-      add(q('#hero-reset'), 'refrigerator', '0.97', BOXES + 0.1, C.pink, 5); add(q(hero + '.btn-primary'), 'toaster', '0.98', BOXES + 0.8, C.gold); if (s.W >= 760) add(q('.site-header a'), 'cat', '0.99', BOXES + 0.3, C.green, 4);
-      const loose = s.name.letters.filter((l) => !s.name.word.includes(l)), names: Record<string, [string, string]> = { E: ['comb', '0.93'], M: ['two mountains', '0.88'], R: ['man, walking', '0.91'], C: ['croissant', '0.99'], Y: ['slingshot', '0.95'], L: ['boomerang', '0.90'], N: ['zebra', '0.94'] };
-      const colours = [C.cyan, C.gold, C.green, C.pink]; let shown = 0; const used = new Set<string>(); let free = -1e4;
-      for (const l of [...loose].sort((a, b) => s.at(a).x - s.at(b).x)) { const n = names[l.ch]; if (!n || used.has(l.ch) || shown > (s.W < 600 ? 2 : 4)) continue; const c = s.at(l), turned = Math.abs(Math.sin((l.r * Math.PI) / 180)) > 0.7, w = turned ? l.h : l.w, h = turned ? l.w : l.h; if (c.x - w / 2 < free) continue; free = c.x + Math.max(w / 2, (n[0].length + 5) * (s.W < 600 ? 8 : 9.6) - w / 2) + 12; used.add(l.ch); add({ left: c.x - w / 2, top: c.y - h / 2, width: w, height: h }, n[0], n[1], BOXES + 0.45 + shown * 0.22, colours[shown++ % 4], 2); const made = guesses[guesses.length - 1]; if (made?.name === n[0]) made.l = l; }
-      const b = s.box(), pad = b.em * 0.14; area = { x: b.x0 - pad * 2.2, y: b.y - b.em * 0.6, w: b.w + pad * 4.4, h: b.em * 1.1 };
-      guesses.push({ ...area, name: 'human', sure: '1.00', t: BOXES + 1.55, c: C.cyan });
-      goal.width = 96; goal.height = Math.max(8, Math.round((96 * area.h) / area.w)); small.width = goal.width; small.height = goal.height;
+      if (art) s.upload(pics, art); const b = s.box(), em = b.em; box = [b.x - 0.75 * em, b.base - 1.045 * em, 1.5 * em, 1.25 * em]; // as the picture was set: baseline 1.045 em down
+      cut = clamp((s.at(s.name.word[0]).x + s.name.word[0].w / 2 - box[0]) / box[2]); tint = s.name.word.map((l) => { const m = getComputedStyle(l.el).color.match(/[\d.]+/g) ?? []; return [0, 1, 2].map((i) => +(m[i] ?? 255) / 255) as V; });
     },
     frame(s, t, dt) {
-      const g = s.g, em = s.name.em, word = s.name.word, wide = s.W >= 760, fs = wide ? 15 : 13; s.wipe();
-      const on = ease.io(seg(t, 0, 0.3)) * (1 - ease.io(seg(t, END + 0.15, END + 0.7))); s.compose(dt, { letters: true }); s.fill(lens, t, { on, scan: seg(t, SCAN, SCAN + 1.35) });
-      if (!freed) for (const l of word) l.o = t > NOISE - 0.05 ? 0 : 1;
-      const out = 1 - seg(t, ASK + 0.75, ASK + 1.05);
-      for (const [i, b] of guesses.entries()) { if (b.l) { const c = s.at(b.l), a = (b.l.r * Math.PI) / 180, C1 = Math.abs(Math.cos(a)), S1 = Math.abs(Math.sin(a)); b.w = b.l.w * C1 + em * 0.74 * S1 + 6; b.h = b.l.w * S1 + em * 0.74 * C1 + 6; b.x = c.x - b.w / 2; b.y = c.y - b.h / 2; } const me = i === guesses.length - 1, a = seg(t, b.t, b.t + 0.22); box(g, b, me && t > ASK ? out : a * out, fs, s.W); }
+      const g = s.g, W = s.W, H = s.H, gl = s.gl, word = s.name.word; s.wipe();
+      const on = ease.io(seg(t, 0, 0.6)) * (1 - ease.io(seg(t, FOLD, END))), f = t < FREEZE ? seg(t, LEARN, KNOWS) * (net.base - 1) : t < TUNE ? net.base - 1 : lerp(net.base, net.count - 1, seg(t, TUNE, TUNED));
+      if (!freed) { const back = t > HAND ? seg(t, HAND, HAND + 0.2) : 1 - ease.io(seg(t, 0.25, 0.75)); for (const l of word) l.o = art ? back : 1; }
+      s.compose(dt, { letters: true }); s.fill(page, t, { on, at: [W / 2, box[1] + box[3]] });
 
-      // The conversation, in a small window under the word.
-      const w = Math.min(s.W - 32, 560), x = (s.W - w) / 2, line = wide ? 25 : 22, h = line * 5.1, y = Math.min(s.H - h - 22, area.y + area.h + (wide ? 34 : 44)), up = ease.expo(seg(t, ASK - 0.35, ASK)) * (1 - ease.in(seg(t, END, END + 0.3)));
-      if (up > 0) {
-        g.save(); g.globalAlpha = up; g.translate(0, (1 - up) * 60); g.fillStyle = 'rgba(8,16,22,.97)'; g.strokeStyle = '#2b5a68'; g.lineWidth = 1.5; g.beginPath(); g.roundRect(x, y, w, h, 12); g.fill(); g.stroke(); g.beginPath(); g.rect(x, y, w, h); g.clip();
-        const says: [number, string, string, boolean][] = [[ASK, 'you', 'make the word better', true], [NOISE - 0.25, 'ai', t < DONE ? `improving… step ${Math.min(30, Math.floor(seg(t, NOISE, DONE) * 30))}/30` : 'Done! I improved it.', false], [COMPLAIN, 'you', 'that says IA', true], [SORRY, 'ai', 'You\'re absolutely right!', false]];
-        g.textAlign = 'left'; g.textBaseline = 'middle'; const size = wide ? 17 : 15; says.forEach(([t0, who, text, typed], i) => { if (t < t0) return; const yy = y + line * (0.95 + i * 1.07), n = typed ? Math.floor(seg(t, t0 + 0.05, t0 + 0.1 + text.length * 0.026) * text.length + 0.01) : text.length; g.font = `700 ${size}px ${MONO}`; g.fillStyle = who === 'ai' ? C.cyan : '#fff'; g.fillText(who, x + 18, yy); g.font = `500 ${size}px ${MONO}`; g.fillStyle = who === 'ai' ? '#d8f7ff' : '#fff'; g.fillText(text.slice(0, n), x + 18 + size * 2.7, yy); if (n < text.length) g.fillRect(x + 20 + size * 2.7 + g.measureText(text.slice(0, n)).width, yy - size * 0.55, size * 0.5, size * 1.05); }); g.restore();
+      // The stack: four floors of neurons under the word, seen from a little above, turning slowly.
+      const y0 = box[1] + box[3] * 0.93, room = H - y0 - (W < 600 ? 96 : 74), U = Math.min(W * 0.36, room * 0.62, 270), broad = clamp(W / U / 3.1, 1, 2.1), gap = room / 3.55, yaw = 0.55 + t * 0.11, C = Math.cos(yaw), Z = Math.sin(yaw), cx = box[0] + box[2] / 2, up = (i: number) => ease.expo(seg(t, 0.15 + i * 0.13, 0.85 + i * 0.13)) * (1 - ease.in(seg(t, FOLD + (3 - i) * 0.05, FOLD + 0.4 + (3 - i) * 0.05)));
+      const place = (floor: number, x: number, z: number): P3 => { const k = up(floor), X = (x * C - z * Z) * k * broad, D = x * Z + z * C, q = 1 / (1 - D * 0.16) * (1.12 - floor * 0.08); return [cx + X * U * q, y0 + gap * (3.35 - floor) * lerp(1.3, 1, k) - gap * 0.55 + D * U * 0.27 * q, q]; };
+      const node = (floor: number, i: number) => place(floor, ((i % SIDE) / (SIDE - 1) - 0.5) * 1.5, (Math.floor(i / SIDE) / (SIDE - 1) - 0.5) * 1.5), input = (i: number) => place(0, i ? 0.42 : -0.42, 0), lamp = (i: number): P3 => [box[0] + box[2] * (0.2 + 0.6 * ((i % SIDE) / 3)), box[1] + box[3] * (0.34 + 0.42 * (Math.floor(i / SIDE) / 3)), 0.8];
+      const cold = ease.io(seg(t, FREEZE, FREEZE + 0.5)), busy = seg(t, LEARN - 0.3, LEARN) * (1 - seg(t, KNOWS - 0.1, FREEZE + 0.2)), tune = seg(t, TUNE - 0.2, TUNE) * (1 - seg(t, TUNED, TUNED + 0.3)), flash = Math.exp(-Math.abs(t - FREEZE - 0.12) * 7);
+      const hue = (w: number): V => { const a: V = w > 0 ? [0.16, 0.74, 1] : [0.62, 0.28, 1]; return [lerp(a[0], 0.42, cold), lerp(a[1], 0.55, cold), lerp(a[2], 0.68, cold)]; }, HOT: V = [1, 0.2, 0.32], thin = Math.max(1.7, U * 0.0098); count = 0;
+      const edge = (a: P3, b: P3, i: number, floor: number, scale = 1) => { const w = weight(i, Math.min(f, net.base - 1)), k = Math.min(up(floor), up(Math.min(3, floor + 1))); line(a, b, thin * (0.7 + Math.abs(w) * 1.5), hue(w), Math.abs(w) ** 1.25 * k * scale * (lerp(0.85, 0.42, cold) + flash * 0.3), (t * (0.75 + seeds[i] * 0.5) + seeds[i] * 7) % 1.6 - 0.1, busy * 0.9 + tune * 0.25 + (t > TUNED ? 0.3 : 0)); };
+      for (let o = 0; o < N; o++) for (let i = 0; i < 2; i++) edge(input(i), node(1, o), o * 2 + i, 0, 1.2);
+      for (let o = 0; o < N; o++) for (let i = 0; i < N; i++) { edge(node(1, i), node(2, o), 32 + o * N + i, 1); edge(node(2, i), node(3, o), 288 + o * N + i, 2); }
+      const lit = 0.3 + 0.7 * seg(t, LEARN, KNOWS); for (let i = 0; i < N; i++) edge(node(3, i), lamp(i), 544 + i, 3, 1.5 * lit * (1 - seg(t, HAND, FOLD)));
+      // The adapters: two neurons each, a narrow way round the frozen layers.
+      const plug = ease.back(seg(t, PLUG, PLUG + 0.5)), leave = ease.in(seg(t, FOLD - 0.1, FOLD + 0.35));
+      if (t > PLUG) for (let q = 0; q < 2; q++) {
+        const side = q ? -1 : 1, away = lerp(3.2, 1, plug) + leave * 2.5, mid = [0, 1].map((r): P3 => { const a = node(q + 1, 5), b = node(q + 2, 10), y = (a[1] + b[1]) / 2; return [cx + side * (U * (0.2 + broad) * away + (r - 0.5) * U * 0.05), y + (r - 0.5) * gap * 0.3, 1]; }), k = seg(t, PLUG + 0.35, PLUG + 0.6) * (1 - leave), o0 = 560 + q * 64;
+        for (let r = 0; r < 2; r++) { for (let i = 0; i < N; i++) { const a = weight(o0 + r * N + i, f), b = weight(o0 + 32 + i * 2 + r, f); line(node(q + 1, i), mid[r], thin * 1.1, HOT, (0.10 + Math.abs(a)) * 0.85 * k, (t * 1.3 + seeds[i + r * 40]) % 1.5 - 0.1, tune * 1.2); line(mid[r], node(q + 2, i), thin * 1.1, HOT, (0.05 + Math.abs(b)) * 0.95 * k, (t * 1.3 + seeds[i + r * 40] + 0.6) % 1.5 - 0.1, tune * 1.2); } dot(mid[r], U * 0.13, HOT, 1.25 * seg(t, PLUG, PLUG + 0.15) * (1 - leave)); }
       }
+      for (let i = 0; i < 2; i++) dot(input(i), U * 0.12, [0.5, 0.85, 1], up(0)); for (let q = 1; q < 4; q++) for (let i = 0; i < N; i++) { const beat = 0.6 + 0.4 * Math.sin(t * (3 + seeds[i + q * 20] * 5) + seeds[i + q * 50] * 30) * (busy + tune * 0.6); dot(node(q, i), U * 0.115, [lerp(0.3, 0.55, cold), lerp(0.8, 0.68, cold), 1], up(q) * beat * lerp(1, 0.62, cold)); }
+      gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, count); s.common(glow, t); gl.viewport(0, 0, s.cv.width, s.cv.height); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.drawArrays(gl.TRIANGLES, 0, count / 10); gl.disable(gl.BLEND); gl.bindVertexArray(null);
+      if (art && t < HAND + 0.25) s.fill(plate, t, { pics, box, look: [Math.floor(f), Math.min(net.count - 1, Math.ceil(f)), f % 1, 0], left: tint[0], right: tint[1], sure: ease.io(seg(t, KNOWS - 0.7, KNOWS)), cut, show: seg(t, 0.4, 0.8) * (1 - seg(t, HAND + 0.05, HAND + 0.25)), grid: [net.cols, Math.ceil(net.count / net.cols)], cell: [net.w, net.h] }, [box[0], box[1], box[2], box[3]]);
 
-      // Thirty steps from noise to something. It begins as large grains and sharpens as it goes.
-      if (t > NOISE - 0.05 && !freed) {
-        const u = seg(t, NOISE, DONE), swap = ease.io(seg(t, SORRY + 0.35, SORRY + 0.75)), draw = (g2: CanvasRenderingContext2D, k: number, ox: number, oy: number) => { const [A, I] = word, gap = em * 0.05, all = A.w + I.w + gap, m = area.w / 2, cy = area.h / 2 + em * 0.05; const ax = lerp(m - all / 2 + I.w + gap + A.w / 2, m - all / 2 + A.w / 2, swap), ix = lerp(m - all / 2 + I.w / 2, m - all / 2 + A.w + gap + I.w / 2, swap), hop = Math.sin(swap * Math.PI) * em * 0.3; s.letter(A, ox + ax * k, oy + (cy - hop) * k, k, 0, g2); s.letter(I, ox + ix * k, oy + (cy + hop * 0.4) * k, k, 0, g2); };
-        const step = Math.floor(u * 30);
-        if (u < 1) {
-          if (step !== lastStep) {
-            lastStep = step; const k = goal.width / area.w; gg.setTransform(1, 0, 0, 1, 0, 0); gg.fillStyle = '#070d12'; gg.fillRect(0, 0, goal.width, goal.height); draw(gg, k, 0, 0);
-            const a = gg.getImageData(0, 0, goal.width, goal.height), out_ = sg.createImageData(a), p = step / 30, keep = p * p * (3 - 2 * p), grain = p < 0.25 ? 4 : p < 0.5 ? 2 : 1, W2 = goal.width; const cell = new Map<number, number[]>();
-            for (let j = 0; j < goal.height; j++) for (let i = 0; i < W2; i++) { const id = Math.floor(j / grain) * 512 + Math.floor(i / grain); let n = cell.get(id); if (!n) { n = [rnd() * 255, rnd() * 255, rnd() * 255]; cell.set(id, n); } const q = (j * W2 + i) * 4; for (let c = 0; c < 3; c++) out_.data[q + c] = lerp(n[c] * 0.75, a.data[q + c], keep); out_.data[q + 3] = 255; }
-            sg.putImageData(out_, 0, 0);
-          }
-          const sharp = seg(u, 0.72, 1); g.globalAlpha = seg(t, NOISE - 0.05, NOISE + 0.15); g.imageSmoothingEnabled = false; g.drawImage(small, area.x, area.y, area.w, area.h); g.imageSmoothingEnabled = true;
-          if (sharp > 0) { g.globalAlpha = sharp; g.fillStyle = '#070d12'; g.fillRect(area.x, area.y, area.w, area.h); draw(g, 1, area.x, area.y); } g.globalAlpha = 1; g.strokeStyle = C.cyan; g.lineWidth = 2; g.strokeRect(area.x, area.y, area.w, area.h); g.fillStyle = C.cyan; g.fillRect(area.x, area.y + area.h + 6, area.w * u, 4);
-        } else { const f = 1 - seg(t, SORRY + 0.8, END); g.globalAlpha = f; g.fillStyle = '#070d12'; g.fillRect(area.x, area.y, area.w, area.h); g.globalAlpha = 1; draw(g, 1, area.x, area.y); box(g, { ...area, name: 'AI', sure: '1.00', t: 0, c: t < SORRY + 0.4 ? C.green : C.cyan }, seg(t, DONE, DONE + 0.2) * f, fs, s.W); }
-      }
-      if (t > END && !freed) { freed = true; word.forEach((l, i) => s.name.drop(l, i ? 260 : -260, -420, i ? 190 : -140)); }
+      // What is going on, in two short lines.
+      const loss = net.loss[Math.round(f)].toFixed(3), says: [number, number, string, string][] = [[LEARN - 0.35, KNOWS + 0.02, 'learning to write', `609 weights   loss ${loss}`], [KNOWS + 0.02, PLUG, t < FREEZE + 0.2 ? 'learned it' : 'weights frozen', 'one thing missing'], [PLUG, TUNED, '+ LoRA adapter: Turkish', t < TUNE ? 'rank 2   128 weights' : `rank 2   loss ${loss}`], [TUNED, FOLD + 0.2, 'it dots its İ now', `loss ${loss}`]];
+      const big = clamp(W * 0.0145, 15, 21), ty = box[1] - big * 1.9 + box[3] * 0.06; g.textAlign = 'center'; g.textBaseline = 'middle';
+      for (const [a, b, one, two] of says) { if (t < a || t > b) continue; const k = Math.min(seg(t, a, a + 0.15), 1 - seg(t, b - 0.08, b)); g.globalAlpha = k; g.font = `700 ${big}px ${MONO}`; g.fillStyle = a === PLUG || a === TUNED ? '#ff8296' : '#d9f3ff'; g.fillText(one, cx, ty); g.font = `500 ${big * 0.82}px ${MONO}`; g.fillStyle = '#9fb6c4'; g.fillText(two, cx, ty + big * 1.35); } g.globalAlpha = 1;
+      if (t > END && !freed) { freed = true; word.forEach((l, i) => s.name.drop(l, i ? 240 : -240, -380, i ? 170 : -130)); }
     },
   };
 };
