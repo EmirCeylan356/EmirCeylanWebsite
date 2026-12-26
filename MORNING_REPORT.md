@@ -1,6 +1,29 @@
+# Better animations for seven words - 2026-12-26
+
+**On the branch only, not live.** Preview: PREVIEW_LINK (needs your Vercel login)
+
+| Word | What changed | Commit | File in `src/scripts/words/scenes/` |
+|---|---|---|---|
+| **ICE** | Thin, jagged, uneven cracks with the broken face of the ice behind them. | c6657c6 | `ice.ts` |
+| **ANIME** | No arm. Purple fists land on the screen out of thin air, dent it, swell and fade, faster and faster. | fc28b1e | `anime.ts` |
+| **MİLYAR** | $1,000,000,000, coins and notes rain down and pile up until the floor gives way. No 2005 joke. | 80caa16 | `milyar.ts` |
+| **AI** | A small neural network learns to draw the word, forgets the dot of the İ, and a LoRA adapter teaches it only that. The weights and pictures are from a real network I trained. | 80caa16 | `ai.ts` |
+| **CİN** | The word means gin and genie. Gin is poured, the dot of the İ drops in like ice, the tonic glows blue under UV light, and a vapour brings the dot back. | ac08817 | `cin.ts` |
+| **CRANE** | Same story, now with a rendered steel crane, a folded paper crane and a town at dusk. | 7e9f3bb | `crane.ts` |
+| **REALM** | Same story, now a rendered valley with a castle and moons, a rendered dragon, and fire that boils. | a3eaf6f | `realm.ts` |
+
+**Decisions I made for you**
+- The Blender MCP was not connected to this session, so I ran the Blender on your laptop directly. The models are my own scripts in `scripts/word-art/`; nothing was downloaded.
+- The pictures load only when a word is played. REALM is the heaviest: about 1.5 MB.
+- The dragon is my own model. If you want a more detailed one, I can use a free (CC0) model, but then I have to download it.
+- MİLYAR, AI and CİN have new sounds. REALM and CRANE kept theirs, because the timing is the same.
+- In MİLYAR the light fades when the floor goes: bright notes racing past a dark page flickered over the safety limit.
+
+**Checked:** CHECKS
+
 # Two more words, the letter fixes and the background - 2026-12-25 (evening)
 
-**On the branch only, nothing of this is live yet.** Preview: https://emir-ceylan-website-kl4uao7p5-emirceylan356s-projects.vercel.app (needs your Vercel login)
+**Live on emirceylan.com** since 87cdfeb.
 
 | Word | What happens | Length | File in `src/scripts/words/scenes/` |
 |---|---|---|---|

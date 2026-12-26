@@ -46,16 +46,16 @@ export default (): Scene => {
     },
     frame(s, t, dt) {
       const g = s.g, em = s.name.em, b = s.box(); s.wipe(); s.clear();
-      const on = ease.io(seg(t, 0, 0.5)) * (1 - ease.io(seg(t, 6.2, 6.8))), u = seg(t, 0.35, TOP), value = Math.min(1e9, Math.floor(10 ** (u * 9))), top = t >= TOP, end = 1 - seg(t, 6.95, 7.2);
+      const on = ease.io(seg(t, 0, 0.5)) * (1 - ease.io(seg(t, 6.2, 6.8))), u = seg(t, 0.35, TOP), value = Math.min(1e9, Math.floor(10 ** (u * 9))), top = t >= TOP, end = 1 - seg(t, 6.95, 7.2), lamp = 1 - 0.85 * ease.io(seg(t, GONE, GONE + 0.6)); // the light goes with the floor: bright notes racing past a dark page would flicker
       s.fill(gold, t, { on, at: [b.x, y0], heat: ease.in(u) + (top ? 0.9 * Math.exp(-(t - TOP) * 1.6) + 0.35 : 0) });
 
       // A few at first; with the last zero the sky opens.
       const many = clamp((s.W * s.H) / 1.3e6, 0.45, 1), want = Math.floor(300 * many * (ease.in(u) * 0.24 + ease.io(seg(t, TOP, TOP + 2)) * 0.76));
-      while (made < want && t < GONE - 0.4) { const q = made++ % 13; make(q === 4 ? 2 : q % 4 === 1 ? 0 : 1, top); }
+      while (made < want && t < GONE - 0.4) { const q = made++ % 13; make(q === 4 && made % 2 ? 2 : q % 4 === 1 ? 0 : 1, top); }
       const gone = t > GONE ? t - GONE : 0;
-      if (gone) for (const m of all) if (!m.rest && m.side >= 0 && m.z <= 1) { m.side = -1; m.vy = Math.max(m.vy, 200); }
+      if (gone) for (const m of all) if (!m.rest && m.side >= 0 && m.z <= 1) { m.side = -1; m.vy = Math.max(m.vy, 200); m.vp *= 0.3; }
       for (const m of all) {
-        if (gone && m.rest && gone > m.side * 0.4) { m.rest = false; m.side = -1; m.vx = (rnd() - 0.5) * 120; m.vy = -60 - rnd() * 160; } // the floor is gone
+        if (gone && m.rest && gone > m.side * 0.4) { m.rest = false; m.side = -1; m.vx = (rnd() - 0.5) * 120; m.vy = -60 - rnd() * 160; m.vp *= 0.3; } // the floor is gone
         if (m.rest) continue;
         if (m.note && m.side >= 0) { m.vy += (lerp(230, 330, m.side) * (m.z > 1.5 ? 2.6 : m.z < 0.5 ? 0.6 : 1) - m.vy) * 2.2 * dt; m.x += (m.vx * 0.4 + Math.sin(t * 2.6 + m.side * 40) * 120) * dt; m.a += Math.cos(t * 2.6 + m.side * 40) * 0.9 * dt; } // paper sails
         else { m.vy += 2300 * (m.z < 0.5 ? 0.45 : 1) * dt; m.x += m.vx * dt; m.a += m.va * dt; }
@@ -70,7 +70,7 @@ export default (): Scene => {
           m.rest = true; m.ph = m.note ? [4, 5, 7, 8, 17, 19][Math.floor(rnd() * 6)] : 8 + Math.floor(rnd() * 3); m.a = (rnd() - 0.5) * 0.5; for (let q = -wide; q <= wide; q++) { const j = k + q; if (j >= 0 && j < heap.length) heap[j] += m.r * (m.note ? 0.3 : 0.52) * (1 - (q / (wide + 1)) ** 2); }
         }
       }
-      const layer = (pick: (m: Money) => boolean, a: number) => { g.globalAlpha = a * end; for (const m of all) if (pick(m) && m.y > -m.r * 3 && m.y < s.H + m.r * 3) draw(g, m); g.globalAlpha = 1; };
+      const layer = (pick: (m: Money) => boolean, a: number) => { g.globalAlpha = a * end * lamp; for (const m of all) if (pick(m) && m.y > -m.r * 3 && m.y < s.H + m.r * 3) draw(g, m); g.globalAlpha = 1; };
       layer((m) => m.z < 0.5, 0.42); layer((m) => m.z === 1 && !m.rest && m.side >= 0 && m.side < 0.5, 1);
 
       // The number. The wheels spin like a till's; only the first digit can be read.
@@ -89,7 +89,7 @@ export default (): Scene => {
 
       // The word dances while it is rich.
       if (!freed) s.name.word.forEach((l, i) => { const c = s.at(l), k = top ? seg(t, TOP, TOP + 0.2) * (1 - seg(t, GONE - 0.5, GONE)) : 0; l.o = 0; s.letter(l, c.x, c.y - Math.abs(Math.sin((t - TOP) * 5 - i * 0.55)) * em * 0.14 * k, 1, Math.sin((t - TOP) * 5 - i * 0.55) * 0.05 * k); });
-      layer((m) => m.z === 1 && (m.rest || m.side < 0 || m.side >= 0.5), 1); layer((m) => m.z > 1.5, 0.8);
+      layer((m) => m.z === 1 && (m.rest || m.side < 0 || m.side >= 0.5), 1); layer((m) => m.z > 1.5, 0.5);
       if (t > GONE + 0.35 && !freed) { freed = true; s.name.word.forEach((l, i) => s.name.drop(l, (i - 2.5) * 90, -120 - (i % 3) * 60, (i % 2 ? 1 : -1) * 90)); }
     },
   };

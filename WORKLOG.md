@@ -309,3 +309,10 @@ Running log, one entry per phase. Times are local (TST, UTC+3).
 - Letters: `.hero-name .ln` no longer takes the pointer (it covered loose letters); `read()` in `shelf.ts` holds back a word
   that is the start of a longer one; `scripts/letters-stuck.mjs` tests both.
 - Background: never stops for being slow, draws fewer frames instead; 2D canvas when WebGL is missing or lost.
+
+## Better animations for seven words (2026-12-26)
+- ICE, ANIME, MİLYAR, AI, CİN, CRANE, REALM remade. Pictures are rendered with headless Blender 5.3 from `scripts/word-art/*.py`
+  (`kit.py` holds the shared parts, `sheet.py`, `crane_pack.py` and `realm_pack.py` pack the frames) into `public/words/*.webp`.
+- `art.ts` loads a sheet when its scene needs it; `Scene.load()` in `stage.ts` waits for it before the scene starts.
+- AI: `net.py` trains the network and the LoRA adapter and writes `net.json`.
+- MİLYAR failed the flash test (5 a second when the floor gave way): the money now dims and tumbles slower from there.
