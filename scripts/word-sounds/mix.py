@@ -298,23 +298,26 @@ def ace():
     m.save('ace', room=.9, lufs=-16)
 
 def cin():
-    m = Mix(8.3); out, up, ask, watch, over, back, pop = .75, 2.0, 2.25, 4.35, 5.15, 6.15, 6.95
-    for i in range(11): m.add('cubes_%d' % (i % 3 + 1), at=.2 + i * .05, db=-19 + i, semis=4 + i * .5, pan=.1 * (-1) ** i)
-    m.add('cork', at=out, db=3, wet=.3).add(air(1.6, 180, 2200, .5), start=out - .1, db=-2, wet=.2).add('match', at=out + .02, db=-8)
-    m.add('magic', at=up, db=-8, wet=.4).add('bdeep', at=up + .05, db=-3, wet=.3).add('spark', start=1.4, cut=(0, 5.3), db=-2, fin=.8, fout=.5)
-    m.add('windw', start=.6, cut=(3, 9), db=-9, lp=700, fin=.6, fout=.4)
-    # A phrase on a plucked string: D, E flat, F sharp, G, A.
-    for t, s in ((1.62, 0), (1.76, 1), (1.9, 4), (2.04, 5), (3.35, 7), (3.5, 5), (3.65, 4), (3.8, 1), (3.95, 0)): m.add(pluck(146.83 * 2 ** (s / 12), 1.1, .92), start=t, db=-15, wet=.3)
-    m.add(tone(73.42, 4.4, lambda t: np.clip(t, 0, 1) * np.clip(4.4 - t, 0, 1), ((1, .5), (2, .25), (3, .2))), start=1.8, db=-33, wet=.3)
-    # He speaks in a big voice without words.
-    for i in range(9): f = (104, 118, 98, 124, 110)[i % 5]; m.add(tone(f, .085, lambda t: np.sin(np.pi * t / .085), ((1, .3), (2, .4), (3, .5), (5, .3), (7, .15), (8, .1))), start=ask + .1 + i * .092, db=-17, wet=.45)
-    for i in range(7): m.add('ktick_%d' % (i % 2 + 1), at=watch - .2 + i * .25, db=-6, semis=(3, 0)[i % 2], wet=.15)
-    for i in range(4): m.add(tone((98, 92, 82, 74)[i], .1, lambda t: np.sin(np.pi * t / .1), ((1, .3), (2, .4), (3, .5), (5, .3), (7, .15))), start=over + .1 + i * .11, db=-16, wet=.45)
-    m.add(pluck(1174.7, .9, .4), start=over, db=-20, wet=.4)
-    m.add('magic', at=back + .3, db=-9, rev=True).add(hum(.8, (160, 500, 1900), .03, 11), start=back, db=-13, wet=.3).add(air(.85, 200, 3000, .7), start=back, db=-3)
-    m.add('cork', at=pop - .05, db=5, semis=4, wet=.3).add('gem', at=pop + .05, db=-14, semis=-5, wet=.4)
-    fall(m, 7.55, 3, -4, .1)
-    m.save('cin', room=2.2, lufs=-16.5)
+    m = Mix(8.6); pour, full, leap, plop, uv, rise, home, out = .95, 3.15, 2.55, 3.2, 4.45, 4.75, 6.75, 7.35
+    m.add(air(.8, 160, 1400, .4), start=0, db=-10)
+    for i in range(5): m.add('cubes_%d' % (i % 3 + 1), at=.5 + i * .09, db=-11 + i % 2 * 2, semis=1 + i % 3, pan=.3 + .1 * (-1) ** i, wet=.15)
+    # The pour: water into a glass sounds higher as the glass fills up.
+    d = full - pour; n = int(d * SR); t = np.arange(n) / SR; x = rng.standard_normal((n, 2)) * (np.clip(t * 9, 0, 1) * np.clip((d - t) * 5, 0, 1) * (.6 + .4 * np.sin(t * 37 + 3 * np.sin(t * 11))))[:, None]
+    m.add(x * .10, start=pour, db=-12, hp=500, lp=5200, pan=.25)
+    for i in range(int(d * 15)): k = i / (d * 15); f = 380 * 2 ** (k * 1.5) * rng.uniform(.85, 1.25); m.add(tone(lambda t, f=f: f * (1 + 2.6 * t), .07, lambda t: np.sin(np.pi * np.clip(t / .07, 0, 1)) ** .7 * np.exp(-t * 22), ((1, .5), (2, .1))), start=pour + .08 + k * (d - .15) + rng.random() * .05, db=-13 - 6 * rng.random(), pan=.25 + rng.uniform(-.2, .2), wet=.15)
+    for i in range(6): m.add('cubes_%d' % (i % 3 + 1), at=pour + .4 + i * .3, db=-17, semis=3 + i * .6, pan=.3, wet=.1)
+    # Fizz, all the way through.
+    n = int(3.9 * SR); t = np.arange(n) / SR; f = (rng.random((n, 2)) > .9975) * rng.standard_normal((n, 2)); m.add(f * (np.clip(t * 2, 0, 1) * np.exp(-t * .45))[:, None], start=full - .6, db=-3, hp=2600, lp=11000, pan=.25)
+    m.add(air(.5, 300, 1500, .6), start=leap, db=-15).add('drop_1', at=plop, db=2, semis=-2, pan=.25, wet=.25).add('cubes_2', at=plop + .08, db=-9, semis=2, pan=.3)
+    # The black light: a tube catches and hums. Then the vapour climbs, a glass rim sung with a finger.
+    for i in range(3): m.add('ktick_%d' % (i + 1), at=uv - .1 + i * .07, db=-10, semis=4, wet=.2)
+    m.add(hum(out - uv, (100, 200, 300, 400), .02, 3), start=uv, db=-29)
+    for hz, p, q in ((293.7, -.3, 0), (440, .3, .15), (587.3, 0, .35), (880, -.5, .7), (1174.7, .5, 1.1)): L = home + .5 - rise - q; m.add(tone(lambda t, hz=hz: hz * (1 + .0025 * np.sin(t * 31)), L, lambda t, L=L: np.clip(t / .7, 0, 1) ** 1.5 * np.clip((L - t) * 2.2, 0, 1), ((1, .5), (2, .06), (3, .03))), start=rise + q, db=-21, pan=p, wet=.6)
+    m.add(air(home - rise, 250, 2600, .75), start=rise, db=-9, pan=-.1, wet=.4).add('bdeep', at=uv + .3, db=-7, wet=.4)
+    m.add('drop_3', at=home, db=-3, semis=5, pan=-.3, wet=.4)
+    for i, st in enumerate((0, 7, 12)): m.add(pluck(1174.7 * 2 ** (st / 12), 1.5, .35), start=home + i * .05, db=-17, pan=-.3, wet=.5)
+    fall(m, out + .7, 3, -4, .1)
+    m.save('cin', room=2.0, lufs=-17.5)
 
 def crane():
     m = Mix(11); hit, start, T = 1.25, 2.15, .53; done = start + T * 10

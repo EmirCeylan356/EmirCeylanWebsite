@@ -26,3 +26,5 @@ pnpm-debug.log*
 audit/work/
 .claude/worktrees/
 OVERNIGHT_PROMPT.md
+
+__pycache__/

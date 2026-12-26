@@ -94,3 +94,11 @@ class Clay:
 def melt(a, b, k):  # smooth union
     h = np.clip(.5 + .5 * (b - a) / k, 0, 1); return b + (a - b) * h - k * h * (1 - h)
 def carve(a, b, k): h = np.clip(.5 - .5 * (a + b) / k, 0, 1); return a + (-b - a) * h + k * h * (1 - h)
+
+def lathe(name, prof, m=None, seg=128, smooth=True):
+    """Turn a closed outline [(radius, height), ...] around z."""
+    import bmesh
+    v = [(math.cos(i / seg * math.tau) * r, math.sin(i / seg * math.tau) * r, z) for i in range(seg) for r, z in prof]; n = len(prof)
+    f = [(i * n + j, ((i + 1) % seg) * n + j, ((i + 1) % seg) * n + (j + 1) % n, i * n + (j + 1) % n) for i in range(seg) for j in range(n)]
+    o = mesh(name, v, f, m, smooth); b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.remove_doubles(b, verts=b.verts, dist=1e-5); bmesh.ops.dissolve_degenerate(b, edges=b.edges, dist=1e-6); bmesh.ops.recalc_face_normals(b, faces=b.faces); b.to_mesh(o.data); b.free(); return o
+def glass(name, ior, rough=0.0, tint=(1, 1, 1)): return mat(name, tint, rough, 0, Transmission_Weight=1.0, IOR=ior)
