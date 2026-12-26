@@ -50,10 +50,14 @@ void main(){
   c+=vec3(.75,.92,1.)*smoothstep(0.,.25,f)*smoothstep(.8,.25,f)*(.10+.5*h);
   // Sparkle, slow.
   float sp=h2(floor(q/3.)); c+=vec3(1.)*step(.9968,sp)*f*pow(.5+.5*sin(T*2.4+sp*900.),6.)*.8;
-  // Cracks: a white line with a bevel of thick ice beside it.
-  float wob=noise(q/7.)*1.6*step(life,0.), wide=blow<.5?3.4:blow<1.5?2.2:1.2;
-  float line=smoothstep(wide,.2,edge-wob)*seen, bevel=smoothstep(wide*7.,0.,edge)*seen;
-  c=mix(c,vec3(.95,.99,1.),line*.86); c+=vec3(.50,.72,.86)*bevel*bevel*(.08+.42*sd.z);
+  // Cracks: a hairline that comes and goes, and behind it the broken face inside the ice, seen at a slant.
+  float vein=noise(q/11.)*.65+noise(q/3.)*.35, wide=(blow<.5?1.15:blow<1.5?.8:.55)*(.35+1.1*vein), px=.75/D;
+  float line=smoothstep(wide+px,max(0.,wide-px),edge)*seen*(.30+.70*smoothstep(.25,.7,vein));
+  float side=step(.5,fract(sd.x*7.+blow*.37)), deep=(14.+34.*sd.y)*side, sheet=smoothstep(deep,0.,edge)*seen*side; // only one side of a crack catches light
+  float grainy=.35+.65*noise(vec2(edge*.35,dot(q,vec2(.7,.7))*.09)+sd.xy*40.);
+  c+=vec3(.42,.60,.72)*sheet*sheet*grainy*(.05+.20*sd.z); c=mix(c,vec3(.90,.97,1.),line*.8);
+  // Where it was struck the ice is crushed to powder.
+  float hurt=smoothstep(m*.075,0.,distance(q,hit)*(.55+.9*fbm(q/16.)))*any; c=mix(c,vec3(.80,.90,.96)*(.65+.45*noise(q/2.)),hurt*.75);
   c*=1.+(sd.w-.5)*.42*any*step(.5,front.y); // pieces no longer lie in one plane
   float loose=min(1.,life*7.); float lit=pow(clamp(dot(normalize(nrm+vec3((sd.zw-.5)*.3,0.)),normalize(vec3(-.3,-.5,.8))),0.,1.),10.);
   c+=vec3(.6,.8,.95)*lit*.4*loose; if(nrm.z<0.) c=c*.75+vec3(.05,.09,.12);

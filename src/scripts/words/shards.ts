@@ -91,7 +91,22 @@ export function chunks(W: number, H: number, hit: P, seed = 5): Cut[] {
     for (const q of parts) split(q, depth + 1);
   };
   split({ poly: [[0, 0], [W, 0], [W, H], [0, H]], at: [9, 9, 9, 9] }, 0);
-  return out;
+  return out.map((c) => ragged(c, W, H));
+}
+
+/** Nothing breaks along a ruler. Every edge is walked in short steps and pushed about by one fixed noise over
+ *  the whole screen, so the two sides of a crack are pushed the same way and still fit. */
+function ragged(c: Cut, W: number, H: number): Cut {
+  const h = (x: number, y: number, k: number) => { const v = Math.sin(x * 127.1 + y * 311.7 + k * 74.7) * 43758.5453; return v - Math.floor(v) - 0.5; };
+  const n = (x: number, y: number, k: number) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, a = h(i, j, k), b = h(i + 1, j, k), d = h(i, j + 1, k), e = h(i + 1, j + 1, k); return a + (b - a) * f + (d - a) * g + (a - b - d + e) * f * g; };
+  const push = ([x, y]: P): P => {
+    const rim = Math.min(1, Math.min(x, W - x, y, H - y) / 30); // the edge of the screen stays straight
+    const off = (k: number) => rim * (n(x / 90, y / 90, k) * 34 + n(x / 27, y / 27, k + 2) * 13 + n(x / 9, y / 9, k + 4) * 5);
+    return [x + off(0), y + off(1)];
+  };
+  const poly: P[] = [], at: number[] = [];
+  c.poly.forEach((a, i) => { const b = c.poly[(i + 1) % c.poly.length], m = c.at[i] === 9 ? 1 : Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 7)); for (let q = 0; q < m; q++) { poly.push(push([a[0] + ((b[0] - a[0]) * q) / m, a[1] + ((b[1] - a[1]) * q) / m])); at.push(c.at[i]); } });
+  return { poly, at };
 }
 
 export class Shards {
