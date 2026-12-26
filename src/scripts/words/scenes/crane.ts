@@ -1,70 +1,54 @@
 // CRANE: the crew arrives, knocks the word over by accident, and then has to put the whole name back
 // up before the light goes. When they are done the other kind of crane comes to look at the work.
+// The steel, the paper and the town are rendered (scripts/word-art/crane.py); the work is done here.
+import { sheet } from '../art';
+import art from '../crane.json';
 import { MONO, PX, clamp, dice, ease, lerp, seg, type Program, type Scene, type Stage } from '../stage';
 import type { Letter } from '../../hero-letters';
 
 const HIT = 1.25, START = 2.15, DAY = 5.3;
 
-const SITE = `uniform float on, sun; uniform vec2 ground;
+const SITE = `uniform sampler2D town; uniform float on, sun, have; 
 void main(){ ${PX}
-  vec3 c=page(p)*.34; float y=p.y/ground.y;
-  vec3 sky=mix(vec3(.030,.045,.105),vec3(.30,.085,.13),smoothstep(.35,1.02,y)); sky+=vec3(.95,.38,.14)*exp(-pow((y-1.02)*3.4,2.))*.42*(1.-sun*.45);
-  vec2 g=abs(fract(p/44.)-.5); float grid=smoothstep(.489,.499,max(g.x,g.y)); sky+=vec3(.35,.55,.95)*grid*.05;
-  // A town with some of its lights on.
-  for(int i=0;i<2;i++){ float f=float(i), w=mix(46.,74.,f), id=floor((p.x+f*31.)/w), h=mix(.20,.12,f)*R.y*(.35+.9*h1(id*3.7+f*17.)), top=ground.y-h; float in_=step(top,p.y);
-    vec2 q=vec2(fract((p.x+f*31.)/w)*w,p.y-top); vec2 cell=floor(q/vec2(9.,12.)), k=fract(q/vec2(9.,12.)); float lit=step(.70-.22*sun,h2(cell+id*13.1+f*7.))*step(.25,k.x)*step(k.x,.75)*step(.25,k.y)*step(k.y,.7)*step(6.,q.y);
-    sky=mix(sky,mix(vec3(.075,.045,.095),vec3(.030,.022,.052),f)+vec3(1.,.66,.28)*lit*.55,in_); }
-  c=max(c,sky); o=vec4(mix(page(p),c,on),1.);
+  // The picture covers the screen and stands on its lower edge.
+  float k=max(R.x/1600.,R.y/900.); vec2 u=vec2((p.x-R.x*.5)/(1600.*k)+.5,1.-(R.y-p.y)/(900.*k));
+  vec3 day=texture(town,vec2(u.x,u.y*.5)).rgb, night=texture(town,vec2(u.x,.5+u.y*.5)).rgb; vec3 c=mix(day*vec3(.74,.66,.70),night*1.12,sun);
+  if(have<.5) c=mix(vec3(.03,.03,.08),vec3(.30,.09,.08),u.y)*(1.-.6*sun);
+  c*=1.-.38*exp(-pow((u.y-.50)*2.6,2.)); c+=(h2(p+T)-.5)*.014; o=vec4(mix(page(p),c,on),1.);
 }`;
 
 export default (): Scene => {
-  let site: Program, jobs: { l: Letter; x: number; y: number; r: number; hx: number; hy: number }[] = [], T = 0.5, DONE = 7.2, hit = false, jib = 90, mast = 90, set = -1, wide = false, last = 0;
+  let site: Program, tex: WebGLTexture, town: ImageBitmap | null = null, parts: ImageBitmap | null = null, jobs: { l: Letter; x: number; y: number; r: number; hx: number; hy: number }[] = [], T = 0.5, DONE = 7.2, hit = false, jib = 90, mast = 90, set = -1, wide = false, last = 0;
   const puffs: { x: number; y: number; t: number; k: number }[] = [], rnd = dice(19);
 
-  /** Steel, drawn as steel: two chords and the zigzag between them. */
-  function lattice(g: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, w: number, w1 = w, n = Math.round(Math.hypot(x1 - x0, y1 - y0) / (w * 0.95))) {
-    const a = Math.atan2(y1 - y0, x1 - x0), nx = -Math.sin(a) / 2, ny = Math.cos(a) / 2; g.beginPath();
-    for (const s of [-1, 1]) { g.moveTo(x0 + nx * w * s, y0 + ny * w * s); g.lineTo(x1 + nx * w1 * s, y1 + ny * w1 * s); }
-    for (let i = 0; i <= n; i++) { const k = i / n, s = i % 2 ? 1 : -1, q = lerp(w, w1, k); g[i ? 'lineTo' : 'moveTo'](lerp(x0, x1, k) + nx * q * s, lerp(y0, y1, k) + ny * q * s); }
-    for (let i = 0; i <= n; i += 2) { const k = i / n, q = lerp(w, w1, k); g.moveTo(lerp(x0, x1, k) - nx * q, lerp(y0, y1, k) - ny * q); g.lineTo(lerp(x0, x1, k) + nx * q, lerp(y0, y1, k) + ny * q); } g.stroke();
+  /** One rendered part, placed by the unit coordinates it was made with. */
+  function part(g: CanvasRenderingContext2D, name: 'top' | 'jib' | 'mast' | 'trolley' | 'hook', w: number, x = 0, y = 0, cut = 1) {
+    const [sx, sy, sw, sh, ux, uy] = art[name], k = w / art.unit; if (parts) g.drawImage(parts, sx, sy, sw * cut, sh, x + ux * w, y + uy * w, sw * k * cut + (cut === 1 && name === 'jib' ? 0.4 : 0), sh * k + (name === 'mast' ? 0.4 : 0));
+  }
+  /** The paper crane; `beat` runs from 0 to 1 over one stroke of the wings. */
+  function bird(g: CanvasRenderingContext2D, x: number, y: number, k: number, beat: number, turn: number) {
+    const [bx, by, bw, bh] = art.bird, f = (((beat % 1) + 1) % 1) * 12, i = Math.floor(f), w = k * 4.1, h = (w * bh) / bw; if (!parts) return;
+    g.save(); g.translate(x, y); g.rotate(turn); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = k * 0.25; g.shadowOffsetY = k * 0.12; g.drawImage(parts, bx + (i % 4) * bw, by + Math.floor(i / 4) * bh, bw, bh, -w / 2, -h / 2, w, h); g.restore();
   }
 
-  /** A folded paper crane, one unit from breast to wing root. `flap` -1 to 1. */
-  function bird(g: CanvasRenderingContext2D, x: number, y: number, k: number, flap: number, turn: number) {
-    g.save(); g.translate(x, y); g.rotate(turn); g.scale(k, k); g.lineJoin = 'round'; const tri = (c: string, ...p: number[]) => { g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.closePath(); g.fillStyle = c; g.fill(); g.strokeStyle = 'rgba(60,20,30,.35)'; g.lineWidth = 0.02; g.stroke(); };
-    const w = -flap * 1.15;
-    tri('#cfc6c0', -0.1, -0.05, 0.42, -0.08, -0.28, w - 0.1, -0.62, w - 0.02);                                             // far wing
-    tri('#e9e2dc', -0.42, 0.06, -1.42, -0.72, -0.2, 0.3); tri('#fffaf5', -0.42, 0.06, -1.42, -0.72, -0.5, -0.02);          // tail
-    tri('#f4eee8', 0.36, 0.04, 1.02, -0.86, 0.18, 0.3); tri('#fffaf5', 0.36, 0.04, 1.02, -0.86, 0.5, -0.02);               // neck
-    tri('#C41E3A', 1.02, -0.86, 1.42, -0.62, 0.92, -0.70);                                                                 // head
-    tri('#fffaf5', -0.52, 0.0, 0.46, 0.0, 0.0, 0.42); tri('#ddd4cd', 0.0, 0.0, 0.46, 0.0, 0.0, 0.42);                      // body
-    tri('#ffffff', -0.3, 0.06, 0.38, 0.02, 0.1, w + 0.12, -0.34, w + 0.2); tri('#ece4de', 0.38, 0.02, 0.1, w + 0.12, 0.04, 0.05); // near wing
-    g.restore();
-  }
-
-  function machine(s: Stage, trolley: number, hook: { x: number; y: number }, load: boolean, up: number, t: number) {
-    const g = s.g, w = clamp(s.W * 0.026, 15, 34), end = s.W + 40, y = jib - (1 - up) * (jib + 260), floor = s.H + 20; g.lineCap = 'round'; g.lineJoin = 'round';
-    const steel = (d: () => void, lw: number) => { g.strokeStyle = '#4a0b18'; g.lineWidth = lw + 3; d(); g.strokeStyle = '#e8334f'; g.lineWidth = lw; d(); };
-    const lw = Math.max(1.8, w * 0.1); steel(() => lattice(g, mast, floor + (1 - up) * 300, mast, y, w), lw);
-    // Head, stays, counterweight.
-    const peak = y - w * 2.6; g.strokeStyle = '#c9cdd3'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(mast, peak); g.lineTo(lerp(mast, end, 0.72), y - w * 0.45); g.moveTo(mast, peak); g.lineTo(lerp(mast, end, 0.36), y - w * 0.45); g.moveTo(mast, peak); g.lineTo(mast - w * 5, y); g.stroke();
-    steel(() => lattice(g, mast, y, mast, peak, w, w * 0.3, 4), lw); steel(() => lattice(g, mast - w * 5.4, y, end, y, w * 0.85), lw);
-    g.fillStyle = '#7d828b'; g.fillRect(mast - w * 5.6, y, w * 1.9, w * 1.9); g.fillStyle = '#5b6069'; g.fillRect(mast - w * 5.6, y + w * 0.95, w * 1.9, 2);
-    // The cabin, with somebody in it.
-    g.fillStyle = '#C41E3A'; g.beginPath(); g.roundRect(mast + w * 0.55, y + w * 0.5, w * 1.7, w * 1.75, w * 0.18); g.fill(); g.fillStyle = '#ffd98a'; g.beginPath(); g.roundRect(mast + w * 1.0, y + w * 0.72, w * 1.1, w * 0.88, w * 0.1); g.fill();
-    g.fillStyle = '#2a1016'; g.beginPath(); g.arc(mast + w * 1.5, y + w * 1.2, w * 0.2, 0, 7); g.fill(); g.fillRect(mast + w * 1.22, y + w * 1.38, w * 0.56, w * 0.22); g.fillStyle = '#ffb52e'; g.beginPath(); g.arc(mast + w * 1.5, y + w * 1.14, w * 0.23, Math.PI, 0); g.fill();
-    g.fillStyle = `rgba(255,60,80,${0.35 + 0.65 * Math.max(0, Math.sin(t * 5))})`; g.beginPath(); g.arc(mast, peak - 4, 4, 0, 7); g.fill();
-    // Trolley, cable, hook.
-    g.fillStyle = '#d9dce1'; g.beginPath(); g.roundRect(trolley - w * 0.8, y + w * 0.36, w * 1.6, w * 0.46, 3); g.fill(); g.fillStyle = '#30333a'; for (const k of [-0.5, 0.5]) { g.beginPath(); g.arc(trolley + k * w, y + w * 0.42, w * 0.17, 0, 7); g.fill(); }
-    const hy = hook.y - (1 - up) * (jib + 260), a = Math.atan2(hook.x - trolley, hy - y); g.strokeStyle = '#e6e8ec'; g.lineWidth = 1.8; for (const k of [-0.16, 0.16]) { g.beginPath(); g.moveTo(trolley + k * w, y + w * 0.8); g.lineTo(hook.x + k * w, hy - w * 1.5); g.stroke(); }
-    g.save(); g.translate(hook.x, hy); g.rotate(-a); g.fillStyle = '#ffb52e'; g.strokeStyle = '#3a2405'; g.lineWidth = 2; g.beginPath(); g.roundRect(-w * 0.42, -w * 1.65, w * 0.84, w * 0.85, w * 0.16); g.fill(); g.stroke(); g.fillStyle = '#3a2405'; for (const k of [0, 1]) { g.save(); g.beginPath(); g.rect(-w * 0.42, -w * 1.65, w * 0.84, w * 0.85); g.clip(); g.rotate(0.6); g.fillRect(-w * 1.6 + k * w * 0.62, -w * 2, w * 0.2, w * 2); g.restore(); }
-    g.strokeStyle = '#3a2405'; g.lineWidth = w * 0.34; const J = () => { g.beginPath(); g.moveTo(0, -w * 0.8); g.lineTo(0, -w * 0.45); g.arc(0, -w * 0.12, w * 0.33, -Math.PI / 2, Math.PI * 0.8); g.stroke(); }; J(); g.strokeStyle = load ? '#ffd76a' : '#eef0f3'; g.lineWidth = w * 0.2; J(); g.restore();
+  function machine(s: Stage, trolley: number, hook: { x: number; y: number }, up: number, t: number) {
+    const g = s.g, w = clamp(s.W * 0.026, 15, 34), gone = (1 - up) * (jib + 260), y = jib - gone, step = art.mast[3] / art.unit; g.imageSmoothingQuality = 'high';
+    for (let i = Math.ceil((s.H - y) / w / step) + 1; i >= 0; i--) part(g, 'mast', w, mast, y - (art.mast[5] - 3 * 0.974) * w + i * step * w);
+    for (let x = 3; mast + x * w < s.W + 10; x += 4) part(g, 'jib', w, mast + (x - 4) * w, y);
+    // The stays are cables, and a cable is a line.
+    const head = y - w * 2.92; for (const [c, lw] of [['rgba(20,10,20,.55)', 2.6], ['#b9b3bd', 1.1]] as const) { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); for (const x of [mast + w * 11, mast + w * 24, mast - w * 5.6]) { g.moveTo(mast, head); g.lineTo(x, y - w * (x > mast ? 0.8 : 0.45)); } g.stroke(); }
+    part(g, 'top', w, mast, y);
+    const blink = 0.35 + 0.65 * Math.max(0, Math.sin(t * 5)), lamp = g.createRadialGradient(mast, y - w * 3.3, 0, mast, y - w * 3.3, w * 1.3); lamp.addColorStop(0, `rgba(255,60,70,${0.75 * blink})`); lamp.addColorStop(1, 'rgba(255,40,60,0)'); g.fillStyle = lamp; g.fillRect(mast - w * 1.4, y - w * 4.7, w * 2.8, w * 2.8);
+    // Trolley, cables, hook.
+    const hy = hook.y - gone, a = Math.atan2(hook.x - trolley, hy - y); for (const [c, lw] of [['rgba(15,8,16,.6)', 3], ['#cfc8cf', 1.3]] as const) { g.strokeStyle = c; g.lineWidth = lw; for (const k of [-0.2, 0.2]) { g.beginPath(); g.moveTo(trolley + k * w, y + w * 0.8); g.lineTo(hook.x + k * w + Math.sin(a) * -w * 1.4, hy - Math.cos(a) * w * 1.4); g.stroke(); } }
+    part(g, 'trolley', w, trolley, y + w * 0.36); g.save(); g.translate(hook.x, hy); g.rotate(-a); part(g, 'hook', w); g.restore();
   }
 
   return {
     length: 11,
-    build(s) { site = s.program(SITE); },
-    start(s) { wide = s.W >= 760; jib = clamp(s.H * 0.13, 78, 150); mast = wide ? Math.max(20, s.W * 0.021) : 13; },
+    build(s) { site = s.program(SITE); tex = s.texture(); },
+    async load() { [parts, town] = await Promise.all([sheet('crane'), sheet('town')]); },
+    start(s) { if (town) s.upload(tex, town); wide = s.W >= 760; jib = clamp(s.H * 0.13, 78, 150); mast = wide ? Math.max(20, s.W * 0.021) : 13; },
     frame(s, t, dt) {
       const g = s.g, em = s.name.em, o = s.name.hero.getBoundingClientRect(), b = s.box(); s.wipe();
       const on = ease.io(seg(t, 0, 0.6)) * (1 - ease.io(seg(t, this.length - 0.75, this.length - 0.05))), w = clamp(s.W * 0.026, 15, 34);
@@ -92,16 +76,16 @@ export default (): Scene => {
         const k = ease.io(seg(u, 0.47, 0.72)), r = lerp(c.r, 0, k), side = Math.abs(Math.sin((r * Math.PI) / 180)), drop = lerp(em * 0.36, c.l.w * 0.5, side); c.l.r = r - (lean * 180) / Math.PI * seg(u, 0.47, 0.55) * 1.2; c.l.dx = h.x + Math.sin(-lean) * -drop - o.left - c.l.hx; c.l.dy = h.y + drop - o.top - c.l.hy;
       });
 
-      s.compose(dt, { letters: false }); s.fill(site, t, { on, sun: seg(t, 0.5, DONE), ground: [0, s.H] });
+      s.compose(dt, { letters: false }); s.fill(site, t, { on, sun: ease.io(seg(t, 0.8, DONE)), town: tex, have: town ? 1 : 0 });
       const jolt = t > HIT && t < HIT + 0.4 ? Math.exp(-(t - HIT) * 9) * 7 : Math.exp(-(t - last) * 22) * (last ? 2.5 : 0); s.cv.style.transform = s.top.style.transform = jolt > 0.15 ? `translate(${(Math.sin(t * 90) * jolt).toFixed(1)}px,${(Math.cos(t * 77) * jolt).toFixed(1)}px)` : '';
       for (const l of s.name.letters) { const c = s.at(l); s.letter(l, c.x, c.y, l.s, (l.r * Math.PI) / 180); }
-      for (const p of puffs) { const u = (t - p.t) / 0.55; if (u > 1) continue; g.globalAlpha = (1 - u) * 0.45; g.fillStyle = '#e6cfc0'; g.beginPath(); g.arc(p.x + (p.x % 7 - 3) * u * 5, p.y - u * 14 * p.k, em * 0.05 * p.k * (0.5 + u * 1.6), 0, 7); g.fill(); } g.globalAlpha = 1;
-      const rise = ease.out(seg(t, 0.15, 0.8)) * (1 - ease.in(seg(t, DONE + 2.1, DONE + 2.7))); g.save(); g.globalAlpha = on; machine(s, trolley, h, h.carry, rise, t); g.restore();
+      for (const p of puffs) { const u = (t - p.t) / 0.55; if (u > 1) continue; const r = em * 0.12 * p.k * (0.5 + u * 1.8), x = p.x + (p.x % 7 - 3) * u * 9, y = p.y - u * 14 * p.k, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(214,176,160,${(1 - u) ** 2 * 0.4})`); q.addColorStop(1, 'rgba(214,176,160,0)'); g.fillStyle = q; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+      const rise = ease.out(seg(t, 0.15, 0.8)) * (1 - ease.in(seg(t, DONE + 2.1, DONE + 2.7))); g.save(); g.globalAlpha = on; machine(s, trolley, h, rise, t); g.restore();
 
       // The other crane.
       const B = DONE + 0.35; if (jobs.length && t > B) {
-        const first = Math.min(...s.name.letters.map((l) => l.hy)), last_ = Math.max(...s.name.letters.map((l) => l.hy)), Y = s.name.letters.find((l) => l.ch === (last_ - first > em * 0.4 ? 'M' : 'Y'))!, c = s.at(Y), k = clamp(em * 0.34, 32, 74), fly = ease.io(seg(t, B, B + 0.85)), off = ease.in(seg(t, B + 1.75, B + 2.5)), land = { x: c.x, y: c.y - em * 0.38 - k * 0.36 }, sit = fly >= 1 && off <= 0;
-        const x = lerp(lerp(-k * 2, land.x, fly), s.W + k * 3, off), y = lerp(lerp(s.H * 0.2, land.y, fly) - Math.sin(fly * Math.PI) * em * 0.5, s.H * 0.08, off); bird(g, x, y, k, sit ? 0.55 + Math.exp(-(t - B - 0.85) * 6) * Math.sin((t - B) * 26) * 0.5 : Math.sin(t * 17), sit ? 0 : -0.16 + 0.1 * Math.sin(t * 8));
+        const first = Math.min(...s.name.letters.map((l) => l.hy)), last_ = Math.max(...s.name.letters.map((l) => l.hy)), Y = s.name.letters.find((l) => l.ch === (last_ - first > em * 0.4 ? 'M' : 'Y'))!, c = s.at(Y), k = clamp(em * 0.34, 32, 74), fly = ease.io(seg(t, B, B + 0.85)), off = ease.in(seg(t, B + 1.75, B + 2.5)), land = { x: c.x, y: c.y - em * 0.36 - k * 0.42 }, sit = fly >= 1 && off <= 0;
+        const x = lerp(lerp(-k * 2, land.x, fly), s.W + k * 3, off), y = lerp(lerp(s.H * 0.2, land.y, fly) - Math.sin(fly * Math.PI) * em * 0.5, s.H * 0.08, off); bird(g, x, y, k, sit ? 0.19 + 0.05 * Math.sin(t * 3) : (t - B) * 2.9, sit ? 0 : -0.16 + 0.1 * Math.sin(t * 8));
         const fs = clamp(s.W * 0.014, 14, 19), a = seg(t, B + 0.95, B + 1.15) * (1 - seg(t, B + 1.8, B + 2.0)); g.globalAlpha = a; g.fillStyle = '#fff'; g.font = `500 ${fs}px ${MONO}`; g.textBaseline = 'middle'; // Phones have the status line above the bird, so there it goes beside it.
         if (s.W < 760) { g.textAlign = 'left'; g.fillText('(the other kind)', land.x + k * 1.35, land.y - k * 0.75); } else { g.textAlign = 'center'; g.fillText('(the other kind)', land.x, Math.max(land.y - k * 1.75, jib + 26 + fs)); } g.globalAlpha = 1;
       }
