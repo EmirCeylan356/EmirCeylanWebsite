@@ -60,9 +60,10 @@ export default (): Scene => {
 
   return {
     length: 8.9,
-    build(s) { land = s.program(LAND); view = s.program(VIEW); tex = s.texture(); small = s.target(0.8); jet = s.program(JET); plates = s.texture(); },
+    build(s) { land = s.program(LAND); view = s.program(VIEW); tex = s.texture(); small = s.target(Math.min(0.8, 1400 / s.cv.width)); // the pictures hold no more than this
+      jet = s.program(JET); plates = s.texture(); },
     async load() { [art, calm, angry] = await Promise.all([sheet('valley'), sheet('dragon'), sheet('dragon-fire')]); },
-    start(s) { if (art) s.upload(plates, art); mid = s.at(s.name.word.find((l) => l.ch === 'E') ?? s.name.word[0]); }, // the middle bar of the E: solid all the way in
+    start(s) { mid = s.at(s.name.word.find((l) => l.ch === 'E') ?? s.name.word[0]); }, // the middle bar of the E: solid all the way in
     frame(s, t, dt) {
       const g = s.g, W = s.W, H = s.H, word = s.name.word, open = ease.io(seg(t, OPEN, OPEN + 0.9)), push = ease.in(seg(t, PUSH, IN)), zoom = Math.exp(push * 4.6), live = t < IN ? 1 : 0;
       const fly = seg(t, OPEN, OUT), cam = { x: fly * 1.5, y: ease.out(seg(t, PUSH, OUT)) * 1.5 };
@@ -71,7 +72,7 @@ export default (): Scene => {
       s.wipe();
       if (live) { for (const l of word) { const c = s.at(l); s.letter(l, c.x, c.y, 1, 0); } s.upload(tex, s.top); s.wipe(); }
       s.compose(dt, { letters: true }); if (!freed) for (const l of word) l.o = live && open < 1 ? 1 : 0;
-      small.paint(land, t, { art: plates, have: art ? 1 : 0, cam: [cam.x, cam.y], orb: [orb.x, orb.y], glow: heat * 0.8 });
+      small.paint(land, t, { art: plates, have: s.show(plates, art) ? 1 : 0, cam: [cam.x, cam.y], orb: [orb.x, orb.y], glow: heat * 0.8 });
       s.fill(view, t, { land: small.t, mask: tex, mid: [mid.x, mid.y], orb: [orb.x, orb.y], zoom, open, fire: t > BURN ? fire : 0, dark: open * 0.72, live });
       const leave = seg(t, BURN + 0.72, BURN + 1.75);
       if (t > IN - 0.15 && t < 4.7) { const u = seg(t, IN - 0.15, 4.6); g.globalAlpha = seg(u, 0, 0.12) * 0.92; dragon(g, lerp(W + K, -K, u), H * 0.30 - Math.sin(u * 3.1) * H * 0.1, K * 1.5, -1, -0.05, t * 1.15, 0); g.globalAlpha = 1; }

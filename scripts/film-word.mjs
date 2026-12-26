@@ -10,6 +10,8 @@ const page = await (await b.newContext({ viewport: { width: W, height: H }, hasT
 const log = [];
 page.on('pageerror', (e) => log.push(e.message));
 page.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|preload/.test(m.text())) log.push(m.text().slice(0, 700)); });
+// PICTURES=5000 makes the rendered pictures come that many ms late, PICTURES=none not at all.
+if (process.env.PICTURES) await page.route('**/words/*.webp', async (r) => (process.env.PICTURES === 'none' ? r.abort() : (await new Promise((f) => setTimeout(f, +process.env.PICTURES)), r.continue())));
 await page.goto(process.env.BASE || 'http://localhost:4321/', { waitUntil: 'load' });
 await page.waitForTimeout(5200);
 // A well-stirred background, so a scene that loses it is easy to spot.

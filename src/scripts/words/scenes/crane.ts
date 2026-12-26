@@ -48,7 +48,7 @@ export default (): Scene => {
     length: 11,
     build(s) { site = s.program(SITE); tex = s.texture(); },
     async load() { [parts, town] = await Promise.all([sheet('crane'), sheet('town')]); },
-    start(s) { if (town) s.upload(tex, town); wide = s.W >= 760; jib = clamp(s.H * 0.13, 78, 150); mast = wide ? Math.max(20, s.W * 0.021) : 13; },
+    start(s) { wide = s.W >= 760; jib = clamp(s.H * 0.13, 78, 150); mast = wide ? Math.max(20, s.W * 0.021) : 13; },
     frame(s, t, dt) {
       const g = s.g, em = s.name.em, o = s.name.hero.getBoundingClientRect(), b = s.box(); s.wipe();
       const on = ease.io(seg(t, 0, 0.6)) * (1 - ease.io(seg(t, this.length - 0.75, this.length - 0.05))), w = clamp(s.W * 0.026, 15, 34);
@@ -76,7 +76,7 @@ export default (): Scene => {
         const k = ease.io(seg(u, 0.47, 0.72)), r = lerp(c.r, 0, k), side = Math.abs(Math.sin((r * Math.PI) / 180)), drop = lerp(em * 0.36, c.l.w * 0.5, side); c.l.r = r - (lean * 180) / Math.PI * seg(u, 0.47, 0.55) * 1.2; c.l.dx = h.x + Math.sin(-lean) * -drop - o.left - c.l.hx; c.l.dy = h.y + drop - o.top - c.l.hy;
       });
 
-      s.compose(dt, { letters: false }); s.fill(site, t, { on, sun: ease.io(seg(t, 0.8, DONE)), town: tex, have: town ? 1 : 0 });
+      s.compose(dt, { letters: false }); s.fill(site, t, { on, sun: ease.io(seg(t, 0.8, DONE)), town: tex, have: s.show(tex, town) ? 1 : 0 });
       const jolt = t > HIT && t < HIT + 0.4 ? Math.exp(-(t - HIT) * 9) * 7 : Math.exp(-(t - last) * 22) * (last ? 2.5 : 0); s.cv.style.transform = s.top.style.transform = jolt > 0.15 ? `translate(${(Math.sin(t * 90) * jolt).toFixed(1)}px,${(Math.cos(t * 77) * jolt).toFixed(1)}px)` : '';
       for (const l of s.name.letters) { const c = s.at(l); s.letter(l, c.x, c.y, l.s, (l.r * Math.PI) / 180); }
       for (const p of puffs) { const u = (t - p.t) / 0.55; if (u > 1) continue; const r = em * 0.12 * p.k * (0.5 + u * 1.8), x = p.x + (p.x % 7 - 3) * u * 9, y = p.y - u * 14 * p.k, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(214,176,160,${(1 - u) ** 2 * 0.4})`); q.addColorStop(1, 'rgba(214,176,160,0)'); g.fillStyle = q; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }

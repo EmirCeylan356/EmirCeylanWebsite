@@ -56,7 +56,7 @@ export default (): Scene => {
     },
     async load() { art = await sheet('ai'); },
     start(s) {
-      if (art) s.upload(pics, art); const b = s.box(), em = b.em; box = [b.x - 0.75 * em, b.base - 1.045 * em, 1.5 * em, 1.25 * em]; // as the picture was set: baseline 1.045 em down
+      const b = s.box(), em = b.em; box = [b.x - 0.75 * em, b.base - 1.045 * em, 1.5 * em, 1.25 * em]; // as the picture was set: baseline 1.045 em down
       cut = clamp((s.at(s.name.word[0]).x + s.name.word[0].w / 2 - box[0]) / box[2]); tint = s.name.word.map((l) => { const m = getComputedStyle(l.el).color.match(/[\d.]+/g) ?? []; return [0, 1, 2].map((i) => +(m[i] ?? 255) / 255) as V; });
     },
     frame(s, t, dt) {
@@ -83,7 +83,7 @@ export default (): Scene => {
       }
       for (let i = 0; i < 2; i++) dot(input(i), U * 0.12, [0.5, 0.85, 1], up(0)); for (let q = 1; q < 4; q++) for (let i = 0; i < N; i++) { const beat = 0.6 + 0.4 * Math.sin(t * (3 + seeds[i + q * 20] * 5) + seeds[i + q * 50] * 30) * (busy + tune * 0.6); dot(node(q, i), U * 0.115, [lerp(0.3, 0.55, cold), lerp(0.8, 0.68, cold), 1], up(q) * beat * lerp(1, 0.62, cold)); }
       gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, count); s.common(glow, t); gl.viewport(0, 0, s.cv.width, s.cv.height); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.drawArrays(gl.TRIANGLES, 0, count / 10); gl.disable(gl.BLEND); gl.bindVertexArray(null);
-      if (art && t < HAND + 0.25) s.fill(plate, t, { pics, box, look: [Math.floor(f), Math.min(net.count - 1, Math.ceil(f)), f % 1, 0], left: tint[0], right: tint[1], sure: ease.io(seg(t, KNOWS - 0.7, KNOWS)), cut, show: seg(t, 0.4, 0.8) * (1 - seg(t, HAND + 0.05, HAND + 0.25)), grid: [net.cols, Math.ceil(net.count / net.cols)], cell: [net.w, net.h] }, [box[0], box[1], box[2], box[3]]);
+      if (s.show(pics, art) && t < HAND + 0.25) s.fill(plate, t, { pics, box, look: [Math.floor(f), Math.min(net.count - 1, Math.ceil(f)), f % 1, 0], left: tint[0], right: tint[1], sure: ease.io(seg(t, KNOWS - 0.7, KNOWS)), cut, show: seg(t, 0.4, 0.8) * (1 - seg(t, HAND + 0.05, HAND + 0.25)), grid: [net.cols, Math.ceil(net.count / net.cols)], cell: [net.w, net.h] }, [box[0], box[1], box[2], box[3]]);
 
       // What is going on, in two short lines.
       const loss = net.loss[Math.round(f)].toFixed(3), says: [number, number, string, string][] = [[LEARN - 0.35, KNOWS + 0.02, 'learning to write', `609 parameters   loss ${loss}`], [KNOWS + 0.02, PLUG, t < FREEZE + 0.2 ? 'learned it' : 'weights frozen', 'one thing missing'], [PLUG, TUNED, '+ LoRA adapter: Turkish', t < TUNE ? 'rank 2   128 weights' : `rank 2   loss ${loss}`], [TUNED, FOLD + 0.2, 'it dots its İ now', `loss ${loss}`]];

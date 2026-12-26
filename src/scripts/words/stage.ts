@@ -123,6 +123,9 @@ export class Stage {
     for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, min], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     return t;
   }
+  /** A rendered picture, sent to the card the first time it is there: on a slow line that can be after the scene has started. */
+  show(t: WebGLTexture, img: ImageBitmap | null) { if (img && !this.sent.has(t)) { this.sent.add(t); this.upload(t, img); } return !!img; }
+  private sent = new Set<WebGLTexture>();
   upload(t: WebGLTexture, src: TexImageSource) {
     const gl = this.gl;
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t);

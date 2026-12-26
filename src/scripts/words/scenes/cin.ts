@@ -48,7 +48,6 @@ export default (): Scene => {
     build(s) { room = s.program(ROOM); pic = s.program(PIC); a = s.texture(); b = s.texture(); },
     async load() { [pour, still] = await Promise.all([sheet('gin-pour'), sheet('gin')]); },
     start(s) {
-      if (pour) s.upload(a, pour); if (still) s.upload(b, still);
       const box = s.box(), wide = s.W > s.H * 1.05; iAt = Math.max(0, s.name.word.findIndex((l) => /[Iİ]/.test(l.ch))); ink = getComputedStyle(s.name.word[iAt].el).color;
       // Side by side on a wide screen, the word above the glass on a tall one.
       if (wide) { const h = Math.min(s.H * 1.02, s.W * 0.86), w = (h * 2) / 3, gap = s.W * 0.03, all = box.w + gap + w * 0.62, x0 = (s.W - all) / 2; move = { x: x0 - box.x0, y: s.H * 0.5 - box.y }; glass = [x0 + box.w + gap - w * 0.19, s.H * 0.555 - h * 0.61, w, h]; bend = [-w * 0.02, -h * 0.25, w * 0.12, -h * 0.17]; }
@@ -72,7 +71,7 @@ export default (): Scene => {
       }
       const wetDot = t > PLOP && t < RISE + 0.45;
       s.fill(room, t, { glass, bend, dot_: [dx, dy, blue * on], tip: [home.x, home.y], on, uv, rise: t > RISE ? rise : 0, lamp: lit });
-      if (pour && still) {
+      if (s.show(a, pour) && s.show(b, still)) {
         const f = seg(t, POUR, FULL) * 39, blend = ease.io(seg(t, FULL - 0.12, FULL + 0.12)); cover = lit * (1 - ease.io(seg(t, OUT, OUT + 0.5)));
         const u = { a, b, box: glass, look: [Math.floor(f), Math.min(39, Math.ceil(f)), f % 1, 0], k: uv, light: cover, blend, grid: [12, 4] }; s.gl.enable(s.gl.BLEND); s.fill(pic, t, u, [gx, gy, gw, gh]);
       }
