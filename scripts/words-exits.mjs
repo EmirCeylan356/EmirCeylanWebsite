@@ -9,11 +9,13 @@ const stage = (p, state, timeout = 9000) => p.waitForSelector('.word-stage', { s
 const clean = (p) => p.evaluate(() => ({ stages: document.querySelectorAll('.word-stage').length, playing: document.querySelector('.hero-section').classList.contains('is-playing') }));
 const back = async (p, word, ms, leave) => {
   const at = () => p.evaluate(() => [...document.querySelectorAll('.hero-name .ch')].map((e) => { const q = e.getBoundingClientRect(); return { x: Math.round(q.x), y: Math.round(q.y + scrollY), o: +getComputedStyle(e).opacity, v: getComputedStyle(e).visibility }; }));
-  const before = await at(); assert.equal(before.length, 10); await p.keyboard.type(word); await stage(p, 'attached'); await p.waitForTimeout(ms); assert(await p.locator('.word-stage').count() > 0, 'the scene is still running'); await leave(p); await stage(p, 'detached', 3000);
+  // Home is where the name stands once its opening animation is over, which takes longer on a busy computer.
+  let before = await at(); for (let k = 0, same = 0; k < 40 && same < 3; k++) { await p.waitForTimeout(150); const q = await at(); same = JSON.stringify(q) === JSON.stringify(before) ? same + 1 : 0; before = q; }
+  assert.equal(before.length, 10); await p.keyboard.type(word); await stage(p, 'attached'); await p.waitForTimeout(ms); assert(await p.locator('.word-stage').count() > 0, 'the scene is still running'); await leave(p); await stage(p, 'detached', 3000);
   await p.waitForTimeout(1500); assert.deepEqual(await clean(p), { stages: 0, playing: false }); assert((await at()).every((l) => l.o === 1 && l.v === 'visible'), 'a letter stayed hidden');
   const put = p.getByText('Put it back'); if (await put.isVisible()) await put.click(); const off = async () => (await at()).flatMap((l, i) => (Math.abs(l.x - before[i].x) < 3 && Math.abs(l.y - before[i].y) < 3 ? [] : [i]));
-  for (let k = 0; k < 24 && (await off()).length; k++) await p.waitForTimeout(250);
-  assert.deepEqual(await off(), [], 'letters not home'); assert.equal(await p.locator('.ch.is-loose').count(), 0); return p;
+  for (let k = 0; k < 80 && (await off()).length; k++) await p.waitForTimeout(250);
+  const now = await at(); assert.deepEqual(await off(), [], `letters not home: ${now.map((l, i) => `${i}:${l.x - before[i].x},${l.y - before[i].y}`).join(' ')} scroll ${await p.evaluate(() => scrollY)} loose ${await p.locator('.ch.is-loose').count()}`); assert.equal(await p.locator('.ch.is-loose').count(), 0); return p;
 };
 const cases = {
   async escape() { const p = await open(); await p.keyboard.type('RAIN'); await stage(p, 'attached'); await p.waitForTimeout(700); const t = Date.now(); await p.keyboard.press('Escape'); await stage(p, 'detached', 3000); assert(Date.now() - t < 1200); assert.deepEqual(await clean(p), { stages: 0, playing: false }); return p; },

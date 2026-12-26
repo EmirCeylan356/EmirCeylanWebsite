@@ -19,7 +19,10 @@
 - MİLYAR, AI and CİN have new sounds. REALM and CRANE kept theirs, because the timing is the same.
 - In MİLYAR the light fades when the floor goes: bright notes racing past a dark page flickered over the safety limit.
 
-**Checked:** CHECKS
+**Checked on the production build:** all 18 words spelled by real dragging at 1440 (mouse), the seven new ones and AIM also at 390 (touch);
+17 ways of leaving a scene; flashes at four screen sizes (at most three a second, MİLYAR is the closest to the limit); speed on the Intel graphics
+chip at 1440 (100 frames a second or more on average); types, links, privacy, CSP, axe. The exit test sometimes said "letters not home": the
+letters were fine, the test gave up too early on a busy computer, so it now waits longer. Sounds were measured, not heard. Not tried on a real phone.
 
 # Two more words, the letter fixes and the background - 2026-12-25 (evening)
 
