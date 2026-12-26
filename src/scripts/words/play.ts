@@ -20,7 +20,7 @@ export function ready(word: Word) {
     const scene = (await load()).default(), stage = new Stage();
     scene.build(stage);
     stage.warm();
-    void sound.load(scene.sound ?? word.toLowerCase());
+    void sound.load(scene.sound ?? word.toLowerCase()); void scene.load?.();
     return { stage, scene };
   })().catch((e) => { console.warn('scene', word, e); return null; });
   next = { word, it };
@@ -34,7 +34,9 @@ export async function play(word: Word, name: Name) {
   // The window changed between arming and playing.
   if (stage.W !== innerWidth || stage.H !== innerHeight) { stage.close(); ({ stage, scene } = (await ready(word))!); next = null; }
   const track = scene.sound ?? word.toLowerCase();
-  await Promise.race([sound.load(track), new Promise((r) => setTimeout(r, 1500))]); // a slow line does not hold the picture up
+  // A slow line does not hold the picture up: a moment for the sound, a little longer for rendered pictures.
+  const most = (p: Promise<unknown> | undefined, ms: number) => Promise.race([p, new Promise((r) => setTimeout(r, ms))]);
+  await Promise.all([most(sound.load(track), 1500), most(scene.load?.(), 3500)]);
   let hush: (fade?: number) => void = () => {};
   try {
     stage.open(name);

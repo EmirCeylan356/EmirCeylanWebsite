@@ -29,6 +29,8 @@ export interface Scene {
   length: number;
   /** Compile shaders and build meshes. The name is not known yet. */
   build(s: Stage): void;
+  /** Pictures the scene would like to have before it starts. */
+  load?(): Promise<unknown>;
   /** The scene starts; the page has just been painted. */
   start?(s: Stage): void;
   frame(s: Stage, t: number, dt: number): void;
